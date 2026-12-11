@@ -25,13 +25,20 @@ updates:
         update-types:
           - minor
           - patch
+      # exclude-patterns as well as the ordering above: Dependabot has still
+      # put @tauri-apps/* into this group (#509, #515), which ships a JS bump
+      # without its crate and fails check-tauri-versions.
       npm-development:
         dependency-type: development
+        exclude-patterns:
+          - "@tauri-apps/*"
         update-types:
           - minor
           - patch
       npm-production:
         dependency-type: production
+        exclude-patterns:
+          - "@tauri-apps/*"
         update-types:
           - minor
           - patch
@@ -72,6 +79,8 @@ updates:
       cargo-minor-patch:
         patterns:
           - "*"
+        exclude-patterns:
+          - "tauri*"
         update-types:
           - minor
           - patch
