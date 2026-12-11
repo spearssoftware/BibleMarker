@@ -34,7 +34,7 @@
     "@tauri-apps/plugin-updater": "~2.14.1",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.2",
-    "maplibre-gl": "^6.20.0",
+    "maplibre-gl": "^6.21.0",
     "pako": "^3.0.3",
     "pmtiles": "^4.5.0",
     "react": "^19.3.1",
