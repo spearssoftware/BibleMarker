@@ -44,22 +44,8 @@ describe('SplitLayout bottom padding', () => {
     expect(layoutPadding()).toBe('60px');
   });
 
-  it.each(['horizontal', 'vertical'] as const)('reserves only the safe-area inset in Discover at %s orientation', orientation => {
-    act(() => {
-      useAppModeStore.setState({ mode: 'discover' });
-      usePanelStore.setState({ orientation });
-    });
-    expect(layoutPadding()).toBe('env(safe-area-inset-bottom, 0px)');
-  });
-
   it('reserves only the safe-area inset in Read', () => {
     act(() => useAppModeStore.setState({ mode: 'read' }));
-    expect(layoutPadding()).toBe('env(safe-area-inset-bottom, 0px)');
-  });
-
-  it('reserves only the safe-area inset for a stored Discover with the kill switch off', () => {
-    discoveryEnabled = false;
-    act(() => useAppModeStore.setState({ mode: 'discover' }));
     expect(layoutPadding()).toBe('env(safe-area-inset-bottom, 0px)');
   });
 });
@@ -81,7 +67,7 @@ describe('Discover handle', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       width: 400, height: HEIGHT, top: 0, left: 0, right: 400, bottom: HEIGHT, x: 0, y: 0, toJSON: () => ({}),
     });
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePanelStore.setState({
       orientation: 'vertical', activePanel: null, returnPanel: null, isCollapsed: false, isPinned: false,
       splitRatio: 0.6, isDragging: false,
@@ -90,13 +76,8 @@ describe('Discover handle', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it.each([
-    ['read', 'vertical'],
-    ['study', 'vertical'],
-    ['discover', 'horizontal'],
-  ] as const)('is absent in %s at %s orientation', (mode, orientation) => {
-    useAppModeStore.setState({ mode });
-    usePanelStore.setState({ orientation });
+  it('is absent in Study', () => {
+    useAppModeStore.setState({ mode: 'study' });
     renderLayout();
     expect(handle()).toBeNull();
   });
@@ -143,6 +124,18 @@ describe('Discover handle', () => {
     expect(usePanelStore.getState().isDragging).toBe(false);
     expect(divider()).toBe(element);
     expect(trackMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sits at the right edge on a wide layout and follows a leftward drag', () => {
+    usePanelStore.setState({ orientation: 'horizontal' });
+    renderLayout();
+    expect(handle()!.style.width).toBe('24px');
+    fireEvent.pointerDown(handle()!, { clientX: 400 });
+    fireEvent.pointerMove(document, { clientX: 240 });
+    fireEvent.pointerUp(document, { clientX: 240 });
+    expect(usePanelStore.getState().activePanel).toBe('discovery');
+    expect(usePanelStore.getState().splitRatio).toBe(0.6);
+    expect(divider()?.getAttribute('aria-orientation')).toBe('vertical');
   });
 
   it.each([

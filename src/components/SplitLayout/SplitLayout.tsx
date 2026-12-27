@@ -3,11 +3,10 @@ import { usePanelStore } from '@/stores/panelStore';
 import { openDiscoverPanel, topBarCanHide, useBottomBarVisible, useDiscoverHandleOffered, useEffectiveMode } from '@/lib/appMode';
 import { track } from '@/lib/telemetry';
 import { SplitDivider } from './SplitDivider';
+import { DIVIDER_PX, HANDLE_PX } from './sizes';
 
 const TOOLBAR_FALLBACK_PX = 60;
 const MIN_PANE_PX = 40;
-const DIVIDER_PX = 16;
-const HANDLE_PX = 24;
 
 function openFromHandle() {
   // A pinned, collapsed Discover panel is reopened by this too.

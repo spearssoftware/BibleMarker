@@ -25,12 +25,12 @@ function setup() {
 }
 
 describe('useKeyboardShortcuts mode shortcuts', () => {
-  it.each(['metaKey', 'ctrlKey'] as const)('%s+1-3 call onModeShortcut with 0-2', (modifier) => {
+  it.each(['metaKey', 'ctrlKey'] as const)('%s+1-2 call onModeShortcut with 0-1 and leave 3 alone', (modifier) => {
     const { onModeShortcut, onToolbarTool } = setup();
     for (const key of ['1', '2', '3']) {
       fireEvent.keyDown(document.body, { key, code: `Digit${key}`, [modifier]: true });
     }
-    expect(onModeShortcut.mock.calls).toEqual([[0], [1], [2]]);
+    expect(onModeShortcut.mock.calls).toEqual([[0], [1]]);
     expect(onToolbarTool).not.toHaveBeenCalled();
   });
 
@@ -83,6 +83,6 @@ describe('getKeyboardShortcutsHelp', () => {
   it('omits the 1-4 tool rows outside Study but keeps the mode shortcuts', () => {
     expect(toolRows(false)).toEqual([]);
     const descriptions = getKeyboardShortcutsHelp(false).map(row => row.description);
-    expect(descriptions).toEqual(expect.arrayContaining(['Read mode', 'Discover mode', 'Study mode']));
+    expect(descriptions).toEqual(expect.arrayContaining(['Read mode', 'Study mode']));
   });
 });

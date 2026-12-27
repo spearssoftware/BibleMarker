@@ -4,6 +4,8 @@ Status: Reviewed
 Date: 2026-11-13
 Summary: Read mode reopens on the verse the reader left, puts text settings one tap away in an "Aa" panel, and hides the top bar while reading.
 
+> Discover has since folded into Read. See the 2026-12-27 amendment in `docs/specs/three-modes-foundation.md`, which wins where the two differ.
+
 This is Phase 3 of the three-modes roadmap. It builds on `docs/specs/three-modes-foundation.md` (Phase 2), which created the Read, Discover and Study modes.
 
 ## Problem and goals

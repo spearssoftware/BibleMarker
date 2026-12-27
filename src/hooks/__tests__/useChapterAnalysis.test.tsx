@@ -4,11 +4,14 @@ import { renderHook, cleanup } from '@testing-library/react';
 import { useChapterAnalysis } from '../useChapterAnalysis';
 import { useActiveChapterStore } from '@/stores/activeChapterStore';
 import { useAppModeStore } from '@/stores/appModeStore';
+import { useDiscoveryStore } from '@/stores/discoveryStore';
+import { usePanelStore } from '@/stores/panelStore';
 import { DEFAULT_DISCOVERY_THRESHOLDS } from '@/lib/chapterAnalysis';
 import { makeChapterAnalysis } from '@/lib/__test__/factories';
 
+let discoveryEnabled = true;
 vi.mock('@/lib/discovery-config', () => ({
-  useDiscoveryEnabled: () => true,
+  useDiscoveryEnabled: () => discoveryEnabled,
   useDiscoveryConfig: () => DEFAULT_DISCOVERY_THRESHOLDS,
 }));
 
@@ -20,19 +23,38 @@ vi.mock('@/lib/chapterAnalysis', async (importOriginal) => ({
 
 describe('useChapterAnalysis', () => {
   beforeEach(() => {
+    discoveryEnabled = true;
+    useAppModeStore.setState({ mode: 'read' });
+    usePanelStore.setState({ activePanel: null });
+    useDiscoveryStore.setState({ lens: null });
     useActiveChapterStore.setState({ book: 'Gen', chapter: 1, translationId: 'sword-NASB', verses: [] });
   });
   afterEach(cleanup);
 
-  it('returns null in Read mode', () => {
-    useAppModeStore.setState({ mode: 'read' });
-    const { result } = renderHook(() => useChapterAnalysis('Gen', 1, 'sword-NASB'));
-    expect(result.current).toBeNull();
+  const analyze = () => renderHook(() => useChapterAnalysis('Gen', 1, 'sword-NASB')).result.current;
+
+  it('does no analysis in Read while nothing shows it', () => {
+    expect(analyze()).toBeNull();
   });
 
-  it.each(['discover', 'study'] as const)('analyzes the active chapter in %s mode', (mode) => {
-    useAppModeStore.setState({ mode });
-    const { result } = renderHook(() => useChapterAnalysis('Gen', 1, 'sword-NASB'));
-    expect(result.current).toBe(analysis);
+  it('analyzes in Read while the Discover panel is open', () => {
+    usePanelStore.setState({ activePanel: 'discovery' });
+    expect(analyze()).toBe(analysis);
+  });
+
+  it('analyzes in Read while a lens is on with the panel closed', () => {
+    useDiscoveryStore.setState({ lens: 'connectors' });
+    expect(analyze()).toBe(analysis);
+  });
+
+  it('analyzes the active chapter in Study', () => {
+    useAppModeStore.setState({ mode: 'study' });
+    expect(analyze()).toBe(analysis);
+  });
+
+  it('does no analysis when the kill switch is off', () => {
+    discoveryEnabled = false;
+    usePanelStore.setState({ activePanel: 'discovery' });
+    expect(analyze()).toBeNull();
   });
 });

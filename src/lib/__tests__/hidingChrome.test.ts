@@ -99,7 +99,7 @@ describe('topBarHidden', () => {
     expect(topBarHidden({ ...idle, scrollHidden: false })).toBe(false);
   });
 
-  it.each(['discover', 'study'] as const)('never hides in %s', (mode) => {
+  it.each(['study'] as const)('never hides in %s', (mode) => {
     expect(topBarHidden({ ...idle, mode })).toBe(false);
   });
 

@@ -1,5 +1,6 @@
 import { useEffect, useCallback } from 'react';
 import { usePanelStore } from '@/stores/panelStore';
+import { DIVIDER_PX, HANDLE_PX } from './sizes';
 
 const MIN_RATIO = 0.05;
 const MAX_RATIO = 0.95;
@@ -23,7 +24,7 @@ function nextSnap(current: number): number {
 
 interface SplitDividerProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
-  /** Set while the panel is closed: the divider becomes a handle that opens it by tap, key or upward drag. */
+  /** Set while the panel is closed: the divider becomes a handle that opens it by tap, key or a drag into the page. */
   onPullOpen?: () => void;
 }
 
@@ -91,27 +92,6 @@ export function SplitDivider({ containerRef, onPullOpen }: SplitDividerProps) {
     document.addEventListener('pointercancel', cleanup);
   }, [isHorizontal, setSplitRatio, setDragging, containerRef, onPullOpen]);
 
-  if (isHorizontal) {
-    return (
-      <div
-        className={`relative flex items-center justify-center shrink-0 cursor-col-resize transition-colors ${
-          isDragging ? 'bg-scripture-accent' : 'bg-scripture-border/30 hover:bg-scripture-border/60'
-        }`}
-        style={{ width: '4px', touchAction: 'none', padding: '0 6px', boxSizing: 'content-box' }}
-        onPointerDown={handlePointerDown}
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize panels"
-      >
-        <div
-          className={`w-1 h-8 rounded-full transition-colors ${
-            isDragging ? 'bg-scripture-accent' : 'bg-scripture-muted/50'
-          }`}
-        />
-      </div>
-    );
-  }
-
   const closed = onPullOpen !== undefined;
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -128,24 +108,36 @@ export function SplitDivider({ containerRef, onPullOpen }: SplitDividerProps) {
         onClick: onPullOpen,
         onKeyDown: handleKeyDown,
       }
-    : { role: 'separator', 'aria-orientation': 'horizontal' as const, 'aria-label': 'Resize panels' };
+    : {
+        role: 'separator',
+        'aria-orientation': isHorizontal ? 'vertical' as const : 'horizontal' as const,
+        'aria-label': 'Resize panels',
+      };
+
+  let surface: string;
+  if (closed) {
+    // The pseudo-element widens the touch area around the grip without taking space from the text.
+    surface = `cursor-pointer bg-scripture-surface border-scripture-border/30 hover:bg-scripture-elevated before:absolute ${
+      isHorizontal
+        ? 'border-l before:-left-5 before:right-0 before:top-1/2 before:h-28 before:-translate-y-1/2'
+        : 'border-t before:-top-5 before:bottom-0 before:left-1/2 before:w-28 before:-translate-x-1/2'
+    }`;
+  } else {
+    surface = `${isHorizontal ? 'cursor-col-resize' : 'cursor-row-resize'} ${
+      isDragging ? 'bg-scripture-accent' : 'bg-scripture-border/30 hover:bg-scripture-border/60'
+    }`;
+  }
+  const thickness = closed ? HANDLE_PX : DIVIDER_PX;
 
   return (
     <div
-      className={`relative flex items-center justify-center shrink-0 transition-colors ${
-        closed
-          // The pseudo-element widens the touch area around the grip without taking space from the text.
-          ? 'cursor-pointer bg-scripture-surface border-t border-scripture-border/30 hover:bg-scripture-elevated before:absolute before:-top-5 before:bottom-0 before:left-1/2 before:w-28 before:-translate-x-1/2'
-          : `cursor-row-resize ${isDragging ? 'bg-scripture-accent' : 'bg-scripture-border/30 hover:bg-scripture-border/60'}`
-      }`}
-      style={closed
-        ? { height: '24px', touchAction: 'none' }
-        : { height: '4px', touchAction: 'none', padding: '6px 0', boxSizing: 'content-box' }}
+      className={`relative flex items-center justify-center shrink-0 transition-colors ${surface}`}
+      style={{ [isHorizontal ? 'width' : 'height']: thickness, touchAction: 'none' }}
       onPointerDown={handlePointerDown}
       {...stateProps}
     >
       <div
-        className={`h-1 ${closed ? 'w-10' : 'w-8'} rounded-full transition-colors ${
+        className={`${isHorizontal ? 'w-1 h-8' : 'h-1 w-8'} rounded-full transition-colors ${
           isDragging ? 'bg-scripture-accent' : 'bg-scripture-muted/50'
         }`}
       />

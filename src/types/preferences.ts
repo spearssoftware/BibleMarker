@@ -75,7 +75,7 @@ export interface UserPreferences {
   /**
    * Legacy "Enable inductive tools" preference. No longer written or read by
    * the UI; `src/lib/modeSeed.ts` reads it once to seed the app mode (true →
-   * Study, false → Discover). Absent means the user never chose.
+   * Study, false → Read). Absent means the user never chose.
    */
   inductiveToolsEnabled?: boolean;
   /** Opt-in anonymous usage telemetry (Analytics Engine). Absent == false. */

@@ -1,7 +1,7 @@
 /**
  * Welcome Screen Component
  *
- * First-launch screen that asks which mode to start in (Read, Discover or
+ * First-launch screen that asks which mode to start in (Read or
  * Study) before continuing to the translation library or the tour.
  */
 
@@ -9,9 +9,9 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { updatePreferences, getPreferences } from '@/lib/database';
 import { Button } from '@/components/shared';
 import { useDiscoveryEnabled } from '@/lib/discovery-config';
-import { MODE_DESCRIPTIONS, MODE_LABELS, availableModes, chooseInitialMode } from '@/lib/appMode';
+import { MODE_LABELS, chooseInitialMode, modeDescription } from '@/lib/appMode';
 import { useModal } from '@/hooks/useModal';
-import { useAppModeStore, type AppMode } from '@/stores/appModeStore';
+import { APP_MODES, useAppModeStore, type AppMode } from '@/stores/appModeStore';
 
 function noop() {}
 
@@ -22,16 +22,12 @@ interface WelcomeScreenProps {
 
 export function WelcomeScreen({ onComplete, onStartTour }: WelcomeScreenProps) {
   const discoveryEnabled = useDiscoveryEnabled();
-  const offeredModes = availableModes(discoveryEnabled);
-  const [picked, setSelected] = useState<AppMode | null>(() => useAppModeStore.getState().mode);
-  // A pick only counts while its mode is offered: the kill switch can remove
-  // Discover while this screen is showing.
-  const selected = picked !== null && offeredModes.includes(picked) ? picked : null;
+  const [selected, setSelected] = useState<AppMode | null>(() => useAppModeStore.getState().mode);
   const [isDismissing, setIsDismissing] = useState(false);
   const cardRefs = useRef<Partial<Record<AppMode, HTMLButtonElement | null>>>({});
   const tabStopRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const tabStop = selected ?? offeredModes[0];
+  const tabStop = selected ?? APP_MODES[0];
 
   // Focus handling and scroll lock come from the shared modal hook; the Welcome
   // screen is not dismissable, so Escape is left alone.
@@ -63,8 +59,8 @@ export function WelcomeScreen({ onComplete, onStartTour }: WelcomeScreenProps) {
       : 0;
     if (step === 0) return;
     event.preventDefault();
-    const index = offeredModes.indexOf(mode);
-    const nextMode = offeredModes[(index + step + offeredModes.length) % offeredModes.length];
+    const index = APP_MODES.indexOf(mode);
+    const nextMode = APP_MODES[(index + step + APP_MODES.length) % APP_MODES.length];
     setSelected(nextMode);
     cardRefs.current[nextMode]?.focus();
   }
@@ -112,7 +108,7 @@ export function WelcomeScreen({ onComplete, onStartTour }: WelcomeScreenProps) {
                 Welcome to BibleMarker
               </h1>
               <p className="text-sm text-scripture-muted">
-                Read, discover and study the Bible, and mark it as you go.
+                Read and study the Bible, and mark it as you go.
               </p>
             </div>
 
@@ -121,7 +117,7 @@ export function WelcomeScreen({ onComplete, onStartTour }: WelcomeScreenProps) {
                 How do you want to start?
               </h2>
               <div role="radiogroup" aria-labelledby="welcome-choice" className="space-y-3">
-                {offeredModes.map(mode => {
+                {APP_MODES.map(mode => {
                   const isSelected = selected === mode;
                   return (
                     <button
@@ -143,7 +139,7 @@ export function WelcomeScreen({ onComplete, onStartTour }: WelcomeScreenProps) {
                       }`}
                     >
                       <div className="font-ui font-medium text-scripture-text">{MODE_LABELS[mode]}</div>
-                      <div className="text-sm text-scripture-muted">{MODE_DESCRIPTIONS[mode]}</div>
+                      <div className="text-sm text-scripture-muted">{modeDescription(mode, discoveryEnabled)}</div>
                     </button>
                   );
                 })}

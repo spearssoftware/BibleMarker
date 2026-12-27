@@ -3,12 +3,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   bottomBarVisible,
   chooseInitialMode,
-  discoverAvailable,
   discoverHandleOffered,
-  effectiveMode,
+  getEffectiveMode,
+  modeDescription,
+  closePanelFromUser,
   openDiscoverPanel,
   panelOffered,
-  selectMode,
   switchMode,
   toggleDiscoverPanel,
   translationBandVisible,
@@ -34,35 +34,19 @@ interface EventsBody {
   events: { name: string; feature?: string }[];
 }
 
-describe('effectiveMode', () => {
-  const cases: [AppMode | null, boolean, AppMode][] = [
-    [null, true, 'read'],
-    [null, false, 'read'],
-    ['read', true, 'read'],
-    ['read', false, 'read'],
-    ['discover', true, 'discover'],
-    ['discover', false, 'read'],
-    ['study', true, 'study'],
-    ['study', false, 'study'],
-  ];
-
-  it.each(cases)('mode %s with discovery enabled=%s is %s', (mode, enabled, expected) => {
-    expect(effectiveMode(mode, enabled)).toBe(expected);
+describe('getEffectiveMode', () => {
+  it('treats an unset mode as Read', () => {
+    useAppModeStore.setState({ mode: null });
+    expect(getEffectiveMode()).toBe('read');
+    useAppModeStore.setState({ mode: 'study' });
+    expect(getEffectiveMode()).toBe('study');
   });
 });
 
-describe('discoverAvailable', () => {
-  const cases: [AppMode | null, boolean, boolean][] = [
-    [null, true, false],
-    ['read', true, false],
-    ['discover', true, true],
-    ['discover', false, false],
-    ['study', true, true],
-    ['study', false, false],
-  ];
-
-  it.each(cases)('mode %s with discovery enabled=%s is %s', (mode, enabled, expected) => {
-    expect(discoverAvailable(mode, enabled)).toBe(expected);
+describe('modeDescription', () => {
+  it('mentions Discover in Read only while the kill switch is on', () => {
+    expect(modeDescription('read', true)).toContain('Discover');
+    expect(modeDescription('read', false)).not.toContain('Discover');
   });
 });
 
@@ -94,7 +78,7 @@ describe('chooseInitialMode', () => {
     usePreferencesStore.setState({ telemetryEnabled: false });
   });
 
-  it.each(['read', 'discover', 'study'] as const)(
+  it.each(['read', 'study'] as const)(
     'sets %s from an unset mode, clears the banner and sends one event',
     async mode => {
       chooseInitialMode(mode);
@@ -113,17 +97,6 @@ describe('chooseInitialMode', () => {
 
     expect(useAppModeStore.getState().mode).toBe('read');
     expect(usePanelStore.getState().activePanel).toBeNull();
-    expect(useAppModeStore.getState().modesBannerPending).toBe(false);
-    expect(await sentEvents()).toEqual([{ name: 'mode_chosen', feature: 'mode_read' }]);
-  });
-
-  it('stores the chosen mode when it already matches the effective mode', async () => {
-    useAppModeStore.setState({ mode: 'discover' });
-    useFeatureFlagsStore.setState({ flags: { ...DEFAULT_FLAGS, [FLAG_KEYS.discoveryEnabled]: false } });
-
-    chooseInitialMode('read');
-
-    expect(useAppModeStore.getState().mode).toBe('read');
     expect(useAppModeStore.getState().modesBannerPending).toBe(false);
     expect(await sentEvents()).toEqual([{ name: 'mode_chosen', feature: 'mode_read' }]);
   });
@@ -155,7 +128,7 @@ describe('switchMode', () => {
     setDiscoveryFlag(true);
     useAppModeStore.setState({ mode: 'read', modesBannerPending: false });
     usePanelStore.setState({ activePanel: null, returnPanel: null, isCollapsed: false, orientation: 'vertical' });
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: false });
+    useDiscoveryPrefsStore.setState({ discoverPanelOpen: false });
     useDiscoveryStore.setState({ lens: null });
     useAnnotationStore.setState({ selection: null, isSelecting: false });
   });
@@ -182,21 +155,19 @@ describe('switchMode', () => {
 
   it('does nothing when the target is already the effective mode', async () => {
     setDiscoveryFlag(false);
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePanelStore.setState({ activePanel: 'discovery' });
 
     switchMode('read');
 
-    expect(useAppModeStore.getState().mode).toBe('discover');
+    expect(useAppModeStore.getState().mode).toBe('read');
     expect(usePanelStore.getState().activePanel).toBe('discovery');
     expect(await sentEvents()).toEqual([]);
   });
 
   it.each([
     ['read', 'study'],
-    ['discover', 'study'],
     ['study', 'read'],
-    ['study', 'discover'],
   ] as const)('closes the Key Words panel when switching %s to %s', (from, to) => {
     useAppModeStore.setState({ mode: from });
     usePanelStore.setState({ activePanel: 'keywords' });
@@ -206,30 +177,14 @@ describe('switchMode', () => {
     expect(usePanelStore.getState().activePanel).toBeNull();
   });
 
-  it.each([
-    ['read', 'discover'],
-    ['discover', 'read'],
-  ] as const)('keeps the Key Words panel when switching %s to %s', (from, to) => {
-    useAppModeStore.setState({ mode: from });
-    usePanelStore.setState({ activePanel: 'keywords' });
-
-    switchMode(to);
-
-    expect(usePanelStore.getState().activePanel).toBe('keywords');
-  });
-
-  it.each(['read', 'discover', 'study'] as const)('offers the Reading plans panel in %s', mode => {
+  it.each(['read', 'study'] as const)('offers the Reading plans panel in %s', mode => {
     expect(panelOffered(mode, true, 'plans')).toBe(true);
     expect(panelOffered(mode, false, 'plans')).toBe(true);
   });
 
   it.each([
-    ['read', 'discover'],
     ['read', 'study'],
-    ['discover', 'read'],
-    ['discover', 'study'],
     ['study', 'read'],
-    ['study', 'discover'],
   ] as const)('keeps the Reading plans panel when switching %s to %s', (from, to) => {
     useAppModeStore.setState({ mode: from });
     usePanelStore.setState({ activePanel: 'plans' });
@@ -239,20 +194,11 @@ describe('switchMode', () => {
     expect(usePanelStore.getState().activePanel).toBe('plans');
   });
 
-  it('does nothing when switching to Discover with the flag off', async () => {
-    setDiscoveryFlag(false);
-
-    switchMode('discover');
-
-    expect(useAppModeStore.getState().mode).toBe('read');
-    expect(await sentEvents()).toEqual([]);
-  });
-
   it('closes a panel the new mode does not offer', () => {
     useAppModeStore.setState({ mode: 'study' });
     usePanelStore.setState({ activePanel: 'observe' });
 
-    switchMode('discover');
+    switchMode('read');
 
     expect(usePanelStore.getState().activePanel).toBeNull();
   });
@@ -261,7 +207,7 @@ describe('switchMode', () => {
     useAppModeStore.setState({ mode: 'study' });
     usePanelStore.setState({ activePanel: 'discovery' });
 
-    switchMode('discover');
+    switchMode('read');
 
     expect(usePanelStore.getState().activePanel).toBe('discovery');
   });
@@ -305,10 +251,10 @@ describe('switchMode', () => {
     useAppModeStore.setState({ mode: 'study' });
     usePanelStore.setState({ activePanel: 'observe', returnPanel: 'discovery', orientation: 'horizontal' });
 
-    switchMode('discover');
+    switchMode('read');
 
     expect(usePanelStore.getState().activePanel).toBeNull();
-    expect(useDiscoveryPrefsStore.getState().discoverPanelClosed).toBe(false);
+    expect(useDiscoveryPrefsStore.getState().discoverPanelOpen).toBe(false);
   });
 
   it('sends no event when telemetry is off', async () => {
@@ -323,7 +269,6 @@ describe('switchMode', () => {
 describe('bottomBarVisible', () => {
   it.each([
     ['read', false],
-    ['discover', false],
     ['study', true],
   ] as const)('mode %s is %s', (mode, expected) => {
     expect(bottomBarVisible(mode)).toBe(expected);
@@ -332,16 +277,14 @@ describe('bottomBarVisible', () => {
 
 describe('discoverHandleOffered', () => {
   const cases: [AppMode, boolean, boolean][] = [
-    ['read', true, false],
+    ['read', true, true],
     ['read', false, false],
-    ['discover', true, false],
-    ['discover', false, true],
     ['study', true, false],
     ['study', false, false],
   ];
 
-  it.each(cases)('mode %s with wide=%s is %s', (mode, wide, expected) => {
-    expect(discoverHandleOffered(mode, wide)).toBe(expected);
+  it.each(cases)('mode %s with the kill switch at %s is %s', (mode, enabled, expected) => {
+    expect(discoverHandleOffered(mode, enabled)).toBe(expected);
   });
 });
 
@@ -350,7 +293,7 @@ describe('Discover panel actions', () => {
     useFeatureFlagsStore.setState({
       flags: { ...DEFAULT_FLAGS, [FLAG_KEYS.discoveryEnabled]: true },
     });
-    useAppModeStore.setState({ mode: 'discover', modesBannerPending: false });
+    useAppModeStore.setState({ mode: 'read', modesBannerPending: false });
     usePanelStore.setState({
       activePanel: null,
       returnPanel: null,
@@ -358,79 +301,61 @@ describe('Discover panel actions', () => {
       isPinned: false,
       orientation: 'horizontal',
     });
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: false });
+    useDiscoveryPrefsStore.setState({ discoverPanelOpen: false });
   });
 
-  const flag = () => useDiscoveryPrefsStore.getState().discoverPanelClosed;
+  const flag = () => useDiscoveryPrefsStore.getState().discoverPanelOpen;
   const active = () => usePanelStore.getState().activePanel;
 
   describe('openDiscoverPanel', () => {
-    it('clears the flag in Discover', () => {
-      useDiscoveryPrefsStore.setState({ discoverPanelClosed: true });
+    it.each([
+      ['read', 'horizontal', true],
+      ['read', 'vertical', false],
+      ['study', 'horizontal', false],
+    ] as const)('in %s at %s orientation remembers it: %s', (mode, orientation, remembered) => {
+      useAppModeStore.setState({ mode });
+      usePanelStore.setState({ orientation });
 
       openDiscoverPanel();
 
       expect(active()).toBe('discovery');
-      expect(flag()).toBe(false);
+      expect(flag()).toBe(remembered);
     });
+  });
 
-    it('leaves the flag alone in Study', () => {
-      useAppModeStore.setState({ mode: 'study' });
-      useDiscoveryPrefsStore.setState({ discoverPanelClosed: true });
+  describe('closePanelFromUser', () => {
+    it('does not return to Discover when the kill switch is off', () => {
+      useFeatureFlagsStore.setState({ flags: { ...DEFAULT_FLAGS, [FLAG_KEYS.discoveryEnabled]: false } });
+      useDiscoveryPrefsStore.setState({ discoverPanelOpen: true });
+      usePanelStore.setState({ activePanel: 'settings', returnPanel: 'discovery' });
 
-      openDiscoverPanel();
+      closePanelFromUser();
 
-      expect(active()).toBe('discovery');
-      expect(flag()).toBe(true);
+      expect(active()).toBeNull();
     });
   });
 
   describe('toggleDiscoverPanel', () => {
-    it('opens the panel and clears the flag', () => {
-      useDiscoveryPrefsStore.setState({ discoverPanelClosed: true });
+    beforeEach(() => useAppModeStore.setState({ mode: 'study' }));
+
+    it('opens and closes the panel without touching the choice made in Read', () => {
+      useDiscoveryPrefsStore.setState({ discoverPanelOpen: true });
 
       toggleDiscoverPanel();
-
       expect(active()).toBe('discovery');
-      expect(flag()).toBe(false);
-    });
-
-    it('sets the flag when closing in wide Discover', () => {
-      usePanelStore.setState({ activePanel: 'discovery' });
 
       toggleDiscoverPanel();
-
       expect(active()).toBeNull();
       expect(flag()).toBe(true);
     });
 
-    it('does not set the flag when closing in Study', () => {
-      useAppModeStore.setState({ mode: 'study' });
-      usePanelStore.setState({ activePanel: 'discovery' });
-
-      toggleDiscoverPanel();
-
-      expect(active()).toBeNull();
-      expect(flag()).toBe(false);
-    });
-
-    it('does not set the flag when closing on a narrow layout', () => {
-      usePanelStore.setState({ activePanel: 'discovery', orientation: 'vertical' });
-
-      toggleDiscoverPanel();
-
-      expect(active()).toBeNull();
-      expect(flag()).toBe(false);
-    });
-
-    it('expands a collapsed panel without setting the flag', () => {
+    it('expands a collapsed panel', () => {
       usePanelStore.setState({ activePanel: 'discovery', isCollapsed: true });
 
       toggleDiscoverPanel();
 
       expect(active()).toBe('discovery');
       expect(usePanelStore.getState().isCollapsed).toBe(false);
-      expect(flag()).toBe(false);
     });
 
     it('replaces another panel with Discover', () => {
@@ -441,48 +366,11 @@ describe('Discover panel actions', () => {
       expect(active()).toBe('discovery');
     });
   });
-
-  describe('selectMode', () => {
-    it('toggles the panel when the effective mode is already Discover', () => {
-      usePanelStore.setState({ activePanel: 'discovery' });
-
-      selectMode('discover');
-
-      expect(active()).toBeNull();
-      expect(useAppModeStore.getState().mode).toBe('discover');
-      expect(flag()).toBe(true);
-    });
-
-    it('switches mode when selecting a different mode', () => {
-      selectMode('study');
-
-      expect(useAppModeStore.getState().mode).toBe('study');
-    });
-
-    it('switches into Discover from another mode without toggling the panel', () => {
-      useAppModeStore.setState({ mode: 'read' });
-      usePanelStore.setState({ activePanel: 'discovery' });
-
-      selectMode('discover');
-
-      expect(useAppModeStore.getState().mode).toBe('discover');
-      expect(active()).toBe('discovery');
-    });
-
-    it('re-selecting Read does nothing', () => {
-      useAppModeStore.setState({ mode: 'read' });
-
-      selectMode('read');
-
-      expect(useAppModeStore.getState().mode).toBe('read');
-    });
-  });
 });
 
 describe('verseMenuItems', () => {
   it.each<[AppMode, string[]]>([
-    ['read', ['note']],
-    ['discover', ['note', 'crossRefs', 'originalLanguage']],
+    ['read', ['note', 'crossRefs', 'originalLanguage']],
     ['study', ['heading', 'note', 'observation', 'time', 'crossRefs', 'originalLanguage']],
   ])('lists the %s items', (mode, items) => {
     expect([...verseMenuItems(mode)].sort()).toEqual([...items].sort());
@@ -493,8 +381,6 @@ describe('verseNumbersVisible', () => {
   it.each<[AppMode, boolean, boolean]>([
     ['read', true, true],
     ['read', false, false],
-    ['discover', false, true],
-    ['discover', true, true],
     ['study', false, true],
     ['study', true, true],
   ])('mode %s with the preference %s is %s', (mode, preference, expected) => {
@@ -510,7 +396,6 @@ describe('translationBandVisible', () => {
     ['read', 2, false, true],
     ['read', 3, false, true],
     ['read', 2, true, true],
-    ['discover', 1, false, true],
     ['study', 1, false, true],
     ['study', 2, false, true],
   ])('mode %s with %s translation(s), error %s is %s', (mode, count, hasError, expected) => {

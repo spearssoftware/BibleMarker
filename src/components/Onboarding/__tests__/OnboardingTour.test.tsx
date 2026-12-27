@@ -9,7 +9,6 @@ import { OnboardingTour } from '../OnboardingTour';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { useAppModeStore } from '@/stores/appModeStore';
 import { usePanelStore } from '@/stores/panelStore';
-import { useDiscoveryPrefsStore } from '@/stores/discoveryPrefsStore';
 import { useFeatureFlagsStore } from '@/stores/featureFlagsStore';
 import { DEFAULT_FLAGS, FLAG_KEYS } from '@/lib/feature-flags';
 
@@ -90,8 +89,7 @@ function setDiscoveryFlag(enabled: boolean) {
   });
 }
 
-const READ_TITLES = ['Navigation Bar', 'Bible Reading', 'Mark as you read', 'Switch modes'];
-const DISCOVER_TITLES = ['Navigation Bar', 'Bible Reading', 'Mark as you read', 'Discover', 'Switch modes'];
+const READ_TITLES = ['Navigation Bar', 'Bible Reading', 'Mark as you read', 'Discover', 'Switch modes'];
 const STUDY_TITLES = [
   'Navigation Bar', 'Bible Reading', 'Marking Toolbar',
   'Key Words: Keyword, Match, Apply', 'Observe', 'Analyze', 'Study Tools', 'Search', 'Settings',
@@ -102,7 +100,6 @@ describe('OnboardingTour', () => {
   beforeEach(() => {
     stubTargets();
     usePanelStore.setState({ orientation: 'vertical' });
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: false });
     setDiscoveryFlag(true);
     usePreferencesStore.setState({ isHydrated: true });
   });
@@ -114,7 +111,6 @@ describe('OnboardingTour', () => {
 
   it.each([
     ['read', READ_TITLES],
-    ['discover', DISCOVER_TITLES],
     ['study', STUDY_TITLES],
   ] as const)('walks the %s tour in order', async (mode, titles) => {
     useAppModeStore.setState({ mode });
@@ -125,7 +121,7 @@ describe('OnboardingTour', () => {
   });
 
   it('ends every tour on "Switch modes"', async () => {
-    for (const mode of ['read', 'discover', 'study'] as const) {
+    for (const mode of ['read', 'study'] as const) {
       useAppModeStore.setState({ mode });
       const view = render(<OnboardingTour onComplete={vi.fn()} />);
       const titles = await walkTitles();
@@ -157,12 +153,11 @@ describe('OnboardingTour', () => {
     expect(screen.getByText('The toolbar opens Discover, Key Words,', { exact: false })).toBeTruthy();
   });
 
-  it('targets the Discover handle on a narrow layout', async () => {
+  it.each(['data-discover-handle', 'data-discover-panel'])('targets whichever Discover surface is showing: %s', async attr => {
     document.body.innerHTML = '';
     stubTargets(TOUR_TARGET_ATTRS.filter(a => a !== 'data-discover-handle' && a !== 'data-discover-panel'));
-    stubTarget('data-discover-handle', 200);
-    stubTarget('data-discover-panel', 400);
-    useAppModeStore.setState({ mode: 'discover' });
+    stubTarget(attr, 200);
+    useAppModeStore.setState({ mode: 'read' });
     render(<OnboardingTour onComplete={vi.fn()} />);
 
     for (let i = 0; i < 3; i++) await clickNext();
@@ -171,53 +166,13 @@ describe('OnboardingTour', () => {
     await waitFor(() => expect(highlightTop()).toBe(200));
   });
 
-  it('targets the Discover panel on a wide layout', async () => {
-    document.body.innerHTML = '';
-    stubTargets(TOUR_TARGET_ATTRS.filter(a => a !== 'data-discover-handle' && a !== 'data-discover-panel'));
-    stubTarget('data-discover-handle', 200);
-    stubTarget('data-discover-panel', 400);
-    usePanelStore.setState({ orientation: 'horizontal' });
-    useAppModeStore.setState({ mode: 'discover' });
-    render(<OnboardingTour onComplete={vi.fn()} />);
-
-    for (let i = 0; i < 3; i++) await clickNext();
-    expect(currentTitle()).toBe('Discover');
-
-    await waitFor(() => expect(highlightTop()).toBe(400));
-  });
-
-  it('omits the Discover step on a wide layout when the user closed the panel', async () => {
-    usePanelStore.setState({ orientation: 'horizontal' });
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: true });
-    useAppModeStore.setState({ mode: 'discover' });
-    render(<OnboardingTour onComplete={vi.fn()} />);
-
-    expect(await walkTitles()).toEqual(READ_TITLES);
-  });
-
-  it('keeps the Discover step on a narrow layout even when the panel was closed', async () => {
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: true });
-    useAppModeStore.setState({ mode: 'discover' });
-    render(<OnboardingTour onComplete={vi.fn()} />);
-
-    expect(await walkTitles()).toEqual(DISCOVER_TITLES);
-  });
-
-  it('uses the two-mode wording when Discover is unavailable', async () => {
+  it('skips the Discover step when the kill switch is off', async () => {
     setDiscoveryFlag(false);
-    useAppModeStore.setState({ mode: 'discover' });
-    render(<OnboardingTour onComplete={vi.fn()} />);
-
-    expect(await walkTitles()).toEqual(READ_TITLES);
-    expect(screen.getByText('Read and Study are one tap apart in the top bar.')).toBeTruthy();
-  });
-
-  it('uses the three-mode wording when Discover is available', async () => {
     useAppModeStore.setState({ mode: 'read' });
     render(<OnboardingTour onComplete={vi.fn()} />);
 
-    await walkTitles();
-    expect(screen.getByText('Read, Discover and Study are one tap apart in the top bar.')).toBeTruthy();
+    expect(await walkTitles()).toEqual(READ_TITLES.filter(title => title !== 'Discover'));
+    expect(screen.getByText('Read and Study are one tap apart in the top bar.')).toBeTruthy();
   });
 
   it('keeps the same steps when the mode changes mid-tour', async () => {

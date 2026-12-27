@@ -22,7 +22,7 @@ describe('appModeStore', () => {
     expect(stored.state.mode).toBe('study');
   });
 
-  it('loads a stored mode that is not one of the three as null', async () => {
+  it('loads a stored mode that is not recognized as null', async () => {
     localStorage.setItem(
       'app-mode',
       JSON.stringify({ state: { mode: 'bogus', modesBannerPending: false }, version: 0 })
@@ -33,15 +33,26 @@ describe('appModeStore', () => {
     expect(useAppModeStore.getState().mode).toBeNull();
   });
 
-  it('loads a valid stored mode', async () => {
+  it('loads a stored Discover from a pre-release build as Read', async () => {
     localStorage.setItem(
       'app-mode',
-      JSON.stringify({ state: { mode: 'discover', modesBannerPending: true }, version: 0 })
+      JSON.stringify({ state: { mode: 'discover', modesBannerPending: false }, version: 0 })
     );
 
     await useAppModeStore.persist.rehydrate();
 
-    expect(useAppModeStore.getState().mode).toBe('discover');
+    expect(useAppModeStore.getState().mode).toBe('read');
+  });
+
+  it('loads a valid stored mode', async () => {
+    localStorage.setItem(
+      'app-mode',
+      JSON.stringify({ state: { mode: 'study', modesBannerPending: true }, version: 0 })
+    );
+
+    await useAppModeStore.persist.rehydrate();
+
+    expect(useAppModeStore.getState().mode).toBe('study');
     expect(useAppModeStore.getState().modesBannerPending).toBe(true);
   });
 

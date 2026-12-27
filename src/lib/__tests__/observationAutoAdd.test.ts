@@ -46,7 +46,6 @@ describe('observationAutoAdd study stamping', () => {
 
   it.each([
     ['read', undefined],
-    ['discover', undefined],
     ['study', 'study-1'],
   ] as const)('in %s stamps %s', async (mode, expected) => {
     useAppModeStore.setState({ mode });

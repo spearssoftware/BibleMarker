@@ -202,7 +202,7 @@ describe('useHidingChrome', () => {
   it('reveals when a side panel opens and stays shown after it closes until the next scroll down', () => {
     const container = setup();
     hideThen(container);
-    act(() => { usePanelStore.setState({ activePanel: 'discover' as never, isCollapsed: false }); });
+    act(() => { usePanelStore.setState({ activePanel: 'discovery', isCollapsed: false }); });
     expect(hidden()).toBe(false);
     act(() => { usePanelStore.setState({ activePanel: null }); });
     expect(hidden()).toBe(false);
@@ -221,8 +221,8 @@ describe('useHidingChrome', () => {
     expect(hidden()).toBe(false);
   });
 
-  it.each(['study', 'discover'] as const)('does nothing in %s', (mode) => {
-    useAppModeStore.setState({ mode });
+  it('does nothing in Study', () => {
+    useAppModeStore.setState({ mode: 'study' });
     const container = setup();
     const set = vi.spyOn(useChromeStore.getState(), 'setScrollHidden');
     container.dispatchEvent(new Event('wheel'));
@@ -236,7 +236,7 @@ describe('useHidingChrome', () => {
   it('reveals when the mode leaves Read', () => {
     const container = setup();
     hideThen(container);
-    act(() => { useAppModeStore.setState({ mode: 'discover' }); });
+    act(() => { useAppModeStore.setState({ mode: 'study' }); });
     expect(hidden()).toBe(false);
   });
 });

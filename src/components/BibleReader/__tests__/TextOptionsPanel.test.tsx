@@ -31,7 +31,7 @@ function renderIn(mode: AppMode) {
 }
 
 describe('TextOptionsPanel', () => {
-  it.each<AppMode>(['read', 'discover', 'study'])('shows font size, font and theme in %s', mode => {
+  it.each<AppMode>(['read', 'study'])('shows font size, font and theme in %s', mode => {
     renderIn(mode);
 
     for (const name of ['Font Size', 'Scripture Font', 'Theme']) {
@@ -44,11 +44,8 @@ describe('TextOptionsPanel', () => {
     expect(screen.getByRole('switch', { name: 'Verse numbers' })).toBeTruthy();
     cleanup();
 
-    for (const mode of ['discover', 'study'] as const) {
-      renderIn(mode);
-      expect(screen.queryByText('Verse numbers')).toBeNull();
-      cleanup();
-    }
+    renderIn('study');
+    expect(screen.queryByText('Verse numbers')).toBeNull();
   });
 
   it('removes the toggle when the mode leaves Read while open', () => {

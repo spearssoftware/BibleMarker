@@ -45,7 +45,7 @@ describe('StudiesSection', () => {
     expect(rows.map(r => r.textContent)).toEqual(['My Bible', 'Romans']);
 
     const row = within(myBibleRow());
-    expect(row.getByText('Marks you make in Read and Discover go here.')).toBeTruthy();
+    expect(row.getByText('Marks you make in Read go here.')).toBeTruthy();
     expect(row.getByText('Active')).toBeTruthy();
     expect(row.queryByRole('button', { name: 'Set My Bible active' })).toBeNull();
     expect(row.queryByRole('button', { name: 'Edit' })).toBeNull();
