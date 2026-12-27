@@ -36,8 +36,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// jsdom drops env() values, so the safe-area padding reads back as empty; the
-// assertions check that the 60px toolbar reservation is gone.
 describe('SplitLayout bottom padding', () => {
   it('reserves the toolbar height when the bottom bar is visible', () => {
     act(() => useAppModeStore.setState({ mode: 'study' }));
@@ -54,17 +52,17 @@ describe('SplitLayout bottom padding', () => {
 
   it('reserves only the safe-area inset in Discover on a wide layout', () => {
     act(() => useAppModeStore.setState({ mode: 'discover' }));
-    expect(layoutPadding()).not.toMatch(/\d+px/);
+    expect(layoutPadding()).toBe('env(safe-area-inset-bottom, 0px)');
   });
 
   it('reserves only the safe-area inset in Read', () => {
     act(() => useAppModeStore.setState({ mode: 'read' }));
-    expect(layoutPadding()).not.toMatch(/\d+px/);
+    expect(layoutPadding()).toBe('env(safe-area-inset-bottom, 0px)');
   });
 
   it('reserves only the safe-area inset for a stored Discover with the kill switch off', () => {
     discoveryEnabled = false;
     act(() => useAppModeStore.setState({ mode: 'discover' }));
-    expect(layoutPadding()).not.toMatch(/\d+px/);
+    expect(layoutPadding()).toBe('env(safe-area-inset-bottom, 0px)');
   });
 });

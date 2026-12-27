@@ -74,18 +74,27 @@ function normalizeParagraph(runs: Paragraph): Paragraph {
   return merged.filter((r) => r.text !== '');
 }
 
-const INLINE_OUTLINE = /^(?:\s*[^()]+\(\s*(?:[1-3]\s?)?[A-Za-z]+\.?\s+\d+:\d+[^()]*\)\s*)+$/;
-const INLINE_OUTLINE_ROW = /\s*([^()]+)\(\s*(?:[1-3]\s?)?[A-Za-z]+\.?\s+(\d+):(\d+)[^()]*\)/g;
+const OUTLINE_REFERENCE = /^\s*(?:[1-3]\s?)?[A-Za-z]+\.?\s+(\d+):(\d+)/;
 
 /**
  * Rows from a one-paragraph outline of `Title. (Is. 2:1-9) Title. (Is. 2:10-22)` segments, all in one
  * chapter, with or without reference markup; null when the paragraph is anything else.
  */
 function inlineOutlineRows(text: string): OutlineRow[] | null {
-  if (!INLINE_OUTLINE.test(text)) return null;
-  const matches = [...text.matchAll(INLINE_OUTLINE_ROW)];
-  if (matches.some((m) => m[2] !== matches[0][2])) return null;
-  return matches.map((m) => ({ start: Number(m[3]), title: cleanTitle(m[1]) }));
+  // Split on the brackets rather than match the whole paragraph with one regex, which can backtrack exponentially.
+  const segments = text.split(')');
+  if (segments.pop()?.trim() || segments.length === 0) return null;
+  const rows: OutlineRow[] = [];
+  let chapter: string | undefined;
+  for (const segment of segments) {
+    const [title, reference, ...extra] = segment.split('(');
+    const match = OUTLINE_REFERENCE.exec(reference ?? '');
+    if (!title || !match || extra.length) return null;
+    chapter ??= match[1];
+    if (match[1] !== chapter) return null;
+    rows.push({ start: Number(match[2]), title: cleanTitle(title) });
+  }
+  return rows;
 }
 
 /**
