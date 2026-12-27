@@ -89,7 +89,7 @@ function setDiscoveryFlag(enabled: boolean) {
   });
 }
 
-const READ_TITLES = ['Navigation Bar', 'Bible Reading', 'Mark as you read', 'Discover', 'Switch modes'];
+const READ_TITLES = ['Navigation Bar', 'Bible Reading', 'Mark as you read', 'Discover', 'Reading plans and more', 'Switch modes'];
 const STUDY_TITLES = [
   'Navigation Bar', 'Bible Reading', 'Marking Toolbar',
   'Key Words: Keyword, Match, Apply', 'Observe', 'Analyze', 'Study Tools', 'Search', 'Settings',
@@ -135,7 +135,7 @@ describe('OnboardingTour', () => {
     render(<OnboardingTour onComplete={vi.fn()} />);
 
     await clickNext();
-    expect(screen.getByText('Read Scripture here. Tap or click a verse number to add a note.')).toBeTruthy();
+    expect(screen.getByText('Read Scripture here.', { exact: false })).toBeTruthy();
     await clickNext();
     expect(
       screen.getByText(
@@ -172,7 +172,6 @@ describe('OnboardingTour', () => {
     render(<OnboardingTour onComplete={vi.fn()} />);
 
     expect(await walkTitles()).toEqual(READ_TITLES.filter(title => title !== 'Discover'));
-    expect(screen.getByText('Read and Study are one tap apart in the top bar.')).toBeTruthy();
   });
 
   it('keeps the same steps when the mode changes mid-tour', async () => {

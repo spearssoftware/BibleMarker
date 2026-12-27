@@ -1,38 +1,39 @@
 # 01 — Getting Started
 
-- **Length:** ~90 seconds (don't rush — 2 minutes is fine)
-- **Goal:** In one gentle pass, show a first-time user what BibleMarker is for and the five buttons they'll use, so every other video has a home.
+- **Length:** ~2 minutes (don't rush — 2:30 is fine)
+- **Goal:** In one gentle pass, show a first-time user the reading page, the Discover panel and where the study tools live, so every other video has a home.
 - **Audience:** Someone who just opened the app for the very first time and may feel unsure.
+- **Prep:** Start in **Read** on John 1, with nothing marked and Discover closed. The handle is at the bottom of the screen on a phone or an upright tablet, and at the right edge on a computer or a tablet held sideways. The script assumes the bottom.
 
 ## Flow
 
 | On screen | Voiceover |
 |-----------|-----------|
-| App open on a chapter of scripture (e.g. John 1). Clean, nothing marked yet. Hold here a moment. | "Welcome to BibleMarker. If you've ever studied the Bible with colored pencils and a highlighter, this will feel familiar — it does the same thing, right here on your screen." |
-| Slowly drag a finger across one word to highlight it, then let go (don't open any menus yet). | "You mark the words you notice — the ones that repeat, the people, the places — and BibleMarker keeps track of it all for you. Nothing you do here is permanent, and you can't break anything." |
-| Point to the row of five buttons along the **bottom** of the screen so all are visible: **Key Words**, **Observe**, **Analyze**, **Study Tools**, **Settings**. Pause on the row. | "Everything lives in these five buttons along the bottom of the screen. Let me show you what each one does — just a few seconds each." |
-| Tap **Key Words** (✏️). Pause so viewers see it highlight. Show the key word list. | "The first one is **Key Words**. This is where you keep your key words — the important words you want to follow through a passage, each with its own color. This is the one you'll use most." |
-| Tap **Observe** (🔍). Pause. Show the row of tabs: Lists, People, Places, Time, Flow. | "Next is **Observe**. This is your notebook — where you jot down what you're noticing about the people, the places, the timing, and how the passage flows." |
-| Tap **Analyze** (📊). Pause. Show the tabs briefly, don't dwell. | "**Analyze** brings it all together — a big-picture view of the book you're studying, and room to write down what it means to you." |
-| Tap **Study Tools** (📖). Pause. Show the tabs briefly. | "**Study Tools** is like having study books on the shelf — you can look up related verses and the original Hebrew and Greek words whenever you're curious." |
-| Tap **Settings** (⚙️). Pause. Show the tabs: Appearance, Bible, Backup & Sync, Studies, Help. | "And **Settings** is where you make things comfortable — the text bigger, download Bible translations, and keep a backup of your work so it's always safe." |
-| Return to the reading view. Cursor / finger rests gently on the passage. | "That's the whole tour. There's no wrong way to explore — tap around, and if you ever land somewhere unexpected, just tap one of these five buttons to come back. In the next video, we'll mark our very first word together." |
+| App open in Read on John 1. Clean, nothing marked yet. Hold here a moment. | "Welcome to BibleMarker. If you've ever studied the Bible with colored pencils and a highlighter, this will feel familiar — it does the same thing, right here on your screen." |
+| Press and hold one word. The marking sheet appears. Tap a color. Pause on the result. | "When a word stands out, press and hold it, then pick a color. That's a mark, just like a highlighter pen. Nothing you do here is permanent, and you can't break anything." |
+| Scroll down slowly, so the top bar slides away. Scroll up a little to bring it back. | "As you read, the bar at the top slides out of your way. Scroll up a little and it comes right back." |
+| Point to the small handle at the **bottom** edge of the screen. Pull it up. Discover opens. Pause. | "See this little handle at the bottom? Pull it up, or just tap it. This is **Discover**." |
+| Scroll slowly through the Discover panel: the setting, **Who's here**, the commentary. | "It tells you about the chapter you're reading — where it happens, who is in it, and what a trusted commentary says about it." |
+| Tap the **✕** at the top right of the panel. | "When you're done, tap the X, and you're back to just the page." |
+| Tap **⋯** at the top right. Point to **Reading plans** and **Settings**. Close the menu. | "The three dots at the top right hold a few more things. **Reading plans** helps you read a book, or the whole Bible, a little each day. **Settings** is where you download Bible translations and keep a backup of your work." |
+| Tap the button at the top that says **Read**. The menu shows **Read** and **Study**. Tap **Study**. | "And when you want to dig deeper, tap **Read** at the top, and choose **Study**." |
+| Point to the row of five buttons along the bottom: **Discover**, **Key Words**, **Observe**, **Analyze**, **Study Tools**. Pause on the row. | "Now you have a row of buttons along the bottom. **Discover** you've already met. **Key Words** keeps track of the words you follow through a passage. **Observe** is your notebook. **Analyze** shows you the big picture. And **Study Tools** is like having study books on the shelf." |
+| Tap **Study** at the top and choose **Read** again. Return to the quiet page. | "You can switch back to **Read** any time, and nothing is lost. That's the whole tour. There's no wrong way to explore." |
 
 ## Notes for the recorder
 
 - Move slowly. After each tap, pause a beat so viewers can find the same button on their own device.
-- The reassurance lines ("you can't break anything," "just tap to come back") matter — don't cut them for time.
+- The reassurance lines ("you can't break anything," "nothing is lost") matter — don't cut them for time.
+- On a computer or a tablet held sideways, **Read** and **Study** sit side by side at the top, so there is no menu to open.
 
 ## YouTube description
 
-**A gentle first look at BibleMarker.** If you've studied the Bible with highlighters and colored pencils, this app will feel right at home. In about 90 seconds, see what it's for and the five buttons you'll use.
+**A gentle first look at BibleMarker.** If you've studied the Bible with highlighters and colored pencils, this app will feel right at home. In about two minutes, see how to read, mark a word, and find help with the chapter you're reading.
 
 In this video:
-- What BibleMarker helps you do
-- Key Words — your key words, each with its own color
-- Observe — your study notebook
-- Analyze — the big picture and what it means to you
-- Study Tools — related verses and original languages
-- Settings — bigger text, translations, and backups
+- Read and mark a word with a color
+- Discover — the people, places and commentary for each chapter
+- Reading plans and Settings
+- Study — the full set of tools: Key Words, Observe, Analyze and Study Tools
 
 ▶ Next: Marking Your First Key Word

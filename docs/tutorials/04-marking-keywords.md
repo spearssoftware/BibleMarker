@@ -2,14 +2,14 @@
 
 - **Length:** ~2 minutes (2:30 is fine — don't rush it)
 - **Goal:** Walk through marking one key word from start to finish: create it, give it a color and symbol, catch its other forms, mark a pronoun, and choose where it applies.
-- **Audience:** Someone who's watched Video 01 and knows where the five buttons are. May be nervous about "getting it wrong."
-- **Prep:** Open to a passage with an obvious repeated word — e.g. John 1, where "light" repeats. Start with **no active study** so the demo stays simple (see recorder notes).
+- **Audience:** Someone who's watched Video 01 and knows how to switch to **Study**. May be nervous about "getting it wrong."
+- **Prep:** Switch to **Study** first: the key word menu does not appear in **Read**. Open to a passage with an obvious repeated word — e.g. John 1, where "light" repeats. Start with **no active study** so the demo stays simple (see recorder notes).
 
 ## Flow
 
 | On screen | Voiceover |
 |-----------|-----------|
-| Reading view, John 1. Nothing marked. Hold a moment. | "Marking a key word is the main thing you'll do in BibleMarker. Let's do one together, step by step. Don't worry about getting it perfect — everything here can be changed later." |
+| John 1 with **Study** chosen at the top. Nothing marked. Hold a moment. | "Marking a key word is the main thing you'll do in BibleMarker. It lives in **Study**, so choose that at the top of the screen first. Let's do one together, step by step. Don't worry about getting it perfect — everything here can be changed later." |
 | Slowly drag across the word "light" to highlight it. A little menu appears with the word shown at the top. Pause. | "Find a word you want to follow — I'll use the word 'light.' Drag your finger across it, and this little menu appears. To turn it into a key word, tap the button that says **Key Word**." |
 | Tap **➕ Key Word**. The form opens with "light" already filled in at the top under **Word or Phrase**. | "A form opens, and notice the word is already filled in for you — you don't have to type anything." |
 | Point to **Marking**. Tap **Highlight**. | "First, how should it look? Under **Marking**, I'll tap **Highlight** — just like a highlighter pen. You could also pick **Underline**, or **None** if you'd rather mark it only with a symbol." |

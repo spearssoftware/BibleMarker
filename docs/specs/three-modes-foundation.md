@@ -6,7 +6,7 @@ Summary: Replace the "Inductive study tools" toggle with three modes (Read, Disc
 
 ## Amendment, 2026-12-27: Discover folds into Read
 
-Decided by Kevin before 3.3.0 shipped. Where this section and the rest of the spec differ, this section wins.
+Decided by Kevin before 4.0.0 shipped. Where this section and the rest of the spec differ, this section wins.
 
 - There are two modes, Read and Study. Discover is a panel that both offer.
 - Read has no bottom bar. While no panel is open, a slim handle opens Discover by tap, key or drag: at the bottom edge on narrow layouts, at the right edge on wide ones. Study keeps its "Discover" tool-bar tab.
