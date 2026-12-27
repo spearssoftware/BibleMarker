@@ -96,14 +96,101 @@ export function boundsFor(coords: [number, number][]): [[number, number], [numbe
   return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
 }
 
-/** Frames the map on the given `[lng, lat]` coordinates: a fixed zoom for one, fit-to-bounds for several. */
+/** The part of the world the basemap covers: `[west, south, east, north]` in degrees. */
+export type BasemapBounds = [number, number, number, number];
+
+interface Framing {
+  center: { lng: number; lat: number };
+  zoom: number;
+  width: number;
+  height: number;
+}
+
+/** Closest a marker may come to the edge when the map is moved over, in pixels. */
+const MARKER_EDGE_MARGIN = 16;
+
+/**
+ * How far to move the view along one axis so it doesn't run past the basemap.
+ * Never moves so far that a marker leaves the view.
+ */
+function shiftOntoBasemap(
+  view: [number, number],
+  covered: [number, number],
+  markers: [number, number],
+): number {
+  const before = covered[0] - view[0];
+  const after = view[1] - covered[1];
+  if (before > 0 && after < 0) {
+    return Math.max(0, Math.min(before, -after, markers[0] - MARKER_EDGE_MARGIN - view[0]));
+  }
+  if (after > 0 && before < 0) {
+    return -Math.max(0, Math.min(after, -before, view[1] - MARKER_EDGE_MARGIN - markers[1]));
+  }
+  return 0;
+}
+
+/**
+ * The center that keeps a framed map on the basemap. The basemap is cut to the
+ * biblical lands, so framing places near its edge would show an empty strip.
+ */
+export function centerOnBasemap(
+  { center, zoom, width, height }: Framing,
+  [west, south, east, north]: BasemapBounds,
+  coords: [number, number][],
+): { lng: number; lat: number } {
+  const worldSize = 512 * 2 ** zoom;
+  // The basemap is drawn in whole tiles, so it reaches the edges of the outermost ones.
+  const tiles = 2 ** Math.max(0, Math.floor(zoom));
+  const toWorld = (lng: number, lat: number) => {
+    const { x, y } = maplibregl.MercatorCoordinate.fromLngLat({ lng, lat });
+    return { x: x * worldSize, y: y * worldSize };
+  };
+  const tileStart = (world: number) => (Math.floor((world / worldSize) * tiles) / tiles) * worldSize;
+  const tileEnd = (world: number) => (Math.ceil((world / worldSize) * tiles) / tiles) * worldSize;
+
+  const middle = toWorld(center.lng, center.lat);
+  const topLeft = toWorld(west, north);
+  const bottomRight = toWorld(east, south);
+  const markers = coords.map(([lng, lat]) => toWorld(lng, lat));
+  const xs = markers.map(m => m.x);
+  const ys = markers.map(m => m.y);
+
+  const dx = shiftOntoBasemap(
+    [middle.x - width / 2, middle.x + width / 2],
+    [tileStart(topLeft.x), tileEnd(bottomRight.x)],
+    [Math.min(...xs), Math.max(...xs)],
+  );
+  const dy = shiftOntoBasemap(
+    [middle.y - height / 2, middle.y + height / 2],
+    [tileStart(topLeft.y), tileEnd(bottomRight.y)],
+    [Math.min(...ys), Math.max(...ys)],
+  );
+  if (dx === 0 && dy === 0) return center;
+  const { lng, lat } = new maplibregl.MercatorCoordinate(
+    (middle.x + dx) / worldSize,
+    (middle.y + dy) / worldSize,
+  ).toLngLat();
+  return { lng, lat };
+}
+
+/**
+ * Frames the map on the given `[lng, lat]` coordinates: a fixed zoom for one,
+ * fit-to-bounds for several. Once the basemap has loaded, keeps the view on it.
+ */
 export function fitToCoords(
-  map: Pick<maplibregl.Map, 'flyTo' | 'fitBounds'>,
+  map: Pick<maplibregl.Map, 'flyTo' | 'fitBounds' | 'jumpTo' | 'getSource' | 'getCenter' | 'getZoom' | 'getContainer'>,
   coords: [number, number][],
 ): void {
   if (coords.length === 1) {
     map.flyTo({ center: coords[0], zoom: 8, duration: 0 });
-    return;
+  } else {
+    map.fitBounds(boundsFor(coords), { padding: 40, maxZoom: 10, duration: 0 });
   }
-  map.fitBounds(boundsFor(coords), { padding: 40, maxZoom: 10, duration: 0 });
+
+  const bounds = map.getSource<maplibregl.VectorTileSource>(SOURCE_NAME)?.bounds;
+  if (!bounds) return;
+  const { clientWidth: width, clientHeight: height } = map.getContainer();
+  const center = map.getCenter();
+  const moved = centerOnBasemap({ center, zoom: map.getZoom(), width, height }, bounds, coords);
+  if (moved !== center) map.jumpTo({ center: moved });
 }
