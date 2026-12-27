@@ -14,7 +14,13 @@ You retain full ownership of your contribution. You can still use, modify, and d
 
 ### How to sign
 
-When you open your first pull request, the **CLA Assistant bot** will comment on the PR with a link. Click it, sign in with GitHub, and click "I agree." That's it — one-click, ~30 seconds. Your signature persists across all future PRs to this project.
+When you open your first pull request, a bot comments with a link to the CLA. Read it, then reply on the pull request with:
+
+> I have read the CLA and I agree to it
+
+You only sign once. It covers all your future pull requests to this project.
+
+The person who opens the pull request signs, whoever or whatever wrote the code, so code written with AI tools is covered by your signature. Anyone else who authored commits in it signs too. Signatures are public, on the [`cla-signatures`](https://github.com/spearssoftware/BibleMarker/tree/cla-signatures) branch.
 
 If you'd prefer to read the full agreement first, it's at [CLA.md](./CLA.md).
 

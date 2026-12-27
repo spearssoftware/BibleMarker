@@ -183,6 +183,7 @@ For a specific target: `CARGO_HOME="$(pwd)/.cargo-home" unset CI && pnpm tauri b
 | `ci` | push/PR to main (non-docs) | `pnpm run lint`, `pnpm test`, Rust format/checks |
 | `ci-docs-skip` | PR to main (docs-only) | stub jobs that satisfy branch protection without building |
 | `security` | push/PR to main | semgrep static analysis + CodeQL |
+| `cla` | PR opened/updated, PR comment | requires the PR opener and any other human commit author to sign `CLA.md` (`scripts/cla-check.js`) |
 | `dependency-review` | PR to main | flags vulnerable dependency changes |
 | `release` | tag `app-v*` / manual | Tauri builds (macOS, Linux, Windows, iOS, Android) + draft release |
 | `release-tag` | release PR merged | creates the `app-vX.Y.Z` tag that triggers `release` |
