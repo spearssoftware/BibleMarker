@@ -334,19 +334,10 @@ describe('Toolbar', () => {
       expect(screen.getByTestId('selection-menu')).toBeTruthy();
     });
 
-    it('renders only Discover in Discover mode', () => {
+    it.each(['horizontal', 'vertical'] as const)('renders no bar in Discover at %s orientation', orientation => {
       act(() => {
         useAppModeStore.setState({ mode: 'discover' });
-      });
-      render(<Toolbar />);
-
-      expect(tabLabels()).toEqual(['Discover']);
-    });
-
-    it('renders no bar in Discover on a wide layout', () => {
-      act(() => {
-        useAppModeStore.setState({ mode: 'discover' });
-        usePanelStore.setState({ orientation: 'horizontal' });
+        usePanelStore.setState({ orientation });
       });
       render(<Toolbar />);
 
@@ -452,16 +443,7 @@ describe('Toolbar', () => {
   });
 
   describe('Discover button', () => {
-    it('is present with tools off', () => {
-      act(() => {
-        useAppModeStore.setState({ mode: 'discover' });
-        usePreferencesStore.setState({ isHydrated: true });
-      });
-      render(<Toolbar />);
-      expect(screen.getByLabelText('Discover')).toBeTruthy();
-    });
-
-    it('is present with tools on', () => {
+    it('is present in Study', () => {
       render(<Toolbar />);
       expect(screen.getByLabelText('Discover')).toBeTruthy();
     });

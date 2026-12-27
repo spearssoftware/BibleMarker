@@ -103,16 +103,27 @@ export function useDiscoverAvailable(): boolean {
   return discoverAvailable(mode, discoveryEnabled);
 }
 
-/** `mode` is the effective mode. Discover's wide layout shows its panel instead of a bar. */
-export function bottomBarVisible(mode: AppMode, wide: boolean): boolean {
-  if (mode === 'study') return true;
-  return mode === 'discover' && !wide;
+/** `mode` is the effective mode. Only Study has enough tools to need a bar. */
+export function bottomBarVisible(mode: AppMode): boolean {
+  return mode === 'study';
 }
 
 export function useBottomBarVisible(): boolean {
+  return bottomBarVisible(useEffectiveMode());
+}
+
+/**
+ * `mode` is the effective mode. Whether a closed panel leaves a handle that
+ * pulls Discover up. Wide layouts reopen the panel from the mode switch.
+ */
+export function discoverHandleOffered(mode: AppMode, wide: boolean): boolean {
+  return mode === 'discover' && !wide;
+}
+
+export function useDiscoverHandleOffered(): boolean {
   const mode = useEffectiveMode();
   const wide = usePanelStore(state => state.orientation === 'horizontal');
-  return bottomBarVisible(mode, wide);
+  return discoverHandleOffered(mode, wide);
 }
 
 export function switchMode(mode: AppMode): void {

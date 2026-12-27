@@ -4,6 +4,7 @@ import {
   bottomBarVisible,
   chooseInitialMode,
   discoverAvailable,
+  discoverHandleOffered,
   effectiveMode,
   openDiscoverPanel,
   panelOffered,
@@ -320,17 +321,27 @@ describe('switchMode', () => {
 });
 
 describe('bottomBarVisible', () => {
+  it.each([
+    ['read', false],
+    ['discover', false],
+    ['study', true],
+  ] as const)('mode %s is %s', (mode, expected) => {
+    expect(bottomBarVisible(mode)).toBe(expected);
+  });
+});
+
+describe('discoverHandleOffered', () => {
   const cases: [AppMode, boolean, boolean][] = [
     ['read', true, false],
     ['read', false, false],
     ['discover', true, false],
     ['discover', false, true],
-    ['study', true, true],
-    ['study', false, true],
+    ['study', true, false],
+    ['study', false, false],
   ];
 
   it.each(cases)('mode %s with wide=%s is %s', (mode, wide, expected) => {
-    expect(bottomBarVisible(mode, wide)).toBe(expected);
+    expect(discoverHandleOffered(mode, wide)).toBe(expected);
   });
 });
 

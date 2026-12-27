@@ -1,8 +1,8 @@
 /**
  * Bottom Tab Bar + Selection Menu
  *
- * Fixed bottom bar whose tabs follow the app mode: none in Read, Discover only
- * in Discover, all tools in Study. Stays mounted in every mode because it also
+ * Fixed bottom bar holding the Study tools; Read and Discover have no bar.
+ * Stays mounted in every mode because it also
  * owns the selection menu, chapter arrows and window event listeners.
  * Panels render in the SplitLayout via PanelContainer — not here.
  */
@@ -127,8 +127,7 @@ export function Toolbar() {
     wasDiscoverAvailable.current = discoverAvailable;
   }, [discoverAvailable]);
 
-  // The tool tabs (and plain keys 1-4) exist only in Study; Read has no bar
-  // and Discover's bar holds just the Discover tab.
+  // The tool tabs (and plain keys 1-4) exist only in Study.
   const visibleTools = isStudyMode ? TOOLS : [];
 
   // The selected word's chapter count for the non-Study "every one in this

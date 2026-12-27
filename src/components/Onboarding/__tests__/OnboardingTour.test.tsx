@@ -34,7 +34,7 @@ vi.mock('@/stores/studyStore', () => ({
 const TOUR_TARGET_ATTRS = [
   'data-nav-bar',
   'data-bible-reader',
-  'data-toolbar-discover',
+  'data-discover-handle',
   'data-discover-panel',
   'data-mode-switch',
   'data-marking-toolbar',
@@ -157,10 +157,10 @@ describe('OnboardingTour', () => {
     expect(screen.getByText('The toolbar opens Discover, Key Words,', { exact: false })).toBeTruthy();
   });
 
-  it('targets the Discover button on a narrow layout', async () => {
+  it('targets the Discover handle on a narrow layout', async () => {
     document.body.innerHTML = '';
-    stubTargets(TOUR_TARGET_ATTRS.filter(a => a !== 'data-toolbar-discover' && a !== 'data-discover-panel'));
-    stubTarget('data-toolbar-discover', 200);
+    stubTargets(TOUR_TARGET_ATTRS.filter(a => a !== 'data-discover-handle' && a !== 'data-discover-panel'));
+    stubTarget('data-discover-handle', 200);
     stubTarget('data-discover-panel', 400);
     useAppModeStore.setState({ mode: 'discover' });
     render(<OnboardingTour onComplete={vi.fn()} />);
@@ -173,8 +173,8 @@ describe('OnboardingTour', () => {
 
   it('targets the Discover panel on a wide layout', async () => {
     document.body.innerHTML = '';
-    stubTargets(TOUR_TARGET_ATTRS.filter(a => a !== 'data-toolbar-discover' && a !== 'data-discover-panel'));
-    stubTarget('data-toolbar-discover', 200);
+    stubTargets(TOUR_TARGET_ATTRS.filter(a => a !== 'data-discover-handle' && a !== 'data-discover-panel'));
+    stubTarget('data-discover-handle', 200);
     stubTarget('data-discover-panel', 400);
     usePanelStore.setState({ orientation: 'horizontal' });
     useAppModeStore.setState({ mode: 'discover' });

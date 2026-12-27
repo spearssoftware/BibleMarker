@@ -71,7 +71,7 @@ One-liners, used in the narrow menu and on the Welcome screen:
 |---|---|---|---|
 | Top bar: search, back, translation, location, mode switch, ⋯ | yes | yes | yes |
 | ⋯ menu: "Sync", "Export page", "Settings" | yes | yes | yes |
-| Bottom tool bar (`Toolbar`) | none | wide: none. Narrow: one button, "Discover" | "Discover", "Key Words", "Observe", "Analyze", "Study Tools" |
+| Bottom tool bar (`Toolbar`) | none | none. Narrow: a pull-up handle at the bottom edge opens the panel | "Discover", "Key Words", "Observe", "Analyze", "Study Tools" |
 | Chapter arrows, swipe, arrow and J/K keys | yes | yes | yes |
 | Marking sheet on text selection | simple sheet | simple sheet | advanced sheet, as today |
 | Tap a marked word | simple mark editor | simple mark editor | that key word's Observe list, as today |
@@ -94,7 +94,7 @@ One-liners, used in the narrow menu and on the Welcome screen:
 ### Discover panel behavior
 
 - Wide, Discover mode: the panel is open by default. If the user closes it, it stays closed on this device until they reopen it or tap a Discover link. There is a way to reopen it without leaving the mode: selecting the already-selected "Discover" segment toggles the panel.
-- Narrow, Discover mode: the panel is closed by default. The single "Discover" button at the bottom toggles it, using the existing stacked split.
+- Narrow, Discover mode: the panel is closed by default. A slim handle at the bottom edge opens it by tap or upward drag, using the existing stacked split; the panel's own Close button closes it. There is no bottom bar.
 - In Discover mode, opening any other panel (Study Tools, Settings, the simple mark editor) replaces the Discover panel. Closing that panel returns to the Discover panel if it was open before, otherwise to no panel. Only closing the Discover panel itself counts as "closed by the user".
 - A Study Tools tab revealed by a verse-menu link stays visible until the Study Tools panel closes, as `extraVisibleTabs` in `ReferenceToolsPanel.tsx` behaves today.
 - Study mode: unchanged. No panel is open at launch; "Discover" is a tool-bar tab, hidden when the `discovery-enabled` flag is off, as today.
@@ -229,7 +229,7 @@ Today every mark is tied to whichever study is selected when it is made, and Rea
 2. Given a database from version 3.2.x with at least one annotation, when this version first launches, then the mode is Study and the banner reads "BibleMarker now has three modes. You're in Study. Switch any time from the top bar." Given the same with no presets, annotations or notes, then the mode is Discover and the banner says "Discover". Dismissing the banner and relaunching does not show it again.
 3. In every mode the top bar shows the switch: three segments at wide widths, one labelled button with a three-item menu at narrow widths. On desktop ⌘1, ⌘2, ⌘3 select Read, Discover, Study.
 4. In Read: no bottom bar; no "Add chapter title" button; tapping a verse number shows only "Add Note" and "Cancel"; selecting text shows the simple marking sheet; `useDiscoveryHost` runs no analysis and loads no cross-references (asserted in its unit test).
-5. In Discover at a wide width the Discover panel is open at launch; closing it and relaunching keeps it closed; selecting "Discover" on the switch again reopens it. At a narrow width the panel is closed at launch and a single "Discover" button at the bottom toggles it. Tapping a verse number shows "Add Note", "Cross-References", "Hebrew/Greek" and "Cancel". Closing Study Tools, Settings or the mark editor shows the Discover panel when it was open before, or when the layout is wide and the user has not closed it; otherwise no panel is shown.
+5. In Discover at a wide width the Discover panel is open at launch; closing it and relaunching keeps it closed; selecting "Discover" on the switch again reopens it. At a narrow width the panel is closed at launch and a pull-up handle at the bottom opens it. Tapping a verse number shows "Add Note", "Cross-References", "Hebrew/Greek" and "Cancel". Closing Study Tools, Settings or the mark editor shows the Discover panel when it was open before, or when the layout is wide and the user has not closed it; otherwise no panel is shown.
 6. In Study the bottom bar shows "Discover", "Key Words", "Observe", "Analyze", "Study Tools"; keys 1–4 open the last four; the verse menu shows the same items as before this change, including "Add Section Heading" on a verse with no heading.
 7. Given "My Bible" is selected, a word marked "every one in this chapter" in Read is marked in Discover and Study, and appears in the full Key Words manager in Study where its scope can be widened and a symbol added.
 8. A chapter title and a section heading written in Study with "My Bible" selected are visible in Read and Discover and cannot be edited there. A title written with "Romans" selected is not shown in Read.
@@ -271,6 +271,7 @@ Today every mark is tied to whichever study is selected when it is made, and Rea
 | Welcome screen flow | Mode required; "Get Started" and "Take Tour" kept; no backdrop dismiss | A mode must be chosen | Agent default |
 | "My Bible" row in Studies | First row; "Active" badge or "Set Active"; no Edit, Delete or "Export PDF" | It is not a stored study; export of everything is out of scope | Agent default |
 | Welcome heading and helper line, tour step copy | As quoted | Needed verbatim | Agent default |
+| Reopening a closed Discover panel on narrow screens | Pull-up handle, no bottom bar | One button did not justify a bar | User |
 | Reopening a closed Discover panel on wide screens | Select the "Discover" segment again | No bottom bar to hold a button | Agent default |
 | Kill switch off | Discover behaves as Read; switch shows two options | | Agent default |
 | Mode switch closes unavailable panels | Yes | | Agent default |

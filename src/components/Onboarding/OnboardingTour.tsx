@@ -8,7 +8,7 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { updatePreferences, getPreferences } from '@/lib/database';
 import { useStudyStore } from '@/stores/studyStore';
-import { useEffectiveMode, useBottomBarVisible } from '@/lib/appMode';
+import { useEffectiveMode, useDiscoverHandleOffered } from '@/lib/appMode';
 import { useDiscoveryEnabled } from '@/lib/discovery-config';
 import type { AppMode } from '@/stores/appModeStore';
 import { useDiscoveryPrefsStore } from '@/stores/discoveryPrefsStore';
@@ -145,22 +145,29 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
 };
 
 interface TourLayout {
-  barVisible: boolean;
+  handleOffered: boolean;
   discoverPanelClosed: boolean;
   discoveryEnabled: boolean;
 }
 
 /** Resolved once per tour: the step list and the `discovery` target follow the mode at launch. */
-function buildSteps(mode: AppMode, { barVisible, discoverPanelClosed, discoveryEnabled }: TourLayout): TourStep[] {
+function buildSteps(mode: AppMode, { handleOffered, discoverPanelClosed, discoveryEnabled }: TourLayout): TourStep[] {
   // On a wide Discover layout the panel is the target. It is open by default
   // and restored a moment after a restart, so only the user's own close
   // (`discoverPanelClosed`) removes the step.
-  const hasDiscoverTarget = barVisible || !discoverPanelClosed;
+  const hasDiscoverTarget = handleOffered || !discoverPanelClosed;
   return MODE_STEP_IDS[mode]
     .filter(id => id !== 'discovery' || hasDiscoverTarget)
     .map(id => {
       if (id === 'discovery') {
-        return { ...TOUR_STEPS.discovery, target: barVisible ? '[data-toolbar-discover]' : '[data-discover-panel]' };
+        return handleOffered
+          ? {
+              ...TOUR_STEPS.discovery,
+              description: 'Tap or pull up the handle to see where and when this chapter happens, who is in it, and what others have written about it.',
+              // Whichever is on screen: the handle gives way to the open panel.
+              target: '[data-discover-handle], [data-discover-panel]',
+            }
+          : { ...TOUR_STEPS.discovery, target: '[data-discover-panel]' };
       }
       if (id === 'modes' && !discoveryEnabled) {
         return { ...TOUR_STEPS.modes, description: 'Read and Study are one tap apart in the top bar.' };
@@ -182,12 +189,12 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
   const [studyCreated, setStudyCreated] = useState(false);
   const { createStudy, setActiveStudy } = useStudyStore();
   const mode = useEffectiveMode();
-  const barVisible = useBottomBarVisible();
+  const handleOffered = useDiscoverHandleOffered();
   const discoverPanelClosed = useDiscoveryPrefsStore(state => state.discoverPanelClosed);
   const discoveryEnabled = useDiscoveryEnabled();
   // Computed once on mount so a mode change mid-tour cannot shift the step
   // list underneath the reader.
-  const [steps] = useState(() => buildSteps(mode, { barVisible, discoverPanelClosed, discoveryEnabled }));
+  const [steps] = useState(() => buildSteps(mode, { handleOffered, discoverPanelClosed, discoveryEnabled }));
 
   async function handleComplete() {
     setShowTour(false);
