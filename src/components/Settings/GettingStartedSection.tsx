@@ -37,6 +37,29 @@ export function GettingStartedSection() {
               <li>View up to 3 translations side-by-side</li>
               <li>Use arrow keys or J/K to navigate between chapters</li>
               <li>Click verse numbers to add inline notes (supports Markdown)</li>
+              <li>The same menu opens the verse&rsquo;s cross-references and its Hebrew or Greek</li>
+              <li>Change the text size, font and theme from Text options (Aa) in the top bar or the ⋯ menu</li>
+              {!isStudy && <li>The top bar slides away as you scroll down. Scroll up to bring it back</li>}
+            </ul>
+          </div>
+
+          {discoveryEnabled && (
+            <div>
+              <div className="font-medium text-scripture-text mb-2">🧭 Discover</div>
+              <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
+                <li>{isStudy ? 'Open Discover from the toolbar' : 'Tap or pull the handle at the edge of the page to open Discover'}</li>
+                <li>See where and when the chapter happens, who is in it, and which other passages connect to it</li>
+                <li>Read Matthew Henry&rsquo;s commentary beside the text</li>
+              </ul>
+            </div>
+          )}
+
+          <div>
+            <div className="font-medium text-scripture-text mb-2">📅 Reading plans</div>
+            <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
+              <li>Open the ⋯ menu and choose Reading plans to start one</li>
+              <li>Read the whole Bible, a testament or one book in the number of days you choose</li>
+              <li>Behind? Shift my dates moves the plan so today&rsquo;s reading is the next one you haven&rsquo;t finished</li>
             </ul>
           </div>
 
@@ -125,7 +148,7 @@ export function GettingStartedSection() {
           <div>
             <div className="font-medium text-scripture-text mb-2">💾 Backup & Export</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-              <li>Export data backup (JSON) from Settings → Data for data recovery</li>
+              <li>Export data backup (JSON) from Settings → Backup & Sync for data recovery</li>
               <li>Export study notes (Markdown) for a readable, formatted document</li>
               <li>Save backups to cloud folders (iCloud Drive, Google Drive) for automatic syncing</li>
               <li>Restore from backups to recover your study work</li>

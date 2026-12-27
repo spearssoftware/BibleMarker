@@ -23,6 +23,7 @@ type TourStepId =
   | 'analyze'
   | 'reference'
   | 'search'
+  | 'more'
   | 'settings'
   | 'studies'
   | 'modes';
@@ -36,7 +37,7 @@ interface TourStep {
 }
 
 const MODE_STEP_IDS: Record<AppMode, readonly TourStepId[]> = {
-  read: ['navigation', 'reading', 'marking', 'discovery', 'modes'],
+  read: ['navigation', 'reading', 'marking', 'discovery', 'more', 'modes'],
   study: [
     'navigation', 'reading', 'toolbar', 'keywords', 'observe', 'analyze',
     'reference', 'search', 'settings', 'studies', 'modes',
@@ -53,7 +54,7 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
   reading: {
     id: 'reading',
     title: 'Bible Reading',
-    description: 'Read Scripture here. Tap or click a verse number to add a note.',
+    description: 'Read Scripture here. Tap or click a verse number to add a note, or to see its cross-references and the Hebrew or Greek behind it.',
     target: '[data-bible-reader]',
   },
   marking: {
@@ -116,7 +117,7 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
   reference: {
     id: 'reference',
     title: 'Study Tools',
-    description: 'Look up the people, places, and events tied to the current chapter, or search for a word or verse. You also get Strong’s entries, Hebrew/Greek words, and cross-references. Access from the toolbar (book icon).',
+    description: 'Look up the people, places, and events tied to the current chapter, or search for a word or verse. You also get Strong’s entries, Hebrew/Greek words, and cross-references. Access from the toolbar (book icon or press 4).',
     target: '[data-toolbar-reference]',
   },
   search: {
@@ -125,10 +126,16 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
     description: 'Search Bible text, notes, and annotations. Press Cmd/Ctrl+F or click the search icon in the navigation bar.',
     target: '[data-nav-search]',
   },
+  more: {
+    id: 'more',
+    title: 'Reading plans and more',
+    description: 'Open the ⋯ menu to follow a reading plan, save the page as a PDF, or open Settings.',
+    target: '[data-nav-more]',
+  },
   settings: {
     id: 'settings',
     title: 'Settings',
-    description: 'Configure translations, appearance, backup/restore, and more. Open the ⋯ menu in the top bar and choose Settings.',
+    description: 'Configure translations, appearance, backup/restore, and more. Open the ⋯ menu in the top bar and choose Settings. Reading plans are in the same menu.',
     target: '[data-nav-more]',
   },
   studies: {
@@ -139,7 +146,7 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
   modes: {
     id: 'modes',
     title: 'Switch modes',
-    description: 'Read and Study are one tap apart in the top bar.',
+    description: 'Read keeps the page simple. Study adds the full set of tools: key words, observation lists and analysis. Switch here any time.',
     target: '[data-mode-switch]',
   },
 };
