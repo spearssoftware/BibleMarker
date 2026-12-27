@@ -8,10 +8,9 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { updatePreferences, getPreferences } from '@/lib/database';
 import { useStudyStore } from '@/stores/studyStore';
-import { useEffectiveMode, useBottomBarVisible } from '@/lib/appMode';
+import { useEffectiveMode } from '@/lib/appMode';
 import { useDiscoveryEnabled } from '@/lib/discovery-config';
 import type { AppMode } from '@/stores/appModeStore';
-import { useDiscoveryPrefsStore } from '@/stores/discoveryPrefsStore';
 
 type TourStepId =
   | 'navigation'
@@ -37,8 +36,7 @@ interface TourStep {
 }
 
 const MODE_STEP_IDS: Record<AppMode, readonly TourStepId[]> = {
-  read: ['navigation', 'reading', 'marking', 'modes'],
-  discover: ['navigation', 'reading', 'marking', 'discovery', 'modes'],
+  read: ['navigation', 'reading', 'marking', 'discovery', 'modes'],
   study: [
     'navigation', 'reading', 'toolbar', 'keywords', 'observe', 'analyze',
     'reference', 'search', 'settings', 'studies', 'modes',
@@ -67,7 +65,9 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
   discovery: {
     id: 'discovery',
     title: 'Discover',
-    description: 'Open Discover to see where and when this chapter happens, who is in it, and what others have written about it.',
+    description: 'Tap or pull the handle to see where and when this chapter happens, who is in it, and what others have written about it.',
+    // Whichever is on screen: the handle gives way to the open panel.
+    target: '[data-discover-handle], [data-discover-panel]',
   },
   toolbar: {
     id: 'toolbar',
@@ -139,34 +139,16 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
   modes: {
     id: 'modes',
     title: 'Switch modes',
-    description: 'Read, Discover and Study are one tap apart in the top bar.',
+    description: 'Read and Study are one tap apart in the top bar.',
     target: '[data-mode-switch]',
   },
 };
 
-interface TourLayout {
-  barVisible: boolean;
-  discoverPanelClosed: boolean;
-  discoveryEnabled: boolean;
-}
-
-/** Resolved once per tour: the step list and the `discovery` target follow the mode at launch. */
-function buildSteps(mode: AppMode, { barVisible, discoverPanelClosed, discoveryEnabled }: TourLayout): TourStep[] {
-  // On a wide Discover layout the panel is the target. It is open by default
-  // and restored a moment after a restart, so only the user's own close
-  // (`discoverPanelClosed`) removes the step.
-  const hasDiscoverTarget = barVisible || !discoverPanelClosed;
+/** Resolved once per tour: the step list follows the mode at launch. */
+function buildSteps(mode: AppMode, discoveryEnabled: boolean): TourStep[] {
   return MODE_STEP_IDS[mode]
-    .filter(id => id !== 'discovery' || hasDiscoverTarget)
-    .map(id => {
-      if (id === 'discovery') {
-        return { ...TOUR_STEPS.discovery, target: barVisible ? '[data-toolbar-discover]' : '[data-discover-panel]' };
-      }
-      if (id === 'modes' && !discoveryEnabled) {
-        return { ...TOUR_STEPS.modes, description: 'Read and Study are one tap apart in the top bar.' };
-      }
-      return TOUR_STEPS[id];
-    });
+    .filter(id => id !== 'discovery' || discoveryEnabled)
+    .map(id => TOUR_STEPS[id]);
 }
 
 interface OnboardingTourProps {
@@ -182,12 +164,10 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
   const [studyCreated, setStudyCreated] = useState(false);
   const { createStudy, setActiveStudy } = useStudyStore();
   const mode = useEffectiveMode();
-  const barVisible = useBottomBarVisible();
-  const discoverPanelClosed = useDiscoveryPrefsStore(state => state.discoverPanelClosed);
   const discoveryEnabled = useDiscoveryEnabled();
   // Computed once on mount so a mode change mid-tour cannot shift the step
   // list underneath the reader.
-  const [steps] = useState(() => buildSteps(mode, { barVisible, discoverPanelClosed, discoveryEnabled }));
+  const [steps] = useState(() => buildSteps(mode, discoveryEnabled));
 
   async function handleComplete() {
     setShowTour(false);

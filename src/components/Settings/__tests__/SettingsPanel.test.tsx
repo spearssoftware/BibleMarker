@@ -31,7 +31,7 @@ describe('SettingsPanel modes', () => {
     expect(screen.getByRole('tab', { name: 'Studies' })).toBeTruthy();
     unmount();
 
-    for (const mode of ['read', 'discover'] as const) {
+    for (const mode of ['read'] as const) {
       useAppModeStore.setState({ mode });
       const view = render(<SettingsPanel onClose={vi.fn()} />);
       await screen.findByText('Appearance content');

@@ -2,7 +2,7 @@
  * Effective study
  *
  * The study that marks are stamped with and filtered by. Only Study mode works
- * in the selected study; Read and Discover work with no study ("My Bible").
+ * in the selected study; Read works with no study ("My Bible").
  */
 
 import type { AppMode } from '@/stores/appModeStore';

@@ -16,8 +16,10 @@
 
 import { useMemo } from 'react';
 import { useActiveChapterStore } from '@/stores/activeChapterStore';
-import { useDiscoveryConfig } from '@/lib/discovery-config';
-import { useDiscoverAvailable } from '@/lib/appMode';
+import { useDiscoveryStore } from '@/stores/discoveryStore';
+import { usePanelStore } from '@/stores/panelStore';
+import { useDiscoveryConfig, useDiscoveryEnabled } from '@/lib/discovery-config';
+import { useIsStudyMode } from '@/lib/appMode';
 import { analyzeChapter } from '@/lib/chapterAnalysis';
 import type { ChapterAnalysis } from '@/lib/chapterAnalysis';
 
@@ -26,7 +28,12 @@ export function useChapterAnalysis(
   currentChapter: number | null | undefined,
   primaryTranslationId: string | null | undefined
 ): ChapterAnalysis | null {
-  const enabled = useDiscoverAvailable();
+  const discoveryEnabled = useDiscoveryEnabled();
+  const isStudyMode = useIsStudyMode();
+  const panelOpen = usePanelStore(state => state.activePanel === 'discovery');
+  const lensOn = useDiscoveryStore(state => state.lens !== null);
+  // Read does no analysis until something can show it.
+  const enabled = discoveryEnabled && (isStudyMode || panelOpen || lensOn);
   const thresholds = useDiscoveryConfig();
   const book = useActiveChapterStore(state => state.book);
   const chapter = useActiveChapterStore(state => state.chapter);

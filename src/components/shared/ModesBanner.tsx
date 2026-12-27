@@ -2,7 +2,7 @@
  * Modes Banner
  *
  * One-shot notice shown after `seedAppMode` assigns a mode to an existing
- * user on the first launch with three modes. Mirrors the plain banner look
+ * user on the first launch with modes. Mirrors the plain banner look
  * used by `UpdateBanner`'s web/Capacitor variant.
  */
 
@@ -21,7 +21,7 @@ export function ModesBanner({ onDismiss }: ModesBannerProps) {
       className="flex items-center justify-between gap-3 px-4 py-2 bg-scripture-accent/15 text-scripture-text border-b border-scripture-accent/30"
     >
       <span className="text-sm">
-        BibleMarker now has three modes. You're in {label}. Switch any time from the top bar.
+        BibleMarker now has two modes, Read and Study. You're in {label}. Switch any time from the top bar.
       </span>
       <button
         type="button"

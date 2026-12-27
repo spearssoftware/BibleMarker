@@ -122,7 +122,7 @@ describe('DiscoveryPanel', () => {
     discoveryEnabled = true;
     trackMock.mockClear();
     useDiscoveryPrefsStore.setState({ lookCloserOpen: undefined });
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePreferencesStore.setState({ isHydrated: true });
     useDiscoveryStore.setState({
       context: null,

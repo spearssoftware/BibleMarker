@@ -1,10 +1,18 @@
 import { useRef, useState, useEffect, type ReactNode } from 'react';
 import { usePanelStore } from '@/stores/panelStore';
-import { topBarCanHide, useBottomBarVisible, useEffectiveMode } from '@/lib/appMode';
+import { openDiscoverPanel, topBarCanHide, useBottomBarVisible, useDiscoverHandleOffered, useEffectiveMode } from '@/lib/appMode';
+import { track } from '@/lib/telemetry';
 import { SplitDivider } from './SplitDivider';
+import { DIVIDER_PX, HANDLE_PX } from './sizes';
 
 const TOOLBAR_FALLBACK_PX = 60;
 const MIN_PANE_PX = 40;
+
+function openFromHandle() {
+  // A pinned, collapsed Discover panel is reopened by this too.
+  openDiscoverPanel();
+  track('discovery_chip_tapped');
+}
 
 function clampPaneSize(available: number, ratio: number, minPane: number): number {
   const raw = Math.round(available * ratio);
@@ -27,6 +35,7 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
   const barVisible = useBottomBarVisible();
   const showPanel = activePanel && !isCollapsed && panel;
   const isHorizontal = orientation === 'horizontal';
+  const showHandle = useDiscoverHandleOffered() && !showPanel;
   // Read's top bar overlays the page, so a side panel starts below it.
   const panelTopPad = topBarCanHide(useEffectiveMode()) && isHorizontal ? 'var(--top-chrome-inset, 0px)' : 0;
 
@@ -59,8 +68,8 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
     return () => observer.disconnect();
   }, []);
 
-  const dividerSize = 16;
-  const availableSize = containerSize - (showPanel ? dividerSize : 0);
+  const dividerSize = showPanel ? DIVIDER_PX : showHandle ? HANDLE_PX : 0;
+  const availableSize = containerSize - dividerSize;
   // MIN_PANE_PX keeps the divider grabbable even if the persisted ratio is
   // at an extreme or the toolbar measurement is briefly stale.
   const scriptureSize = showPanel ? clampPaneSize(availableSize, splitRatio, MIN_PANE_PX) : availableSize;
@@ -74,10 +83,10 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
     ? isHorizontal ? { width: panelSize } : { height: panelSize }
     : undefined;
 
-  // Publish the reader pane's inset (panel + divider) as :root CSS variables so
+  // Publish the reader pane's inset (panel + divider or handle) as :root CSS variables so
   // viewport-fixed overlays outside this subtree — the chapter-turn arrows in
   // the bottom Toolbar — can hug the reading area instead of the panel edge.
-  const panelInset = showPanel ? panelSize + dividerSize : 0;
+  const panelInset = panelSize + dividerSize;
   const readerInsetRight = isHorizontal ? panelInset : 0;
   const readerInsetBottom = isHorizontal ? 0 : panelInset;
   useEffect(() => {
@@ -115,22 +124,23 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
           </div>
         </div>
 
-        {showPanel && (
-          <>
-            <SplitDivider containerRef={containerRef} />
+        {/* One element for both states, so a drag that opens the panel keeps its pointer. */}
+        {(showPanel || showHandle) && (
+          <SplitDivider containerRef={containerRef} onPullOpen={showPanel ? undefined : openFromHandle} />
+        )}
 
-            <div
-              className="relative min-h-0 min-w-0 shrink-0"
-              style={{
-                ...panelSizeStyle,
-                transition: isDragging ? undefined : isHorizontal ? 'width 300ms ease-out' : 'height 300ms ease-out',
-              }}
-            >
-              <div className="absolute inset-0 overflow-hidden flex flex-col pr-safe-right" style={{ paddingTop: panelTopPad }}>
-                {panel}
-              </div>
+        {showPanel && (
+          <div
+            className="relative min-h-0 min-w-0 shrink-0"
+            style={{
+              ...panelSizeStyle,
+              transition: isDragging ? undefined : isHorizontal ? 'width 300ms ease-out' : 'height 300ms ease-out',
+            }}
+          >
+            <div className="absolute inset-0 overflow-hidden flex flex-col pr-safe-right" style={{ paddingTop: panelTopPad }}>
+              {panel}
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

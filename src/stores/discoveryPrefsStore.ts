@@ -23,9 +23,9 @@ interface DiscoveryPrefsState {
   setMapLayer: (layer: MapLayer) => void;
   markingStyle: MarkingStyleChoice;
   setMarkingStyle: (style: MarkingStyleChoice) => void;
-  /** Set when the reader closes the Discover panel in Discover mode on a wide layout; stops it reopening by default. */
-  discoverPanelClosed: boolean;
-  setDiscoverPanelClosed: (closed: boolean) => void;
+  /** Whether the reader last left the Discover panel open in Read on a wide layout; reopens it at launch. */
+  discoverPanelOpen: boolean;
+  setDiscoverPanelOpen: (open: boolean) => void;
 }
 
 export const useDiscoveryPrefsStore = create<DiscoveryPrefsState>()(
@@ -37,8 +37,8 @@ export const useDiscoveryPrefsStore = create<DiscoveryPrefsState>()(
       setMapLayer: layer => set({ mapLayer: layer }),
       markingStyle: 'highlight',
       setMarkingStyle: style => set({ markingStyle: style }),
-      discoverPanelClosed: false,
-      setDiscoverPanelClosed: closed => set({ discoverPanelClosed: closed }),
+      discoverPanelOpen: false,
+      setDiscoverPanelOpen: open => set({ discoverPanelOpen: open }),
     }),
     {
       name: 'discovery-prefs',
@@ -46,7 +46,7 @@ export const useDiscoveryPrefsStore = create<DiscoveryPrefsState>()(
         lookCloserOpen: state.lookCloserOpen,
         mapLayer: state.mapLayer,
         markingStyle: state.markingStyle,
-        discoverPanelClosed: state.discoverPanelClosed,
+        discoverPanelOpen: state.discoverPanelOpen,
       }),
     }
   )

@@ -28,7 +28,7 @@ vi.mock('@/components/ReadingPlans', () => ({
 }));
 
 const active = () => usePanelStore.getState().activePanel;
-const flag = () => useDiscoveryPrefsStore.getState().discoverPanelClosed;
+const flag = () => useDiscoveryPrefsStore.getState().discoverPanelOpen;
 
 function setup(mode: AppMode, orientation: 'horizontal' | 'vertical', activePanel: PanelType | null = null) {
   useAppModeStore.setState({ mode });
@@ -41,15 +41,27 @@ function closePanel() {
 
 describe('PanelContainer closing', () => {
   beforeEach(() => {
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: false });
+    useDiscoveryPrefsStore.setState({ discoverPanelOpen: false });
     usePanelStore.setState({ activePanel: null, returnPanel: null, isCollapsed: false, isPinned: false });
     useBibleStore.setState({ locationHistory: [] });
   });
 
   afterEach(cleanup);
 
-  it('sets the flag when Discover closes in wide Discover mode', () => {
-    setup('discover', 'horizontal', 'discovery');
+  it('clears the flag when Discover closes in Read on a wide layout', () => {
+    setup('read', 'horizontal', 'discovery');
+    useDiscoveryPrefsStore.setState({ discoverPanelOpen: true });
+    render(<PanelContainer />);
+
+    closePanel();
+
+    expect(active()).toBeNull();
+    expect(flag()).toBe(false);
+  });
+
+  it('does not clear the flag when Discover closes on a narrow layout', () => {
+    setup('read', 'vertical', 'discovery');
+    useDiscoveryPrefsStore.setState({ discoverPanelOpen: true });
     render(<PanelContainer />);
 
     closePanel();
@@ -58,30 +70,21 @@ describe('PanelContainer closing', () => {
     expect(flag()).toBe(true);
   });
 
-  it('does not set the flag when Discover closes on a narrow layout', () => {
-    setup('discover', 'vertical', 'discovery');
-    render(<PanelContainer />);
-
-    closePanel();
-
-    expect(active()).toBeNull();
-    expect(flag()).toBe(false);
-  });
-
-  it('does not set the flag when Discover closes in Study', () => {
+  it('does not clear the flag when Discover closes in Study', () => {
     setup('study', 'horizontal', 'discovery');
+    useDiscoveryPrefsStore.setState({ discoverPanelOpen: true });
     render(<PanelContainer />);
 
     closePanel();
 
     expect(active()).toBeNull();
-    expect(flag()).toBe(false);
+    expect(flag()).toBe(true);
   });
 
   it.each(['settings', 'reference', 'keywords'] as const)(
-    'returns to Discover when %s, opened over it, closes in Discover mode',
+    'returns to Discover when %s, opened over it, closes in Read',
     panel => {
-      setup('discover', 'vertical', 'discovery');
+      setup('read', 'vertical', 'discovery');
       usePanelStore.getState().openPanel(panel);
       render(<PanelContainer />);
 
@@ -93,7 +96,7 @@ describe('PanelContainer closing', () => {
   );
 
   it('still jumps back through locationHistory when Study Tools closes over Discover', () => {
-    setup('discover', 'vertical', 'discovery');
+    setup('read', 'vertical', 'discovery');
     usePanelStore.getState().openPanel('reference');
     useBibleStore.setState({
       currentBook: 'Gen',
@@ -109,8 +112,9 @@ describe('PanelContainer closing', () => {
     expect(active()).toBe('discovery');
   });
 
-  it('opens Discover when Settings closes on wide Discover with the flag clear', () => {
-    setup('discover', 'horizontal', 'settings');
+  it('opens Discover when Settings closes on a wide layout with the flag set', () => {
+    setup('read', 'horizontal', 'settings');
+    useDiscoveryPrefsStore.setState({ discoverPanelOpen: true });
     render(<PanelContainer />);
 
     closePanel();
@@ -118,9 +122,8 @@ describe('PanelContainer closing', () => {
     expect(active()).toBe('discovery');
   });
 
-  it('does not open Discover when the flag is set and there is nothing to return to', () => {
-    setup('discover', 'horizontal', 'settings');
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: true });
+  it('does not open Discover when the flag is clear and there is nothing to return to', () => {
+    setup('read', 'horizontal', 'settings');
     render(<PanelContainer />);
 
     closePanel();
@@ -129,7 +132,7 @@ describe('PanelContainer closing', () => {
   });
 
   it('does not open Discover when Settings closes on a narrow layout with nothing to return to', () => {
-    setup('discover', 'vertical', 'settings');
+    setup('read', 'vertical', 'settings');
     render(<PanelContainer />);
 
     closePanel();
@@ -147,18 +150,9 @@ describe('PanelContainer closing', () => {
     expect(active()).toBeNull();
   });
 
-  it('does not return to Discover in Read', () => {
-    setup('read', 'horizontal', 'settings');
-    render(<PanelContainer />);
-
-    closePanel();
-
-    expect(active()).toBeNull();
-  });
-
   it('does not return when switchMode closes the panel', () => {
-    setup('discover', 'horizontal', 'discovery');
-    usePanelStore.getState().openPanel('reference');
+    setup('study', 'horizontal', 'discovery');
+    usePanelStore.getState().openPanel('observe');
     render(<PanelContainer />);
 
     act(() => switchMode('read'));
@@ -177,7 +171,7 @@ describe('PanelContainer closing', () => {
   });
 
   it('keeps a pinned Key Words panel open when a preset is created', () => {
-    setup('discover', 'horizontal', 'keywords');
+    setup('read', 'horizontal', 'keywords');
     usePanelStore.setState({ isPinned: true });
     render(<PanelContainer />);
 
@@ -187,7 +181,7 @@ describe('PanelContainer closing', () => {
   });
 
   it('returns to Discover when a preset is created over it', () => {
-    setup('discover', 'vertical', 'discovery');
+    setup('read', 'vertical', 'discovery');
     usePanelStore.getState().openPanel('keywords');
     render(<PanelContainer />);
 
@@ -201,12 +195,12 @@ describe('PanelContainer tour target', () => {
   afterEach(cleanup);
 
   it('marks the root with data-discover-panel only while Discover is showing', () => {
-    setup('discover', 'horizontal', 'discovery');
+    setup('read', 'horizontal', 'discovery');
     const { container, unmount } = render(<PanelContainer />);
     expect(container.querySelector('[data-discover-panel]')).not.toBeNull();
     unmount();
 
-    setup('discover', 'horizontal', 'settings');
+    setup('read', 'horizontal', 'settings');
     const other = render(<PanelContainer />);
     expect(other.container.querySelector('[data-discover-panel]')).toBeNull();
   });

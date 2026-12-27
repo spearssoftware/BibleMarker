@@ -33,7 +33,7 @@ describe('ReferenceToolsPanel tab gating', () => {
   });
 
   it('shows only Chapter and Search when inductive tools are off', () => {
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePreferencesStore.setState({ isHydrated: true });
 
     render(<ReferenceToolsPanel onClose={() => {}} />);
@@ -67,7 +67,7 @@ describe('ReferenceToolsPanel tab gating', () => {
     expect(screen.getByText('strongs-tab')).toBeTruthy();
 
     act(() => {
-      useAppModeStore.setState({ mode: 'discover' });
+      useAppModeStore.setState({ mode: 'read' });
     });
 
     expect(screen.queryByText('strongs-tab')).toBeNull();
@@ -75,7 +75,7 @@ describe('ReferenceToolsPanel tab gating', () => {
   });
 
   it('deep link: un-hides the requested tab and shows its content even with tools off', () => {
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePreferencesStore.setState({ isHydrated: true });
 
     render(<ReferenceToolsPanel onClose={() => {}} initialTab="cross-refs" verse={5} />);
@@ -85,7 +85,7 @@ describe('ReferenceToolsPanel tab gating', () => {
   });
 
   it('deep link: wires aria-selected and the tabpanel id/aria-labelledby to the effective tab', () => {
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePreferencesStore.setState({ isHydrated: true });
 
     render(<ReferenceToolsPanel onClose={() => {}} initialTab="cross-refs" verse={5} />);
@@ -100,7 +100,7 @@ describe('ReferenceToolsPanel tab gating', () => {
   });
 
   it('deep link: opens the typed entity detail view instead of "No detail view"', () => {
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePreferencesStore.setState({ isHydrated: true });
 
     render(<ReferenceToolsPanel onClose={() => {}} entitySlug="moses" entityType="person" />);

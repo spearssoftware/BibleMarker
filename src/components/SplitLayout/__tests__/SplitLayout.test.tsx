@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, act } from '@testing-library/react';
+import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { SplitLayout } from '../SplitLayout';
 import { useAppModeStore } from '@/stores/appModeStore';
 import { usePanelStore } from '@/stores/panelStore';
@@ -11,8 +11,10 @@ import { usePanelStore } from '@/stores/panelStore';
 let discoveryEnabled = true;
 vi.mock('@/lib/discovery-config', () => ({
   useDiscoveryEnabled: () => discoveryEnabled,
+  getDiscoveryEnabled: () => discoveryEnabled,
 }));
-vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+const { trackMock } = vi.hoisted(() => ({ trackMock: vi.fn() }));
+vi.mock('@/lib/telemetry', () => ({ track: trackMock }));
 
 class StubResizeObserver {
   observe() {}
@@ -42,27 +44,115 @@ describe('SplitLayout bottom padding', () => {
     expect(layoutPadding()).toBe('60px');
   });
 
-  it('reserves the toolbar height in Discover on a narrow layout', () => {
-    act(() => {
-      useAppModeStore.setState({ mode: 'discover' });
-      usePanelStore.setState({ orientation: 'vertical' });
-    });
-    expect(layoutPadding()).toBe('60px');
-  });
-
-  it('reserves only the safe-area inset in Discover on a wide layout', () => {
-    act(() => useAppModeStore.setState({ mode: 'discover' }));
-    expect(layoutPadding()).toBe('env(safe-area-inset-bottom, 0px)');
-  });
-
   it('reserves only the safe-area inset in Read', () => {
     act(() => useAppModeStore.setState({ mode: 'read' }));
     expect(layoutPadding()).toBe('env(safe-area-inset-bottom, 0px)');
   });
+});
 
-  it('reserves only the safe-area inset for a stored Discover with the kill switch off', () => {
+describe('Discover handle', () => {
+  const HEIGHT = 800;
+  const handle = () => screen.queryByRole('button', { name: 'Open Discover' });
+  const divider = () => screen.queryByRole('separator');
+  const renderLayout = () => render(<SplitLayout panel={<div>panel</div>}>content</SplitLayout>);
+
+  function drag(from: number, to: number) {
+    fireEvent.pointerDown(handle()!, { clientY: from });
+    fireEvent.pointerMove(document, { clientY: to });
+    fireEvent.pointerUp(document, { clientY: to });
+  }
+
+  beforeEach(() => {
+    trackMock.mockClear();
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 400, height: HEIGHT, top: 0, left: 0, right: 400, bottom: HEIGHT, x: 0, y: 0, toJSON: () => ({}),
+    });
+    useAppModeStore.setState({ mode: 'read' });
+    usePanelStore.setState({
+      orientation: 'vertical', activePanel: null, returnPanel: null, isCollapsed: false, isPinned: false,
+      splitRatio: 0.6, isDragging: false,
+    });
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('is absent in Study', () => {
+    useAppModeStore.setState({ mode: 'study' });
+    renderLayout();
+    expect(handle()).toBeNull();
+  });
+
+  it('is absent when the kill switch is off', () => {
     discoveryEnabled = false;
-    act(() => useAppModeStore.setState({ mode: 'discover' }));
-    expect(layoutPadding()).toBe('env(safe-area-inset-bottom, 0px)');
+    renderLayout();
+    expect(handle()).toBeNull();
+  });
+
+  it('opens the panel on a tap, tracks it, and comes back when the panel closes', () => {
+    renderLayout();
+    fireEvent.click(handle()!);
+    expect(usePanelStore.getState().activePanel).toBe('discovery');
+    expect(usePanelStore.getState().splitRatio).toBe(0.6);
+    expect(trackMock).toHaveBeenCalledExactlyOnceWith('discovery_chip_tapped');
+    expect(handle()).toBeNull();
+    expect(divider()).not.toBeNull();
+
+    act(() => usePanelStore.getState().closePanel());
+    expect(handle()).not.toBeNull();
+    expect(divider()).toBeNull();
+  });
+
+  it.each(['Enter', ' '])('opens the panel with the %j key', key => {
+    renderLayout();
+    fireEvent.keyDown(handle()!, { key });
+    expect(usePanelStore.getState().activePanel).toBe('discovery');
+  });
+
+  it('reopens a collapsed panel', () => {
+    usePanelStore.setState({ activePanel: 'discovery', isPinned: true, isCollapsed: true });
+    renderLayout();
+    fireEvent.click(handle()!);
+    expect(usePanelStore.getState().isCollapsed).toBe(false);
+  });
+
+  it('follows an upward drag on the same element', () => {
+    renderLayout();
+    const element = handle();
+    drag(HEIGHT, HEIGHT / 2);
+    expect(usePanelStore.getState().activePanel).toBe('discovery');
+    expect(usePanelStore.getState().splitRatio).toBe(0.5);
+    expect(usePanelStore.getState().isDragging).toBe(false);
+    expect(divider()).toBe(element);
+    expect(trackMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sits at the right edge on a wide layout and follows a leftward drag', () => {
+    usePanelStore.setState({ orientation: 'horizontal' });
+    renderLayout();
+    expect(handle()!.style.width).toBe('24px');
+    fireEvent.pointerDown(handle()!, { clientX: 400 });
+    fireEvent.pointerMove(document, { clientX: 240 });
+    fireEvent.pointerUp(document, { clientX: 240 });
+    expect(usePanelStore.getState().activePanel).toBe('discovery');
+    expect(usePanelStore.getState().splitRatio).toBe(0.6);
+    expect(divider()?.getAttribute('aria-orientation')).toBe('vertical');
+  });
+
+  it.each([
+    [0.6, 0.6],
+    [0.95, 0.5],
+  ])('settles a short pull from a saved ratio of %s at %s', (saved, settled) => {
+    usePanelStore.setState({ splitRatio: saved });
+    renderLayout();
+    drag(HEIGHT, HEIGHT - 40);
+    expect(usePanelStore.getState().activePanel).toBe('discovery');
+    expect(usePanelStore.getState().splitRatio).toBe(settled);
+  });
+
+  it('ignores a downward drag', () => {
+    renderLayout();
+    drag(HEIGHT - 40, HEIGHT);
+    expect(usePanelStore.getState().activePanel).toBeNull();
+    expect(usePanelStore.getState().splitRatio).toBe(0.6);
   });
 });

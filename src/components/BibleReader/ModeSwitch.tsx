@@ -1,7 +1,7 @@
 /**
  * Mode Switch
  *
- * Picks between Read, Discover and Study from the top bar. Wide layouts show a
+ * Picks between Read and Study from the top bar. Wide layouts show a
  * segmented control; narrow ones show a chip that opens a menu. The menu's open
  * state is owned by NavigationBar so its panel bookkeeping covers it.
  */
@@ -10,8 +10,8 @@ import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { SegmentedControl, ToolbarPopover, type SegmentedOption } from '@/components/shared';
 import { useDiscoveryEnabled } from '@/lib/discovery-config';
-import { MODE_DESCRIPTIONS, MODE_LABELS, availableModes, selectMode, switchMode, useEffectiveMode } from '@/lib/appMode';
-import type { AppMode } from '@/stores/appModeStore';
+import { MODE_LABELS, modeDescription, switchMode, useEffectiveMode } from '@/lib/appMode';
+import { APP_MODES, type AppMode } from '@/stores/appModeStore';
 import { usePanelStore } from '@/stores/panelStore';
 
 interface ModeSwitchProps {
@@ -25,16 +25,14 @@ export function ModeSwitch({ menuOpen, onMenuOpenChange }: ModeSwitchProps) {
   const wide = usePanelStore(s => s.orientation === 'horizontal');
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  const modes = availableModes(discoveryEnabled);
-
   if (wide) {
-    const options: SegmentedOption<AppMode>[] = modes.map(value => ({
+    const options: SegmentedOption<AppMode>[] = APP_MODES.map(value => ({
       value,
       label: MODE_LABELS[value],
     }));
     return (
       <div data-mode-switch>
-        <SegmentedControl options={options} value={mode} onChange={selectMode} size="sm" ariaLabel="Mode" />
+        <SegmentedControl options={options} value={mode} onChange={switchMode} size="sm" ariaLabel="Mode" />
       </div>
     );
   }
@@ -77,7 +75,7 @@ export function ModeSwitch({ menuOpen, onMenuOpenChange }: ModeSwitchProps) {
           panelClassName="py-1"
         >
           <div role="menu" aria-label="Mode">
-            {modes.map(value => (
+            {APP_MODES.map(value => (
               <button
                 key={value}
                 role="menuitemradio"
@@ -91,7 +89,7 @@ export function ModeSwitch({ menuOpen, onMenuOpenChange }: ModeSwitchProps) {
                            ${value === mode ? 'text-scripture-accent' : 'text-scripture-text'}`}
               >
                 <span className="font-semibold">{MODE_LABELS[value]}</span>
-                <span className="text-xs text-scripture-muted">{MODE_DESCRIPTIONS[value]}</span>
+                <span className="text-xs text-scripture-muted">{modeDescription(value, discoveryEnabled)}</span>
               </button>
             ))}
           </div>

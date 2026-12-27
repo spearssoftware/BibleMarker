@@ -1,8 +1,8 @@
 /**
  * Bottom Tab Bar + Selection Menu
  *
- * Fixed bottom bar whose tabs follow the app mode: none in Read, Discover only
- * in Discover, all tools in Study. Stays mounted in every mode because it also
+ * Fixed bottom bar holding the Study tools; Read has no bar.
+ * Stays mounted in every mode because it also
  * owns the selection menu, chapter arrows and window event listeners.
  * Panels render in the SplitLayout via PanelContainer — not here.
  */
@@ -22,7 +22,8 @@ import { useDiscoveryStore } from '@/stores/discoveryStore';
 import { useMultiTranslationStore } from '@/stores/multiTranslationStore';
 import { useActiveChapterStore } from '@/stores/activeChapterStore';
 import { useUndoToastStore } from '@/stores/undoToastStore';
-import { useIsStudyMode, useDiscoverAvailable, useBottomBarVisible, getEffectiveMode, toggleDiscoverPanel, closeUnofferedPanel } from '@/lib/appMode';
+import { useIsStudyMode, useBottomBarVisible, getEffectiveMode, toggleDiscoverPanel, closeUnofferedPanel } from '@/lib/appMode';
+import { useDiscoveryEnabled } from '@/lib/discovery-config';
 import { track } from '@/lib/telemetry';
 import { deleteAnnotation } from '@/lib/database';
 import { getAllTranslations } from '@/lib/bible-api';
@@ -112,23 +113,22 @@ export function Toolbar() {
   const chaptersByTranslation = useMultiTranslationStore(s => s.chaptersByTranslation);
   const activeChapter = useActiveChapterStore();
   const isStudyMode = useIsStudyMode();
-  const discoverAvailable = useDiscoverAvailable();
+  const discoveryEnabled = useDiscoveryEnabled();
   const barVisible = useBottomBarVisible();
   const [installedTranslationCount, setInstalledTranslationCount] = useState(0);
 
   // The kill switch can turn off mid-session: tear down the Discover panel,
   // any panel the new effective mode does not offer, and the lens.
-  const wasDiscoverAvailable = useRef(discoverAvailable);
+  const wasDiscoveryEnabled = useRef(discoveryEnabled);
   useEffect(() => {
-    if (wasDiscoverAvailable.current && !discoverAvailable) {
+    if (wasDiscoveryEnabled.current && !discoveryEnabled) {
       closeUnofferedPanel(getEffectiveMode());
       useDiscoveryStore.getState().setLens(null);
     }
-    wasDiscoverAvailable.current = discoverAvailable;
-  }, [discoverAvailable]);
+    wasDiscoveryEnabled.current = discoveryEnabled;
+  }, [discoveryEnabled]);
 
-  // The tool tabs (and plain keys 1-4) exist only in Study; Read has no bar
-  // and Discover's bar holds just the Discover tab.
+  // The tool tabs (and plain keys 1-4) exist only in Study.
   const visibleTools = isStudyMode ? TOOLS : [];
 
   // The selected word's chapter count for the non-Study "every one in this
@@ -516,7 +516,7 @@ export function Toolbar() {
         <div className="bg-scripture-surface/80 backdrop-blur-md border-t border-scripture-border/30"
              style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
           <div className="max-w-lg mx-auto px-2 py-1.5 flex items-center justify-around">
-            {discoverAvailable && (
+            {discoveryEnabled && (
               <button
                 data-toolbar-discover
                 onClick={() => {

@@ -30,9 +30,9 @@ export async function seedAppMode(prefs: UserPreferences): Promise<void> {
 
   let mode: AppMode;
   if (prefs.inductiveToolsEnabled !== undefined) {
-    mode = prefs.inductiveToolsEnabled ? 'study' : 'discover';
+    mode = prefs.inductiveToolsEnabled ? 'study' : 'read';
   } else {
-    mode = (await hasUserData()) ? 'study' : 'discover';
+    mode = (await hasUserData()) ? 'study' : 'read';
     if (useAppModeStore.getState().mode !== null) return;
   }
 

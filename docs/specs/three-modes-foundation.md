@@ -4,6 +4,20 @@ Status: Reviewed
 Date: 2026-11-12
 Summary: Replace the "Inductive study tools" toggle with three modes (Read, Discover, Study) chosen from a switch in the top bar, make the app's chrome follow the mode, and give marks made outside a study a home of their own.
 
+## Amendment, 2026-12-27: Discover folds into Read
+
+Decided by Kevin before 3.3.0 shipped. Where this section and the rest of the spec differ, this section wins.
+
+- There are two modes, Read and Study. Discover is a panel that both offer.
+- Read has no bottom bar. While no panel is open, a slim handle opens Discover by tap, key or drag: at the bottom edge on narrow layouts, at the right edge on wide ones. Study keeps its "Discover" tool-bar tab.
+- On wide layouts Discover starts closed in Read. Whether the reader last left it open there is remembered on the device.
+- Read's verse menu gains "Cross-References" and "Hebrew/Greek". With "Verse numbers" off, that menu is not reachable.
+- Read keeps its hiding top bar, its verse-number option and its single-translation layout. It runs no chapter analysis until the Discover panel is open or a lens is on.
+- A stored `discover` mode from a pre-release build loads as Read. The upgrade rule seeds Read where it seeded Discover.
+- With the `discovery-enabled` flag off, the handle, the panel and the lenses go away. Both modes stay.
+- `mode_chosen` sends `mode_read` or `mode_study`. Opening Discover from the handle or the tool bar sends `discovery_chip_tapped` with no feature.
+- Shortcuts are ⌘1 for Read and ⌘2 for Study.
+
 ## Problem and goals
 
 The app has one boolean, `inductiveToolsEnabled`, and a Discover panel added to a study-tool shell. Nothing tells a reader which parts belong together, and study controls show in every view. The owner wants three modes:

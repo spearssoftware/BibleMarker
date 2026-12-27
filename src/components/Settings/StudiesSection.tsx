@@ -145,7 +145,7 @@ export function StudiesSection() {
                   <span className="px-2 py-0.5 text-xs bg-scripture-accent text-scripture-bg rounded">Active</span>
                 )}
               </div>
-              <div className="text-sm text-scripture-muted">Marks you make in Read and Discover go here.</div>
+              <div className="text-sm text-scripture-muted">Marks you make in Read go here.</div>
             </div>
             {activeStudyId !== null && (
               <div className="flex items-center gap-2 flex-wrap sm:flex-shrink-0">

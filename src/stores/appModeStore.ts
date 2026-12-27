@@ -1,21 +1,23 @@
 /**
  * App Mode Store
  *
- * Device-local choice between Read, Discover and Study. `mode` is null until
+ * Device-local choice between Read and Study. `mode` is null until
  * it is seeded (Welcome choice or the upgrade rule in `modeSeed.ts`) and is
  * never synced between devices. `modesBannerPending` drives the one-time
- * "three modes" banner shown to existing users after updating.
+ * modes banner shown to existing users after updating.
  */
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export type AppMode = 'read' | 'discover' | 'study';
+export type AppMode = 'read' | 'study';
 
-export const APP_MODES: readonly AppMode[] = ['read', 'discover', 'study'];
+export const APP_MODES: readonly AppMode[] = ['read', 'study'];
 
-function isAppMode(value: unknown): value is AppMode {
-  return APP_MODES.includes(value as AppMode);
+function parseMode(value: unknown): AppMode | null {
+  // Pre-release builds had a separate Discover mode, since folded into Read.
+  if (value === 'discover') return 'read';
+  return APP_MODES.includes(value as AppMode) ? (value as AppMode) : null;
 }
 
 interface AppModeState {
@@ -43,7 +45,7 @@ export const useAppModeStore = create<AppModeState>()(
         const stored = (persisted ?? {}) as Partial<Pick<AppModeState, 'mode' | 'modesBannerPending'>>;
         return {
           ...current,
-          mode: isAppMode(stored.mode) ? stored.mode : null,
+          mode: parseMode(stored.mode),
           modesBannerPending: stored.modesBannerPending === true,
         };
       },

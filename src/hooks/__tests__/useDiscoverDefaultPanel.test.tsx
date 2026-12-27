@@ -7,8 +7,9 @@ import { useAppModeStore } from '@/stores/appModeStore';
 import { useDiscoveryPrefsStore } from '@/stores/discoveryPrefsStore';
 import { usePanelStore } from '@/stores/panelStore';
 
+let discoveryEnabled = true;
 vi.mock('@/lib/discovery-config', () => ({
-  useDiscoveryEnabled: () => true,
+  useDiscoveryEnabled: () => discoveryEnabled,
 }));
 
 const active = () => usePanelStore.getState().activePanel;
@@ -21,8 +22,9 @@ function useCorrectOrientationFirst() {
 
 describe('useDiscoverDefaultPanel', () => {
   beforeEach(() => {
-    useAppModeStore.setState({ mode: 'discover' });
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: false });
+    discoveryEnabled = true;
+    useAppModeStore.setState({ mode: 'read' });
+    useDiscoveryPrefsStore.setState({ discoverPanelOpen: true });
     usePanelStore.setState({
       activePanel: null,
       returnPanel: null,
@@ -34,7 +36,7 @@ describe('useDiscoverDefaultPanel', () => {
 
   afterEach(cleanup);
 
-  it('opens the Discover panel in Discover mode on a wide layout', () => {
+  it('reopens the Discover panel in Read on a wide layout', () => {
     renderHook(() => useDiscoverDefaultPanel());
 
     expect(active()).toBe('discovery');
@@ -47,15 +49,22 @@ describe('useDiscoverDefaultPanel', () => {
     expect(active()).toBeNull();
   });
 
-  it('stays closed when the reader closed it', () => {
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: true });
+  it('stays closed when the reader last left it closed', () => {
+    useDiscoveryPrefsStore.setState({ discoverPanelOpen: false });
     renderHook(() => useDiscoverDefaultPanel());
 
     expect(active()).toBeNull();
   });
 
-  it.each(['read', 'study'] as const)('stays closed in %s mode', mode => {
-    useAppModeStore.setState({ mode });
+  it('stays closed in Study', () => {
+    useAppModeStore.setState({ mode: 'study' });
+    renderHook(() => useDiscoverDefaultPanel());
+
+    expect(active()).toBeNull();
+  });
+
+  it('stays closed when the kill switch is off', () => {
+    discoveryEnabled = false;
     renderHook(() => useDiscoverDefaultPanel());
 
     expect(active()).toBeNull();
@@ -78,12 +87,12 @@ describe('useDiscoverDefaultPanel', () => {
     expect(active()).toBe('discovery');
   });
 
-  it('opens when the mode changes to Discover', () => {
-    useAppModeStore.setState({ mode: 'read' });
+  it('opens when the mode changes to Read', () => {
+    useAppModeStore.setState({ mode: 'study' });
     renderHook(() => useDiscoverDefaultPanel());
     expect(active()).toBeNull();
 
-    act(() => useAppModeStore.setState({ mode: 'discover' }));
+    act(() => useAppModeStore.setState({ mode: 'read' }));
 
     expect(active()).toBe('discovery');
   });
@@ -93,7 +102,7 @@ describe('useDiscoverDefaultPanel', () => {
     expect(active()).toBe('discovery');
 
     act(() => {
-      useDiscoveryPrefsStore.setState({ discoverPanelClosed: true });
+      useDiscoveryPrefsStore.setState({ discoverPanelOpen: false });
       usePanelStore.getState().closePanel();
     });
 
