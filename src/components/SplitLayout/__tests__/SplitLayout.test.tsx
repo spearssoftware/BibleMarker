@@ -53,7 +53,7 @@ describe('SplitLayout bottom padding', () => {
 describe('Discover handle', () => {
   const HEIGHT = 800;
   const handle = () => screen.queryByRole('button', { name: 'Open Discover' });
-  const divider = () => screen.queryByRole('separator');
+  const divider = () => screen.queryByRole('button', { name: 'Close Discover' });
   const renderLayout = () => render(<SplitLayout panel={<div>panel</div>}>content</SplitLayout>);
 
   function drag(from: number, to: number) {
@@ -129,13 +129,13 @@ describe('Discover handle', () => {
   it('sits at the right edge on a wide layout and follows a leftward drag', () => {
     usePanelStore.setState({ orientation: 'horizontal' });
     renderLayout();
-    expect(handle()!.style.width).toBe('24px');
+    expect(handle()!.style.width).toBe('44px');
     fireEvent.pointerDown(handle()!, { clientX: 400 });
     fireEvent.pointerMove(document, { clientX: 240 });
     fireEvent.pointerUp(document, { clientX: 240 });
     expect(usePanelStore.getState().activePanel).toBe('discovery');
     expect(usePanelStore.getState().splitRatio).toBe(0.6);
-    expect(divider()?.getAttribute('aria-orientation')).toBe('vertical');
+    expect(divider()).not.toBeNull();
   });
 
   it.each([
@@ -147,6 +147,36 @@ describe('Discover handle', () => {
     drag(HEIGHT, HEIGHT - 40);
     expect(usePanelStore.getState().activePanel).toBe('discovery');
     expect(usePanelStore.getState().splitRatio).toBe(settled);
+  });
+
+  it('closes Discover on a tap and keeps its size', () => {
+    renderLayout();
+    fireEvent.click(handle()!);
+    fireEvent.pointerDown(divider()!, { clientY: 480 });
+    fireEvent.pointerUp(document, { clientY: 480 });
+    fireEvent.click(divider()!);
+    expect(usePanelStore.getState().activePanel).toBeNull();
+    expect(usePanelStore.getState().splitRatio).toBe(0.6);
+    expect(handle()).not.toBeNull();
+  });
+
+  it('resizes on a drag without closing, though a click follows it', () => {
+    renderLayout();
+    fireEvent.click(handle()!);
+    fireEvent.pointerDown(divider()!, { clientY: 480 });
+    fireEvent.pointerMove(document, { clientY: 320 });
+    fireEvent.pointerUp(document, { clientY: 320 });
+    fireEvent.click(divider()!);
+    expect(usePanelStore.getState().activePanel).toBe('discovery');
+    expect(usePanelStore.getState().splitRatio).toBeCloseTo(0.4);
+  });
+
+  it('leaves other panels open on a tap', () => {
+    usePanelStore.setState({ activePanel: 'settings' });
+    renderLayout();
+    expect(divider()).toBeNull();
+    fireEvent.click(screen.getByRole('separator', { name: 'Resize panels' }));
+    expect(usePanelStore.getState().activePanel).toBe('settings');
   });
 
   it('ignores a downward drag', () => {

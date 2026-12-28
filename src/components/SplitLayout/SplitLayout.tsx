@@ -1,17 +1,24 @@
 import { useRef, useState, useEffect, type ReactNode } from 'react';
+import { useAnnotationStore } from '@/stores/annotationStore';
 import { usePanelStore } from '@/stores/panelStore';
-import { openDiscoverPanel, topBarCanHide, useBottomBarVisible, useDiscoverHandleOffered, useEffectiveMode } from '@/lib/appMode';
+import { closePanelFromUser, openDiscoverPanel, topBarCanHide, useBottomBarVisible, useDiscoverHandleOffered, useEffectiveMode } from '@/lib/appMode';
 import { track } from '@/lib/telemetry';
 import { SplitDivider } from './SplitDivider';
-import { DIVIDER_PX, HANDLE_PX } from './sizes';
+import { DIVIDER_PX, HANDLE_PX, SIDE_HANDLE_PX } from './sizes';
 
 const TOOLBAR_FALLBACK_PX = 60;
 const MIN_PANE_PX = 40;
 
 function openFromHandle() {
-  // A pinned, collapsed Discover panel is reopened by this too.
+  // A collapsed Discover panel is reopened by this too.
   openDiscoverPanel();
   track('discovery_chip_tapped');
+}
+
+// Same as the panel header's close button.
+function closeFromDivider() {
+  useAnnotationStore.getState().clearSelection();
+  closePanelFromUser();
 }
 
 function clampPaneSize(available: number, ratio: number, minPane: number): number {
@@ -35,7 +42,10 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
   const barVisible = useBottomBarVisible();
   const showPanel = activePanel && !isCollapsed && panel;
   const isHorizontal = orientation === 'horizontal';
-  const showHandle = useDiscoverHandleOffered() && !showPanel;
+  const handleOffered = useDiscoverHandleOffered();
+  const showHandle = handleOffered && !showPanel;
+  // The handle comes back in the same place, so tapping it again closes what it opened.
+  const tapCloses = handleOffered && activePanel === 'discovery';
   // Read's top bar overlays the page, so a side panel starts below it.
   const panelTopPad = topBarCanHide(useEffectiveMode()) && isHorizontal ? 'var(--top-chrome-inset, 0px)' : 0;
 
@@ -68,7 +78,8 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
     return () => observer.disconnect();
   }, []);
 
-  const dividerSize = showPanel ? DIVIDER_PX : showHandle ? HANDLE_PX : 0;
+  const handleSize = isHorizontal ? SIDE_HANDLE_PX : HANDLE_PX;
+  const dividerSize = showPanel ? DIVIDER_PX : showHandle ? handleSize : 0;
   const availableSize = containerSize - dividerSize;
   // MIN_PANE_PX keeps the divider grabbable even if the persisted ratio is
   // at an extreme or the toolbar measurement is briefly stale.
@@ -99,10 +110,15 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
     };
   }, [readerInsetRight, readerInsetBottom]);
 
+  // A handle at the bottom edge stays clear of it, where a drag belongs to the system.
+  const bottomInset = showHandle && !isHorizontal
+    ? 'max(env(safe-area-inset-bottom, 0px), 16px)'
+    : 'env(safe-area-inset-bottom, 0px)';
+
   return (
     <div
       className="flex-1 min-h-0 flex flex-col"
-      style={{ paddingBottom: barVisible ? toolbarHeight : 'env(safe-area-inset-bottom, 0px)' }}
+      style={{ paddingBottom: barVisible ? toolbarHeight : bottomInset }}
     >
       <div
         ref={containerRef}
@@ -126,7 +142,11 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
 
         {/* One element for both states, so a drag that opens the panel keeps its pointer. */}
         {(showPanel || showHandle) && (
-          <SplitDivider containerRef={containerRef} onPullOpen={showPanel ? undefined : openFromHandle} />
+          <SplitDivider
+            containerRef={containerRef}
+            onPullOpen={showPanel ? undefined : openFromHandle}
+            onTapClose={showPanel && tapCloses ? closeFromDivider : undefined}
+          />
         )}
 
         {showPanel && (

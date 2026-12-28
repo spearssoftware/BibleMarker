@@ -9,7 +9,7 @@ Summary: Replace the "Inductive study tools" toggle with three modes (Read, Disc
 Decided by Kevin before 4.0.0 shipped. Where this section and the rest of the spec differ, this section wins.
 
 - There are two modes, Read and Study. Discover is a panel that both offer.
-- Read has no bottom bar. While no panel is open, a slim handle opens Discover by tap, key or drag: at the bottom edge on narrow layouts, at the right edge on wide ones. Study keeps its "Discover" tool-bar tab.
+- Read has no bottom bar. While no panel is open, a slim handle opens Discover by tap, key or drag: near the bottom edge on narrow layouts, near the right edge on wide ones. Its grip is set in from the edge, where iPadOS takes a drag as a window resize. In Read, a tap on the bar beside the open panel closes Discover, and a drag resizes it. Study keeps its "Discover" tool-bar tab.
 - On wide layouts Discover starts closed in Read. Whether the reader last left it open there is remembered on the device.
 - Read's verse menu gains "Cross-References" and "Hebrew/Greek". With "Verse numbers" off, that menu is not reachable.
 - Read keeps its hiding top bar, its verse-number option and its single-translation layout. It runs no chapter analysis until the Discover panel is open or a lens is on.

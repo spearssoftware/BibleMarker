@@ -129,48 +129,77 @@ function shiftOntoBasemap(
   return 0;
 }
 
+/** A hair more than needed, so rounding never leaves a line of background at the edge. */
+const COVER_SLACK = 1.002;
+
+function longestSpan(values: number[]): number {
+  return Math.max(...values) - Math.min(...values);
+}
+
 /**
- * The center that keeps a framed map on the basemap. The basemap is cut to the
- * biblical lands, so framing places near its edge would show an empty strip.
+ * The view that keeps a framed map on the basemap. The basemap is cut to the
+ * biblical lands, so framing places near its edge, or on a wide map, would show
+ * empty strips. Zooms in until the basemap fills the map, as far as the markers
+ * allow, then moves the view over.
  */
-export function centerOnBasemap(
-  { center, zoom, width, height }: Framing,
+export function frameOnBasemap(
+  { center, zoom: fitZoom, width, height }: Framing,
   [west, south, east, north]: BasemapBounds,
   coords: [number, number][],
-): { lng: number; lat: number } {
-  const worldSize = 512 * 2 ** zoom;
-  // The basemap is drawn in whole tiles, so it reaches the edges of the outermost ones.
-  const tiles = 2 ** Math.max(0, Math.floor(zoom));
-  const toWorld = (lng: number, lat: number) => {
-    const { x, y } = maplibregl.MercatorCoordinate.fromLngLat({ lng, lat });
-    return { x: x * worldSize, y: y * worldSize };
-  };
-  const tileStart = (world: number) => (Math.floor((world / worldSize) * tiles) / tiles) * worldSize;
-  const tileEnd = (world: number) => (Math.ceil((world / worldSize) * tiles) / tiles) * worldSize;
-
-  const middle = toWorld(center.lng, center.lat);
-  const topLeft = toWorld(west, north);
-  const bottomRight = toWorld(east, south);
-  const markers = coords.map(([lng, lat]) => toWorld(lng, lat));
+): { center: { lng: number; lat: number }; zoom: number } {
+  // Positions as a fraction of the world, 0 to 1 on each axis.
+  const toUnit = (lng: number, lat: number) => maplibregl.MercatorCoordinate.fromLngLat({ lng, lat });
+  const topLeft = toUnit(west, north);
+  const bottomRight = toUnit(east, south);
+  const middle = toUnit(center.lng, center.lat);
+  const markers = coords.map(([lng, lat]) => toUnit(lng, lat));
   const xs = markers.map(m => m.x);
   const ys = markers.map(m => m.y);
 
-  const dx = shiftOntoBasemap(
-    [middle.x - width / 2, middle.x + width / 2],
-    [tileStart(topLeft.x), tileEnd(bottomRight.x)],
-    [Math.min(...xs), Math.max(...xs)],
+  // The basemap is drawn in whole tiles, so it reaches the edges of the outermost ones.
+  const coverage = (tileZoom: number) => {
+    const tiles = 2 ** Math.max(0, tileZoom);
+    return {
+      x: [Math.floor(topLeft.x * tiles) / tiles, Math.ceil(bottomRight.x * tiles) / tiles] as [number, number],
+      y: [Math.floor(topLeft.y * tiles) / tiles, Math.ceil(bottomRight.y * tiles) / tiles] as [number, number],
+    };
+  };
+  const zoomFor = (pixels: number, fraction: number) => Math.log2(pixels / (512 * fraction));
+
+  // Zooming in loads finer tiles, which can cover less, so check one tile zoom at a time.
+  let coverZoom: number;
+  for (let tileZoom = Math.floor(fitZoom); ; tileZoom++) {
+    const { x, y } = coverage(tileZoom);
+    coverZoom = Math.max(
+      fitZoom,
+      tileZoom,
+      zoomFor(width * COVER_SLACK, x[1] - x[0]),
+      zoomFor(height * COVER_SLACK, y[1] - y[0]),
+    );
+    if (coverZoom < tileZoom + 1) break;
+  }
+  const markerZoom = Math.min(
+    zoomFor(Math.max(1, width - 2 * MARKER_EDGE_MARGIN), longestSpan(xs) || Number.EPSILON),
+    zoomFor(Math.max(1, height - 2 * MARKER_EDGE_MARGIN), longestSpan(ys) || Number.EPSILON),
   );
-  const dy = shiftOntoBasemap(
-    [middle.y - height / 2, middle.y + height / 2],
-    [tileStart(topLeft.y), tileEnd(bottomRight.y)],
-    [Math.min(...ys), Math.max(...ys)],
-  );
-  if (dx === 0 && dy === 0) return center;
+  const zoom = Math.max(fitZoom, Math.min(coverZoom, markerZoom));
+
+  const worldSize = 512 * 2 ** zoom;
+  const covered = coverage(Math.floor(zoom));
+  const shift = (at: number, size: number, cover: [number, number], places: number[]) =>
+    shiftOntoBasemap(
+      [at * worldSize - size / 2, at * worldSize + size / 2],
+      [cover[0] * worldSize, cover[1] * worldSize],
+      [Math.min(...places) * worldSize, Math.max(...places) * worldSize],
+    );
+  const dx = shift(middle.x, width, covered.x, xs);
+  const dy = shift(middle.y, height, covered.y, ys);
+  if (dx === 0 && dy === 0) return { center, zoom };
   const { lng, lat } = new maplibregl.MercatorCoordinate(
-    (middle.x + dx) / worldSize,
-    (middle.y + dy) / worldSize,
+    middle.x + dx / worldSize,
+    middle.y + dy / worldSize,
   ).toLngLat();
-  return { lng, lat };
+  return { center: { lng, lat }, zoom };
 }
 
 /**
@@ -188,9 +217,10 @@ export function fitToCoords(
   }
 
   const bounds = map.getSource<maplibregl.VectorTileSource>(SOURCE_NAME)?.bounds;
-  if (!bounds) return;
   const { clientWidth: width, clientHeight: height } = map.getContainer();
+  if (!bounds || width === 0 || height === 0) return;
   const center = map.getCenter();
-  const moved = centerOnBasemap({ center, zoom: map.getZoom(), width, height }, bounds, coords);
-  if (moved !== center) map.jumpTo({ center: moved });
+  const zoom = map.getZoom();
+  const framed = frameOnBasemap({ center, zoom, width, height }, bounds, coords);
+  if (framed.center !== center || framed.zoom !== zoom) map.jumpTo(framed);
 }
