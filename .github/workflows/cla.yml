@@ -5,6 +5,10 @@ name: cla
 #
 # pull_request_target gives this a write token on pull requests from forks, so it must only ever
 # run code from the default branch. Never check out the pull request here.
+#
+# GitHub blocks pull_request_target by default in public repositories. An Actions policy (Settings,
+# Actions, Policies) allows it for this file only. If that policy is missing, or a trigger is added
+# below without adding it there too, runs end in startup_failure.
 
 on:
   pull_request_target:
