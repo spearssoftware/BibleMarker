@@ -1,0 +1,35 @@
+name: cla
+
+# Requires the person who opens a pull request, and any other human commit author, to sign CLA.md.
+# The logic and the exemptions are in scripts/cla-check.js.
+#
+# pull_request_target gives this a write token on pull requests from forks, so it must only ever
+# run code from the default branch. Never check out the pull request here.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write # signatures.json on the cla-signatures branch
+  pull-requests: write # the comment that asks for a signature
+  statuses: write # the `cla` status
+
+jobs:
+  check:
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request && github.event.issue.state == 'open' &&
+      contains(github.event.comment.body, 'cla'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - run: node scripts/cla-check.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

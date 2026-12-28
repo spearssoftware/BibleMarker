@@ -22,6 +22,12 @@ ignore = [
     "RUSTSEC-2026-0368",
     "RUSTSEC-2026-0369",
 
+    # zbus 5.x — a message with an unknown header field can cut a program off from D-Bus.
+    # Linux-only dependency of tauri-plugin-opener, which still requires zbus ^5.9 as of
+    # 2.7.3 (fixed in 6.9.0). The plugin uses it only for revealItemInDir, which we never
+    # call. Remove once the plugin moves to zbus 6.9 or later.
+    "RUSTSEC-2026-0724",
+
     # glib VariantStrIter unsoundness — transitive via Tauri's GTK3 stack (Linux only).
     "RUSTSEC-2024-0429",
 
