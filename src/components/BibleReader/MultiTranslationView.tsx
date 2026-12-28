@@ -878,9 +878,9 @@ export function MultiTranslationView() {
                   </div>
                 )}
 
-                {/* Verse row */}
+                {/* Verse row. WebKit keeps an old row height when the column narrows unless the rows are max-content. */}
                 <div
-                  className={`grid gap-4 ${gridColsClass} transition-colors duration-200 ${navSelectedVerse === verseNum ? 'bg-scripture-accent/10 dark:bg-scripture-accent/30 rounded-lg px-2 py-1' : ''}`}
+                  className={`grid auto-rows-max gap-4 ${gridColsClass} transition-colors duration-200 ${navSelectedVerse === verseNum ? 'bg-scripture-accent/10 dark:bg-scripture-accent/30 rounded-lg px-2 py-1' : ''}`}
                   data-verse={verseNum}
                 >
                   {translationList.map(({ translation, chapter, isLoading, error }) => {

@@ -71,7 +71,7 @@ describe('GettingStartedSection', () => {
   });
 
   it.each([
-    ['read', 'Tap or pull the handle at the edge of the page to open Discover'],
+    ['read', 'Tap or pull the handle at the edge of the page to open Discover, and tap it again to close it'],
     ['study', 'Open Discover from the toolbar'],
   ] as const)('says how to open Discover in %s', (mode, text) => {
     renderIn(mode);

@@ -191,6 +191,25 @@ describe('PanelContainer closing', () => {
   });
 });
 
+describe('PanelContainer pin button', () => {
+  afterEach(() => {
+    cleanup();
+    usePanelStore.setState({ isPinned: false });
+  });
+
+  it('is offered on panels that can close themselves, not on Discover', () => {
+    setup('read', 'horizontal', 'discovery');
+    const { unmount } = render(<PanelContainer />);
+    expect(screen.queryByLabelText('Pin panel')).toBeNull();
+    unmount();
+
+    setup('read', 'horizontal', 'keywords');
+    render(<PanelContainer />);
+    fireEvent.click(screen.getByLabelText('Pin panel'));
+    expect(screen.queryByLabelText('Unpin panel')).not.toBeNull();
+  });
+});
+
 describe('PanelContainer tour target', () => {
   afterEach(cleanup);
 

@@ -47,7 +47,7 @@ export function GettingStartedSection() {
             <div>
               <div className="font-medium text-scripture-text mb-2">🧭 Discover</div>
               <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-                <li>{isStudy ? 'Open Discover from the toolbar' : 'Tap or pull the handle at the edge of the page to open Discover'}</li>
+                <li>{isStudy ? 'Open Discover from the toolbar' : 'Tap or pull the handle at the edge of the page to open Discover, and tap it again to close it'}</li>
                 <li>See where and when the chapter happens, who is in it, and which other passages connect to it</li>
                 <li>Read Matthew Henry&rsquo;s commentary beside the text</li>
               </ul>
