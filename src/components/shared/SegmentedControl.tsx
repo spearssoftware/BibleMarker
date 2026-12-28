@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 
-export type SegmentedSize = 'sm' | 'md';
+export type SegmentedSize = 'sm' | 'md' | 'bar';
 export type SegmentedColumns = 2 | 3 | 4 | 5 | 6;
 
 export interface SegmentedOption<T extends string> {
@@ -12,7 +12,7 @@ interface SegmentedControlProps<T extends string> {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Chip size. Defaults to `md`. */
+  /** Chip size. Defaults to `md`. `bar` is one joined switch as tall as the top bar's buttons. */
   size?: SegmentedSize;
   /** When set, lays out options in a grid with the given number of columns. Otherwise uses a flex row. */
   columns?: SegmentedColumns;
@@ -29,16 +29,22 @@ const GRID_COLS_CLASSES: Record<SegmentedColumns, string> = {
 };
 
 const SIZE_CLASSES: Record<SegmentedSize, string> = {
-  sm: 'px-2 py-1 text-xs',
-  md: 'px-2 py-2 text-sm',
+  sm: 'px-2 py-1 text-xs leading-tight',
+  md: 'px-2 py-2 text-sm leading-tight',
+  bar: 'group h-full px-[3px] text-sm font-semibold select-none',
 };
 
 // min-w-0 lets each grid cell shrink below its content, and break-words wraps a
 // long single-word label onto a second line instead of overflowing into the
 // neighbouring chip on narrow panels (e.g. "Underline" / "Extra Large").
-const BASE_BUTTON_CLASSES = 'font-ui rounded-lg transition-colors text-center min-w-0 break-words leading-tight';
+const BASE_BUTTON_CLASSES = 'font-ui rounded-lg transition-colors text-center min-w-0 break-words';
 const SELECTED_CLASSES = 'bg-scripture-accent text-scripture-bg';
 const UNSELECTED_CLASSES = 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50';
+// Each half is a full-height tap target. The highlight is a smaller pill inside it.
+const BAR_CONTAINER_CLASSES = 'flex h-11 rounded-lg border border-scripture-border/50';
+const BAR_PILL_CLASSES = 'flex h-9 items-center rounded-md px-3 transition-colors';
+const BAR_SELECTED_CLASSES = 'bg-scripture-accent/20 text-scripture-text';
+const BAR_UNSELECTED_CLASSES = 'text-scripture-text/70 group-hover:text-scripture-text';
 
 export function SegmentedControl<T extends string>({
   options,
@@ -49,7 +55,9 @@ export function SegmentedControl<T extends string>({
   ariaLabel,
   className = '',
 }: SegmentedControlProps<T>) {
-  const containerClasses = columns ? GRID_COLS_CLASSES[columns] : 'flex items-center gap-2';
+  const joined = size === 'bar';
+  const rowClasses = joined ? BAR_CONTAINER_CLASSES : 'flex items-center gap-2';
+  const containerClasses = columns ? GRID_COLS_CLASSES[columns] : rowClasses;
   return (
     <div role="radiogroup" aria-label={ariaLabel} className={`${containerClasses} ${className}`}>
       {options.map((option) => {
@@ -62,10 +70,16 @@ export function SegmentedControl<T extends string>({
             aria-checked={selected}
             onClick={() => onChange(option.value)}
             className={`${BASE_BUTTON_CLASSES} ${SIZE_CLASSES[size]} ${
-              selected ? SELECTED_CLASSES : UNSELECTED_CLASSES
+              joined ? '' : selected ? SELECTED_CLASSES : UNSELECTED_CLASSES
             }`}
           >
-            {option.label}
+            {joined ? (
+              <span className={`${BAR_PILL_CLASSES} ${selected ? BAR_SELECTED_CLASSES : BAR_UNSELECTED_CLASSES}`}>
+                {option.label}
+              </span>
+            ) : (
+              option.label
+            )}
           </button>
         );
       })}

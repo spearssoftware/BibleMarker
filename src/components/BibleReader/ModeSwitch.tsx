@@ -32,7 +32,7 @@ export function ModeSwitch({ menuOpen, onMenuOpenChange }: ModeSwitchProps) {
     }));
     return (
       <div data-mode-switch>
-        <SegmentedControl options={options} value={mode} onChange={switchMode} size="sm" ariaLabel="Mode" />
+        <SegmentedControl options={options} value={mode} onChange={switchMode} size="bar" ariaLabel="Mode" />
       </div>
     );
   }
@@ -52,7 +52,7 @@ export function ModeSwitch({ menuOpen, onMenuOpenChange }: ModeSwitchProps) {
           e.preventDefault();
           e.stopPropagation();
         }}
-        className={`text-xs px-2 h-[36px] rounded-lg font-ui font-semibold transition-all duration-200
+        className={`text-sm px-2 h-[36px] rounded-lg font-ui font-semibold transition-all duration-200
                    border border-scripture-border/30 touch-target select-none
                    ${menuOpen
                      ? 'bg-scripture-accent text-scripture-bg shadow-md'
