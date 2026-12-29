@@ -41,6 +41,12 @@ export function dueDate(startDate: string, day: number): string {
   return addDays(startDate, day - 1);
 }
 
+/** "Today" or a short date such as "Nov 13" in the reader's language. */
+export function dayDateLabel(date: string, today: string): string {
+  if (date === today) return 'Today';
+  return new Date(parseUtc(date)).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
 /** Calendar days past the due date of `day`; 0 when it is due today or later. */
 export function daysBehind(startDate: string, day: number, today: string): number {
   return Math.max(0, daysBetween(dueDate(startDate, day), today));

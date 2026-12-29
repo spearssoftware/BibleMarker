@@ -50,6 +50,17 @@ describe('chapterPlanEntries', () => {
     expect(last).toMatchObject({ kind: 'current', nextInDay: null });
   });
 
+  it('offers a day picked out of order on its own chapters until it is complete', () => {
+    const at = (chapter: number, dayRows: ReadingPlanDay[] = []) =>
+      chapterPlanEntries({
+        plans: [plan()], dayRows, book: 'John', chapter, today: TODAY, justCompleted: {}, picked: { planId: 'p1', day: 8 },
+      });
+    expect(at(8)).toMatchObject([{ kind: 'current', day: 8, nextInDay: null }]);
+    expect(at(1)).toMatchObject([{ kind: 'current', day: 1 }]);
+    expect(at(9)).toEqual([]);
+    expect(at(8, [row('p1', 8)])).toEqual([]);
+  });
+
   it('keeps a just-completed day and points at the new first incomplete day', () => {
     const [entry] = entries([plan()], [row('p1', 1)], 'John', 1, { p1: 1 });
     expect(entry).toMatchObject({ kind: 'completed', day: 1 });

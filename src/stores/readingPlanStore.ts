@@ -17,6 +17,7 @@ import {
   shiftedStartDate,
   todayLocal,
 } from '@/lib/readingPlans';
+import type { PickedDay } from '@/lib/readingPlans';
 
 /**
  * Every action writes to the database first and updates state only after the
@@ -28,6 +29,8 @@ interface ReadingPlanState {
   plans: ReadingPlan[];
   dayRows: ReadingPlanDay[];
   loaded: boolean;
+  /** The day last opened from a plan's screen, which may not be the plan's next one. Not persisted. */
+  pickedDay: PickedDay | null;
   /** The local date on which the reader closed the "today's reading" prompt; per device. */
   promptDismissedOn: string | null;
 
@@ -40,6 +43,7 @@ interface ReadingPlanState {
   shiftDates: (planId: string, today?: string) => Promise<void>;
   deletePlan: (planId: string) => Promise<void>;
   dismissPrompt: (today: string) => void;
+  pickDay: (picked: PickedDay) => void;
 }
 
 /** Day ids with a completion write in flight, so a second call cannot write the same row. */
@@ -51,6 +55,7 @@ export const useReadingPlanStore = create<ReadingPlanState>()(
       plans: [],
       dayRows: [],
       loaded: false,
+      pickedDay: null,
       promptDismissedOn: null,
 
       loadPlans: async () => {
@@ -126,6 +131,8 @@ export const useReadingPlanStore = create<ReadingPlanState>()(
           dayRows: get().dayRows.filter((row) => row.planId !== planId),
         });
       },
+
+      pickDay: (pickedDay) => set({ pickedDay }),
 
       dismissPrompt: (today) => set({ promptDismissedOn: today }),
     }),

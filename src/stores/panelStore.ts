@@ -30,6 +30,8 @@ interface PanelOpenOptions {
   referenceSearchQuery?: string;
   referenceStrongsNumber?: string;
   referenceVerse?: number;
+  // Reading plans
+  plansInitialPlanId?: string;
   // Settings
   settingsInitialTab?: SettingsTab;
   // Shared
@@ -64,6 +66,8 @@ interface PanelState {
   referenceEntityType: ReferenceEntityType | undefined;
   referenceSearchQuery: string | undefined;
   referenceStrongsNumber: string | undefined;
+  /** The plan the Reading plans panel opens on; its list when undefined. */
+  plansInitialPlanId: string | undefined;
   referenceVerse: number | undefined;
   settingsInitialTab: SettingsTab;
   panelSelectedText: string | undefined;
@@ -111,6 +115,7 @@ export const usePanelStore = create<PanelState>()(
       referenceSearchQuery: undefined,
       referenceStrongsNumber: undefined,
       referenceVerse: undefined,
+      plansInitialPlanId: undefined,
       settingsInitialTab: DEFAULT_SETTINGS_TAB,
       panelSelectedText: undefined,
       panelVerseRef: undefined,
@@ -137,6 +142,7 @@ export const usePanelStore = create<PanelState>()(
           referenceSearchQuery: opts?.referenceSearchQuery,
           referenceStrongsNumber: opts?.referenceStrongsNumber,
           referenceVerse: opts?.referenceVerse,
+          plansInitialPlanId: opts?.plansInitialPlanId,
           settingsInitialTab: opts?.settingsInitialTab ?? DEFAULT_SETTINGS_TAB,
           panelSelectedText: opts?.selectedText,
           panelVerseRef: opts?.verseRef,
@@ -161,6 +167,7 @@ export const usePanelStore = create<PanelState>()(
           referenceSearchQuery: undefined,
           referenceStrongsNumber: undefined,
           referenceVerse: undefined,
+          plansInitialPlanId: undefined,
           settingsInitialTab: DEFAULT_SETTINGS_TAB,
           panelSelectedText: undefined,
           panelVerseRef: undefined,

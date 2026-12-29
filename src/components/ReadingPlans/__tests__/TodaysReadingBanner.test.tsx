@@ -48,7 +48,7 @@ function Harness({ enabled = true }: { enabled?: boolean }) {
 const prompt = () => screen.queryByRole('region', { name: "Today's reading" });
 const next = () => screen.queryByRole('region', { name: 'Next' });
 const setPlans = (plans: ReadingPlan[], dayRows: ReadingPlanDay[] = []) =>
-  useReadingPlanStore.setState({ plans, dayRows, loaded: true, promptDismissedOn: null });
+  useReadingPlanStore.setState({ plans, dayRows, loaded: true, promptDismissedOn: null, pickedDay: null });
 
 describe("today's reading prompt", () => {
   beforeEach(() => {
@@ -113,7 +113,16 @@ describe("today's reading prompt", () => {
     render(<Harness />);
     expect(prompt()?.textContent).toContain("Today's reading: John 1");
     fireEvent.click(screen.getByRole('button', { name: '3 days behind' }));
-    expect(usePanelStore.getState().activePanel).toBe('plans');
+    expect(usePanelStore.getState()).toMatchObject({ activePanel: 'plans', plansInitialPlanId: 'p1' });
+  });
+
+  it('steps aside on a day picked out of order', () => {
+    act(() => useReadingPlanStore.getState().pickDay({ planId: 'p1', day: 8 }));
+    useBibleStore.setState({ currentBook: 'John', currentChapter: 8 });
+    render(<Harness />);
+    expect(prompt()).toBeNull();
+    act(() => useBibleStore.setState({ currentChapter: 9 }));
+    expect(prompt()).not.toBeNull();
   });
 
   it('quietly offers to read on after a day is done while still behind', () => {

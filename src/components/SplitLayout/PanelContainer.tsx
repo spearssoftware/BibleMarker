@@ -62,6 +62,7 @@ export function PanelContainer() {
     panelVerseRef,
     setPinned,
     setCollapsed,
+    plansInitialPlanId,
   } = usePanelStore();
 
   const { selection, clearSelection } = useAnnotationStore();
@@ -208,7 +209,14 @@ export function PanelContainer() {
           <SettingsPanel onClose={handleClose} initialTab={settingsInitialTab} />
         )}
         {activePanel === 'discovery' && <DiscoveryPanel />}
-        {activePanel === 'plans' && <ReadingPlansPanel onNavigate={handlePlanNavigate} />}
+        {activePanel === 'plans' && (
+          <ReadingPlansPanel
+            // A request for a plan opens it even when the panel was left on another view.
+            key={plansInitialPlanId ? `${plansInitialPlanId}:${keywordRequestId}` : 'list'}
+            initialPlanId={plansInitialPlanId}
+            onNavigate={handlePlanNavigate}
+          />
+        )}
       </div>
     </div>
   );

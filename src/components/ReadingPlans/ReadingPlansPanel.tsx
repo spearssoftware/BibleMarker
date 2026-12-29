@@ -10,16 +10,20 @@ import { PlanDetail } from './PlanDetail';
 type View = { kind: 'list' } | { kind: 'new' } | { kind: 'detail'; planId: string };
 
 interface ReadingPlansPanelProps {
+  /** Opens on this plan instead of the list. */
+  initialPlanId?: string;
   /** Called after a plan moved the reader to a chapter, so the host can close the panel if it covers the text. */
   onNavigate: () => void;
 }
 
-export function ReadingPlansPanel({ onNavigate }: ReadingPlansPanelProps) {
+export function ReadingPlansPanel({ initialPlanId, onNavigate }: ReadingPlansPanelProps) {
   const plans = useReadingPlanStore((state) => state.plans);
   const dayRows = useReadingPlanStore((state) => state.dayRows);
   const loaded = useReadingPlanStore((state) => state.loaded);
   const loadPlans = useReadingPlanStore((state) => state.loadPlans);
-  const [view, setView] = useState<View>({ kind: 'list' });
+  const [view, setView] = useState<View>(
+    initialPlanId ? { kind: 'detail', planId: initialPlanId } : { kind: 'list' }
+  );
 
   const [loadFailed, setLoadFailed] = useState(false);
   const today = useTodayLocal();

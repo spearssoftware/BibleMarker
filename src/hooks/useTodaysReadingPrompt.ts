@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { todaysReadings } from '@/lib/readingPlans';
+import { chapterPlanEntries, todaysReadings } from '@/lib/readingPlans';
 import type { DueReading, ScheduleDay } from '@/lib/readingPlans';
 import { useTodayLocal } from '@/hooks/useTodayLocal';
 import { useBibleStore } from '@/stores/bibleStore';
@@ -34,7 +34,12 @@ export function useTodaysReadingPrompt(enabled: boolean): TodaysReadingPrompt | 
 
   const due = useMemo(() => todaysReadings(plans, dayRows, today), [plans, dayRows, today]);
   const isOpen = (day: ScheduleDay) => day.chapters.some((c) => c.bookId === book && c.chapter === chapter);
-  const reading = due.some((d) => isOpen(d.reading));
+  const picked = useReadingPlanStore((s) => s.pickedDay);
+  // Covers a day picked out of order as well as the plans' current days.
+  const reading = useMemo(
+    () => chapterPlanEntries({ plans, dayRows, book, chapter, today, justCompleted: {}, picked }).length > 0,
+    [plans, dayRows, book, chapter, today, picked]
+  );
   // The end of a chapter finished today has its own "Read on".
   const offers = due.filter((d) => !d.finishedToday.some(isOpen));
   const visible = enabled && offers.length > 0 && !reading && !plansPanelOpen && dismissedOn !== today;

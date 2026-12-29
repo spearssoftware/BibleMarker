@@ -76,13 +76,24 @@ When a plan's first incomplete day is due today or earlier, a strip under the to
 - It is not shown while one of today's chapters is open, while the "Reading plans" panel is open, during onboarding, or while the modes banner is up.
 - ✕ hides it for the rest of the local day, on this device only.
 - A plan that is ahead shows nothing.
-- When the plan is behind, the second line reads "Day {d} · {k} days behind"; the count opens the panel, where the dates can be shifted.
+- When the plan is behind, the second line reads "Day {d} · {k} days behind"; the count opens that plan's screen, where the dates can be shifted.
 - After a day is completed, a plan whose next day is due today prompts again. One that is still behind shows a quieter, untinted strip instead: "Next: {reading}" with a secondary button "Read on". It does not bring the bar back, and is not shown on a chapter finished today, whose end already offers "Read on". Readings not started today are offered before it.
 - With several plans due, the first in list order is offered, and "{n} more today" opens the panel.
 
 ### Plan detail
 
-Tapping a card's name opens the plan: a list of every day with its reading and a checkbox labelled with the day ("Day 12: John 5–6"). Checking marks the day complete; unchecking removes the mark. Days can be completed in any order. Tapping a reading goes to its first chapter. The list opens scrolled to the first incomplete day (a whole-Bible plan can have 1,189 rows). At the bottom, a destructive button "Delete plan" asks "Delete this plan? Your marks and notes in the text are not affected." with "Delete" and "Cancel".
+Reworked 2026-12-29 from a list of checkboxes, after the owner pointed to YouVersion's plan screen.
+
+Tapping a card's name, or "{k} days behind" on the strip, opens the plan:
+
+- A row of days that scrolls sideways, each with its number, due date ("Today" for today) and ✓ when complete. It opens on the first incomplete day, centered; any day can be picked.
+- "Day {d} of {n}" for the picked day and, when the plan is behind, "{k} days behind" with "Shift my dates".
+- The day's chapters; tapping one opens it.
+- Fixed at the bottom: a checkbox "Day {d} complete" and the primary button "Start reading", which opens the day's first chapter. Days can be completed in any order.
+
+A day opened from here counts as the current day on its own chapters, so the reader shows its strip and "Mark day {d} complete" even out of order. That lasts until the day is complete or the app closes.
+
+Below the chapters, a destructive button "Delete plan" asks "Delete this plan? Your marks and notes in the text are not affected." with "Delete" and "Cancel".
 
 ### In the reader (4c)
 
@@ -214,7 +225,7 @@ Two opt-in events with no details: `plan_started` and `plan_day_completed`. Both
 9. With no plans, the panel shows "No reading plans yet." and "New plan".
 10. Choosing "One book", "John", typing 30 shows "Choose between 1 and 21 days." and "Start plan" is disabled; typing 21 enables it; pressing it lists "John in 21 days" with "Day 1 of 21" and "John 1".
 11. A plan whose stored start date is three days before today (set up as a fixture) with nothing complete shows "3 days behind" and "Shift my dates"; pressing it removes the line and completes nothing.
-12. In plan detail, checking "Day 2: John 2" and reopening the panel shows it checked; unchecking removes it.
+12. In plan detail, picking day 2, checking "Day 2 complete" and reopening the panel shows it checked; unchecking removes it.
 13. "Delete plan" then "Delete" removes the plan from the list; "Cancel" keeps it.
 14. The panel opens from the ⋯ menu in Read, Discover and Study.
 

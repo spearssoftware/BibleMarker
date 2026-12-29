@@ -49,6 +49,12 @@ export function goToChapter(ref: ChapterRef): void {
   useBibleStore.getState().setLocation(ref.bookId, ref.chapter);
 }
 
+/** Opens a chapter of the day the reader picked, so the chapter's end can complete that day. */
+export function goToPlanChapter(planId: string, day: number, ref: ChapterRef): void {
+  useReadingPlanStore.getState().pickDay({ planId, day });
+  goToChapter(ref);
+}
+
 /** Asks first; resolves true only when the plan was confirmed and deleted. */
 export async function confirmAndRemovePlan(planId: string): Promise<boolean> {
   const confirmed = await confirmDialog({

@@ -26,6 +26,12 @@ export type ChapterPlanEntry =
       next: ScheduleDay | null;
     };
 
+/** A day the reader opened from the plan's screen. */
+export interface PickedDay {
+  planId: string;
+  day: number;
+}
+
 interface ChapterPlanInput {
   plans: readonly ReadingPlan[];
   dayRows: readonly ReadingPlanDay[];
@@ -34,6 +40,8 @@ interface ChapterPlanInput {
   today: string;
   /** Day numbers completed from this chapter's end action, by plan id. */
   justCompleted: Readonly<Record<string, number>>;
+  /** While incomplete, stands in for its plan's current day on its own chapters. */
+  picked?: PickedDay | null;
 }
 
 const hasChapter = (day: ScheduleDay, book: string, chapter: number) =>
@@ -41,7 +49,8 @@ const hasChapter = (day: ScheduleDay, book: string, chapter: number) =>
 
 /**
  * The plans that show something on this chapter, in list order: the day just
- * completed here (kept until the reader leaves), or the plan's current day.
+ * completed here (kept until the reader leaves), the day the reader picked, or
+ * the plan's current day.
  */
 export function chapterPlanEntries({
   plans,
@@ -50,6 +59,7 @@ export function chapterPlanEntries({
   chapter,
   today,
   justCompleted,
+  picked,
 }: ChapterPlanInput): ChapterPlanEntry[] {
   const entries: ChapterPlanEntry[] = [];
   for (const plan of sortPlans(plans, dayRows)) {
@@ -74,15 +84,20 @@ export function chapterPlanEntries({
     }
 
     if (progress.status !== 'active') continue;
-    const index = progress.reading.chapters.findIndex((c) => c.bookId === book && c.chapter === chapter);
+    const pickedReading =
+      picked?.planId === plan.id && !completedDays(plan, dayRows).has(picked.day)
+        ? generateSchedule(plan.scope, plan.days)[picked.day - 1]
+        : undefined;
+    const reading = pickedReading && hasChapter(pickedReading, book, chapter) ? pickedReading : progress.reading;
+    const index = reading.chapters.findIndex((c) => c.bookId === book && c.chapter === chapter);
     if (index < 0) continue;
     entries.push({
       kind: 'current',
       planId: plan.id,
       name,
-      day: progress.day,
-      reading: progress.reading,
-      nextInDay: progress.reading.chapters[index + 1] ?? null,
+      day: reading.day,
+      reading,
+      nextInDay: reading.chapters[index + 1] ?? null,
     });
   }
   return entries;

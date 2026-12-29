@@ -4,11 +4,11 @@ import { daysBehindLabel, readingLabel } from '@/lib/readingPlans';
 import { usePanelStore } from '@/stores/panelStore';
 import { goToChapter } from './planActions';
 
-function PlansLink({ children }: { children: string }) {
+function PlansLink({ planId, children }: { planId?: string; children: string }) {
   return (
     <button
       type="button"
-      onClick={() => usePanelStore.getState().openPanel('plans')}
+      onClick={() => usePanelStore.getState().openPanel('plans', { plansInitialPlanId: planId })}
       className="underline hover:text-scripture-text"
     >
       {children}
@@ -36,7 +36,7 @@ export function TodaysReadingBanner({ first, readOn, others, dismiss }: TodaysRe
           {first.daysBehind > 0 && (
             <>
               {' · '}
-              <PlansLink>{daysBehindLabel(first.daysBehind)}</PlansLink>
+              <PlansLink planId={first.planId}>{daysBehindLabel(first.daysBehind)}</PlansLink>
             </>
           )}
           {others > 0 && (

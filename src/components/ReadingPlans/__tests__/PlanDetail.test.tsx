@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 
 const db = vi.hoisted(() => ({
   getAllReadingPlans: vi.fn(async (): Promise<unknown[]> => []),
@@ -42,6 +42,9 @@ const dayRow = (day: number): ReadingPlanDay => ({
 
 const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
 
+const days = () => within(screen.getByRole('list', { name: 'Days' })).getAllByRole('button');
+const dayButton = (day: number) => days()[day - 1];
+
 function renderDetail(onBack = vi.fn(), onNavigate = vi.fn()) {
   render(
     <>
@@ -54,39 +57,74 @@ function renderDetail(onBack = vi.fn(), onNavigate = vi.fn()) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useReadingPlanStore.setState({ plans: [plan], dayRows: [], loaded: true });
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 13, 12));
+  useReadingPlanStore.setState({ plans: [plan], dayRows: [], loaded: true, pickedDay: null });
   useBibleStore.setState({ currentBook: 'Gen', currentChapter: 1 });
   useToastStore.setState({ toasts: [] });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('PlanDetail', () => {
-  it('lists every day with its reading', () => {
+  it('shows every day with its date and opens on the first incomplete one', () => {
+    useReadingPlanStore.setState({ dayRows: [dayRow(1), dayRow(3)] });
     renderDetail();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(21);
-    expect(box('Day 1: John 1')).toBeTruthy();
-    expect(box('Day 21: John 21')).toBeTruthy();
+    expect(days()).toHaveLength(21);
+    expect(dayButton(1).getAttribute('aria-label')).toBe('Day 1, Nov 10, complete');
+    expect(dayButton(4).getAttribute('aria-label')).toBe('Day 4, Today');
+    expect(dayButton(2).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Day 2 of 21')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'John 2' })).toBeTruthy();
+  });
+
+  it('opens a finished plan on its last day', () => {
+    useReadingPlanStore.setState({ dayRows: Array.from({ length: 21 }, (_, i) => dayRow(i + 1)) });
+    renderDetail();
+    expect(screen.getByText('Day 21 of 21')).toBeTruthy();
+  });
+
+  it('starts the picked day and remembers it for the reader', () => {
+    const { onNavigate } = renderDetail();
+    fireEvent.click(dayButton(8));
+    expect(screen.getByText('Day 8 of 21')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Start reading' }));
+    expect(useBibleStore.getState()).toMatchObject({ currentBook: 'John', currentChapter: 8 });
+    expect(useReadingPlanStore.getState().pickedDay).toEqual({ planId: 'p1', day: 8 });
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows how far behind the plan is and shifts the dates', async () => {
+    renderDetail();
+    expect(screen.getByText('3 days behind')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Shift my dates' }));
+    await waitFor(() => expect(screen.queryByText('3 days behind')).toBeNull());
+    expect(dayButton(1).getAttribute('aria-label')).toBe('Day 1, Today');
   });
 
   it('checks and unchecks a day', async () => {
     renderDetail();
-    expect(box('Day 2: John 2').checked).toBe(false);
+    fireEvent.click(dayButton(2));
+    expect(box('Day 2 complete').checked).toBe(false);
 
-    fireEvent.click(box('Day 2: John 2'));
-    await waitFor(() => expect(box('Day 2: John 2').checked).toBe(true));
+    fireEvent.click(box('Day 2 complete'));
+    await waitFor(() => expect(box('Day 2 complete').checked).toBe(true));
     expect(db.saveReadingPlanDay).toHaveBeenCalledTimes(1);
     expect(useReadingPlanStore.getState().dayRows.map((r) => r.id)).toEqual(['p1:2']);
 
-    fireEvent.click(box('Day 2: John 2'));
-    await waitFor(() => expect(box('Day 2: John 2').checked).toBe(false));
+    fireEvent.click(box('Day 2 complete'));
+    await waitFor(() => expect(box('Day 2 complete').checked).toBe(false));
     expect(db.deleteReadingPlanDay).toHaveBeenCalledWith('p1:2');
   });
 
   it('writes and counts a day once when the box is tapped twice', async () => {
     renderDetail();
-    fireEvent.click(box('Day 2: John 2'));
-    fireEvent.click(box('Day 2: John 2'));
-    await waitFor(() => expect(box('Day 2: John 2').checked).toBe(true));
+    fireEvent.click(dayButton(2));
+    fireEvent.click(box('Day 2 complete'));
+    fireEvent.click(box('Day 2 complete'));
+    await waitFor(() => expect(box('Day 2 complete').checked).toBe(true));
     expect(db.saveReadingPlanDay).toHaveBeenCalledTimes(1);
     expect(track).toHaveBeenCalledTimes(1);
   });
@@ -95,50 +133,34 @@ describe('PlanDetail', () => {
     db.saveReadingPlanDay.mockRejectedValueOnce(new Error('disk full'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderDetail();
+    fireEvent.click(dayButton(2));
 
-    fireEvent.click(box('Day 2: John 2'));
+    fireEvent.click(box('Day 2 complete'));
 
     await waitFor(() =>
       expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([SAVE_ERROR])
     );
-    expect(box('Day 2: John 2').checked).toBe(false);
+    expect(box('Day 2 complete').checked).toBe(false);
   });
 
-  it('goes to a reading\'s first chapter', () => {
+  it('opens a single chapter of the day', () => {
+    useReadingPlanStore.setState({ plans: [{ ...plan, days: 7 }] });
     const { onNavigate } = renderDetail();
-    fireEvent.click(screen.getByRole('button', { name: 'John 5' }));
-    expect(useBibleStore.getState().currentBook).toBe('John');
-    expect(useBibleStore.getState().currentChapter).toBe(5);
+    fireEvent.click(screen.getByRole('button', { name: 'John 2' }));
+    expect(useBibleStore.getState()).toMatchObject({ currentBook: 'John', currentChapter: 2 });
     expect(onNavigate).toHaveBeenCalledTimes(1);
   });
 
-  it('scrolls only the list to the first incomplete day, keeping the header outside it', () => {
+  it('centers the first incomplete day in the row of days', () => {
     useReadingPlanStore.setState({ dayRows: [dayRow(1), dayRow(2), dayRow(3)] });
-    const offsetTop = vi
-      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+    const offsetLeft = vi
+      .spyOn(HTMLElement.prototype, 'offsetLeft', 'get')
       .mockImplementation(function (this: HTMLElement) {
         return Number(this.dataset.day ?? 0) * 100;
       });
     renderDetail();
-    const scrollers = document.querySelectorAll('.overflow-y-auto');
-    expect(scrollers).toHaveLength(1);
-    const scroller = scrollers[0] as HTMLElement;
-    expect(scroller.scrollTop).toBe(400);
-    expect(scroller.contains(screen.getByRole('button', { name: 'Back' }))).toBe(false);
-    expect(scroller.contains(screen.getByRole('button', { name: 'Delete plan' }))).toBe(false);
-    offsetTop.mockRestore();
-  });
-
-  it('does not scroll when day 1 is the first incomplete day', () => {
-    const offsetTop = vi
-      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
-      .mockImplementation(function (this: HTMLElement) {
-        return Number(this.dataset.day ?? 0) * 100;
-      });
-    renderDetail();
-    const scroller = document.querySelector('.overflow-y-auto') as HTMLElement;
-    expect(scroller.scrollTop).toBe(0);
-    offsetTop.mockRestore();
+    expect(screen.getByRole('list', { name: 'Days' }).scrollLeft).toBe(400);
+    offsetLeft.mockRestore();
   });
 
   it('deletes the plan after Delete and goes back', async () => {
