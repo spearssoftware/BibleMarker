@@ -395,7 +395,7 @@ jobs:
 
   build-ios:
     needs: prepare
-    runs-on: macos-15
+    runs-on: xcode-27
     permissions:
       contents: write
     outputs:
@@ -411,8 +411,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Select Xcode 26.2
-        run: sudo xcode-select -s /Applications/Xcode_26.2.app
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -435,6 +435,8 @@ jobs:
         continue-on-error: true
         with:
           workspaces: "./src-tauri -> target"
+          # Cached Swift objects are only valid for the Xcode that built them.
+          key: xcode-27.2
 
       - name: Install frontend dependencies
         run: pnpm install
@@ -491,7 +493,7 @@ jobs:
       # The -Wl,-U flags make these symbols dynamically looked up instead of required.
       # TODO: Remove once swift-rs/Tauri updates to support Xcode 26 natively.
       # Tracking: https://github.com/actions/runner-images/issues/13135
-      - name: Patch Xcode project for Xcode 26 compatibility
+      - name: Patch Xcode project for Xcode 26+ compatibility
         run: |
           PBXPROJ=src-tauri/gen/apple/biblemarker.xcodeproj/project.pbxproj
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0/IPHONEOS_DEPLOYMENT_TARGET = 17.0/g' "$PBXPROJ"
