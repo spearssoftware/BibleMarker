@@ -1,7 +1,7 @@
-import type { ReadingPlan, ReadingPlanDay } from '@/types/readingPlan';
+import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types/readingPlan';
 import type { ChapterRef } from './chapters';
 import { planName } from './labels';
-import { completedDays, isSupportedPlan, planProgress, sortPlans } from './progress';
+import { completedDays, hasChapterRow, isSupportedPlan, planProgress, sortPlans } from './progress';
 import { generateSchedule } from './schedule';
 import type { ScheduleDay } from './schedule';
 
@@ -13,7 +13,7 @@ export type ChapterPlanEntry =
       name: string;
       day: number;
       reading: ScheduleDay;
-      /** The next chapter of the same day, if this is not the day's last. */
+      /** The next unread chapter of the same day, or null when this is the last one to read. */
       nextInDay: ChapterRef | null;
     }
   | {
@@ -35,6 +35,7 @@ export interface PickedDay {
 interface ChapterPlanInput {
   plans: readonly ReadingPlan[];
   dayRows: readonly ReadingPlanDay[];
+  chapterRows?: readonly ReadingPlanChapter[];
   book: string;
   chapter: number;
   today: string;
@@ -55,6 +56,7 @@ const hasChapter = (day: ScheduleDay, book: string, chapter: number) =>
 export function chapterPlanEntries({
   plans,
   dayRows,
+  chapterRows = [],
   book,
   chapter,
   today,
@@ -97,7 +99,7 @@ export function chapterPlanEntries({
       name,
       day: reading.day,
       reading,
-      nextInDay: reading.chapters[index + 1] ?? null,
+      nextInDay: reading.chapters.slice(index + 1).find((c) => !hasChapterRow(chapterRows, plan.id, c)) ?? null,
     });
   }
   return entries;

@@ -9,12 +9,14 @@ import {
   daysBehindLabel,
   dueDate,
   generateSchedule,
+  hasChapterRow,
   isSupportedPlan,
   planName,
   planProgress,
+  readingPlanChapterId,
 } from '@/lib/readingPlans';
 import type { ChapterRef } from '@/lib/readingPlans';
-import { confirmAndRemovePlan, goToPlanChapter, markDayComplete, shiftPlanDates, unmarkDay } from './planActions';
+import { confirmAndRemovePlan, goToPlanChapter, goToReading, markDayComplete, setChapterRead, shiftPlanDates, unmarkDay } from './planActions';
 
 interface PlanDetailProps {
   planId: string;
@@ -26,13 +28,14 @@ interface PlanDetailProps {
 export function PlanDetail({ planId, onBack, onNavigate }: PlanDetailProps) {
   const plan = useReadingPlanStore((state) => state.plans.find((p) => p.id === planId));
   const dayRows = useReadingPlanStore((state) => state.dayRows);
+  const chapterRows = useReadingPlanStore((state) => state.chapterRows);
   const today = useTodayLocal();
   const supported = plan !== undefined && isSupportedPlan(plan);
   const schedule = useMemo(() => (plan && supported ? generateSchedule(plan.scope, plan.days) : []), [plan, supported]);
   const done = useMemo(() => (plan ? completedDays(plan, dayRows) : new Set<number>()), [plan, dayRows]);
 
   const rowRef = useRef<HTMLOListElement>(null);
-  const inFlightRef = useRef(new Set<number>());
+  const inFlightRef = useRef(new Set<number | string>());
   // Opens on the first incomplete day, or the last day of a finished plan.
   const [selected, setSelected] = useState(() => {
     let day = 1;
@@ -54,17 +57,18 @@ export function PlanDetail({ planId, onBack, onNavigate }: PlanDetailProps) {
 
   if (!plan || !supported) return null;
 
-  const { chapters } = schedule[selected - 1];
+  const reading = schedule[selected - 1];
   const progress = planProgress(plan, dayRows, today);
   const daysBehind = progress.status === 'active' ? progress.daysBehind : 0;
 
-  const toggle = async (day: number, checked: boolean) => {
-    if (inFlightRef.current.has(day)) return;
-    inFlightRef.current.add(day);
+  /** Drops a second tap on the same box while its save is running. */
+  const once = async (key: number | string, save: () => Promise<unknown>) => {
+    if (inFlightRef.current.has(key)) return;
+    inFlightRef.current.add(key);
     try {
-      await (checked ? markDayComplete(plan.id, day) : unmarkDay(plan.id, day));
+      await save();
     } finally {
-      inFlightRef.current.delete(day);
+      inFlightRef.current.delete(key);
     }
   };
 
@@ -123,28 +127,33 @@ export function PlanDetail({ planId, onBack, onNavigate }: PlanDetailProps) {
       </ol>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h4 className="flex-1 font-ui font-semibold text-scripture-text whitespace-nowrap">
-            Day {selected} of {plan.days}
-          </h4>
-          {daysBehind > 0 && (
-            <>
-              <span className="text-sm text-scripture-muted">{daysBehindLabel(daysBehind)}</span>
-              <Button variant="secondary" size="sm" onClick={() => shiftPlanDates(plan.id)}>
-                Shift my dates
-              </Button>
-            </>
-          )}
-        </div>
-        <ul aria-label="Chapters" className="flex flex-wrap gap-2">
-          {chapters.map((c) => (
-            <li key={`${c.bookId}:${c.chapter}`}>
+        <ul aria-label={`Day ${selected} chapters`} className="flex flex-wrap gap-2">
+          {reading.chapters.map((c) => (
+            <li key={`${c.bookId}:${c.chapter}`} className="flex items-center gap-2 min-w-[9.5rem]">
+              <Checkbox
+                id={`plan-${readingPlanChapterId(plan.id, c)}`}
+                aria-label={`${bookName(c.bookId)} ${c.chapter} read`}
+                className="w-5 h-5"
+                checked={done.has(selected) || hasChapterRow(chapterRows, plan.id, c)}
+                onChange={(e) => {
+                  const read = e.target.checked;
+                  void once(readingPlanChapterId(plan.id, c), () => setChapterRead(plan.id, selected, c, read));
+                }}
+              />
               <Button variant="ghost" size="sm" onClick={() => open(c)}>
                 {bookName(c.bookId)} {c.chapter}
               </Button>
             </li>
           ))}
         </ul>
+        {daysBehind > 0 && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-scripture-muted">{daysBehindLabel(daysBehind)}</span>
+            <Button variant="secondary" size="sm" onClick={() => shiftPlanDates(plan.id)}>
+              Shift my dates
+            </Button>
+          </div>
+        )}
         <div className="pt-8">
           <Button variant="destructive" size="sm" onClick={handleDelete}>
             Delete plan
@@ -157,9 +166,19 @@ export function PlanDetail({ planId, onBack, onNavigate }: PlanDetailProps) {
           id={`plan-${plan.id}-day-${selected}`}
           label={`Day ${selected} complete`}
           checked={done.has(selected)}
-          onChange={(e) => toggle(selected, e.target.checked)}
+          onChange={(e) => {
+            const complete = e.target.checked;
+            void once(selected, () => (complete ? markDayComplete(plan.id, selected) : unmarkDay(plan.id, selected)));
+          }}
         />
-        <Button onClick={() => open(chapters[0])}>Start reading</Button>
+        <Button
+          onClick={() => {
+            goToReading(plan.id, reading);
+            onNavigate();
+          }}
+        >
+          Start reading
+        </Button>
       </div>
     </div>
   );

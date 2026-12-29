@@ -9,6 +9,9 @@ const db = vi.hoisted(() => {
     plans,
     days,
     getAllReadingPlans: vi.fn(async () => [...plans.values()]),
+    getAllReadingPlanChapters: vi.fn(async () => []),
+    saveReadingPlanChapter: vi.fn(async () => 'id'),
+    deleteReadingPlanChapter: vi.fn(async () => {}),
     getAllReadingPlanDays: vi.fn(async () => [...days.values()]),
     saveReadingPlan: vi.fn(async (plan: { id: string }) => {
       plans.set(plan.id, plan);
@@ -183,7 +186,7 @@ describe('ReadingPlansPanel', () => {
     db.plans.set('p1', makePlan('p1'));
     await mountPanel();
     fireEvent.click(screen.getByRole('button', { name: 'John in 21 days' }));
-    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);

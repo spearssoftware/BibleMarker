@@ -1,23 +1,29 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ReadingPlan, ReadingPlanDay, ReadingPlanScope } from '@/types';
+import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay, ReadingPlanScope } from '@/types';
 import {
   getAllReadingPlans,
+  getAllReadingPlanChapters,
   getAllReadingPlanDays,
   saveReadingPlan,
+  saveReadingPlanChapter,
   saveReadingPlanDay,
+  deleteReadingPlanChapter,
   deleteReadingPlanDay,
   deleteReadingPlan,
 } from '@/lib/database';
 import {
   SCHEDULE_VERSION,
   generateSchedule,
+  hasChapterRow,
   planProgress,
+  readingPlanChapterId,
   readingPlanDayId,
   shiftedStartDate,
   todayLocal,
+  withFinishedDays,
 } from '@/lib/readingPlans';
-import type { PickedDay } from '@/lib/readingPlans';
+import type { ChapterRef, PickedDay } from '@/lib/readingPlans';
 
 /**
  * Every action writes to the database first and updates state only after the
@@ -27,7 +33,9 @@ import type { PickedDay } from '@/lib/readingPlans';
  */
 interface ReadingPlanState {
   plans: ReadingPlan[];
+  /** Completed days, including any whose chapters are all ticked. */
   dayRows: ReadingPlanDay[];
+  chapterRows: ReadingPlanChapter[];
   loaded: boolean;
   /** The day last opened from a plan's screen, which may not be the plan's next one. Not persisted. */
   pickedDay: PickedDay | null;
@@ -38,7 +46,10 @@ interface ReadingPlanState {
   createPlan: (scope: ReadingPlanScope, days: number, today?: string) => Promise<ReadingPlan>;
   /** Resolves true when a row was written, false when the day was already complete or is being completed. */
   completeDay: (planId: string, day: number) => Promise<boolean>;
+  /** Also unticks the day's chapters. */
   uncompleteDay: (planId: string, day: number) => Promise<void>;
+  /** Ticks or unticks one chapter; ticking the day's last completes it. Resolves true when it did. */
+  setChapterRead: (planId: string, day: number, ref: ChapterRef, read: boolean) => Promise<boolean>;
   /** Moves the start date so the first incomplete day is due today. No-op unless the plan is behind. */
   shiftDates: (planId: string, today?: string) => Promise<void>;
   deletePlan: (planId: string) => Promise<void>;
@@ -49,18 +60,40 @@ interface ReadingPlanState {
 /** Day ids with a completion write in flight, so a second call cannot write the same row. */
 const completing = new Set<string>();
 
+/** Chapter ticks run one at a time, so each sees the last one's result when deciding if the day is done. */
+let chapterWrites: Promise<unknown> = Promise.resolve();
+function inTurn<T>(write: () => Promise<T>): Promise<T> {
+  const result = chapterWrites.then(write);
+  chapterWrites = result.catch(() => {});
+  return result;
+}
+
+const chapterRow = (planId: string, ref: ChapterRef, completedAt: Date, updatedAt = completedAt): ReadingPlanChapter => ({
+  id: readingPlanChapterId(planId, ref),
+  planId,
+  bookId: ref.bookId,
+  chapter: ref.chapter,
+  completedAt,
+  updatedAt,
+});
+
 export const useReadingPlanStore = create<ReadingPlanState>()(
   persist(
     (set, get) => ({
       plans: [],
       dayRows: [],
+      chapterRows: [],
       loaded: false,
       pickedDay: null,
       promptDismissedOn: null,
 
       loadPlans: async () => {
-        const [plans, dayRows] = await Promise.all([getAllReadingPlans(), getAllReadingPlanDays()]);
-        set({ plans, dayRows, loaded: true });
+        const [plans, dayRows, chapterRows] = await Promise.all([
+          getAllReadingPlans(),
+          getAllReadingPlanDays(),
+          getAllReadingPlanChapters(),
+        ]);
+        set({ plans, dayRows: withFinishedDays(plans, dayRows, chapterRows), chapterRows, loaded: true });
       },
 
       createPlan: async (scope, days, today = todayLocal()) => {
@@ -100,11 +133,62 @@ export const useReadingPlanStore = create<ReadingPlanState>()(
         }
       },
 
-      uncompleteDay: async (planId, day) => {
-        const id = readingPlanDayId(planId, day);
-        await deleteReadingPlanDay(id);
-        set({ dayRows: get().dayRows.filter((row) => row.id !== id) });
-      },
+      uncompleteDay: (planId, day) =>
+        inTurn(async () => {
+          const id = readingPlanDayId(planId, day);
+          const plan = get().plans.find((p) => p.id === planId);
+          const chapters = plan ? (generateSchedule(plan.scope, plan.days)[day - 1]?.chapters ?? []) : [];
+          for (const ref of chapters) {
+            if (!hasChapterRow(get().chapterRows, planId, ref)) continue;
+            const chapterId = readingPlanChapterId(planId, ref);
+            await deleteReadingPlanChapter(chapterId);
+            set({ chapterRows: get().chapterRows.filter((row) => row.id !== chapterId) });
+          }
+          await deleteReadingPlanDay(id);
+          set({ dayRows: get().dayRows.filter((row) => row.id !== id) });
+        }),
+
+      setChapterRead: (planId, day, ref, read) =>
+        inTurn(async () => {
+          const plan = get().plans.find((p) => p.id === planId);
+          const reading = plan && generateSchedule(plan.scope, plan.days)[day - 1];
+          const isRef = (c: ChapterRef) => c.bookId === ref.bookId && c.chapter === ref.chapter;
+          if (!reading?.chapters.some(isRef)) {
+            throw new RangeError(`${ref.bookId} ${ref.chapter} is not part of day ${day} of this reading plan.`);
+          }
+          const others = reading.chapters.filter((c) => !isRef(c));
+          const isTicked = (c: ChapterRef) => hasChapterRow(get().chapterRows, planId, c);
+          const dayId = readingPlanDayId(planId, day);
+          const dayRow = get().dayRows.find((row) => row.id === dayId);
+
+          if (read) {
+            if (dayRow || isTicked(ref)) return false;
+            if (others.every(isTicked)) return get().completeDay(planId, day);
+            const row = chapterRow(planId, ref, new Date());
+            await saveReadingPlanChapter(row);
+            set({ chapterRows: [...get().chapterRows, row] });
+            return false;
+          }
+
+          if (dayRow) {
+            // The day stood for all its chapters, so the ones that stay read need their own rows first.
+            for (const other of others.filter((c) => !isTicked(c))) {
+              const row = chapterRow(planId, other, dayRow.completedAt, new Date());
+              await saveReadingPlanChapter(row);
+              set({ chapterRows: [...get().chapterRows, row] });
+            }
+          }
+          if (isTicked(ref)) {
+            const id = readingPlanChapterId(planId, ref);
+            await deleteReadingPlanChapter(id);
+            set({ chapterRows: get().chapterRows.filter((row) => row.id !== id) });
+          }
+          if (dayRow) {
+            await deleteReadingPlanDay(dayId);
+            set({ dayRows: get().dayRows.filter((row) => row.id !== dayId) });
+          }
+          return false;
+        }),
 
       shiftDates: async (planId, today = todayLocal()) => {
         const plan = get().plans.find((p) => p.id === planId);
@@ -129,6 +213,7 @@ export const useReadingPlanStore = create<ReadingPlanState>()(
         set({
           plans: get().plans.filter((p) => p.id !== planId),
           dayRows: get().dayRows.filter((row) => row.planId !== planId),
+          chapterRows: get().chapterRows.filter((row) => row.planId !== planId),
         });
       },
 

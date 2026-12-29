@@ -3,6 +3,9 @@ import type { ReadingPlan, ReadingPlanDay } from '@/types';
 
 const db = vi.hoisted(() => ({
   getAllReadingPlans: vi.fn(async (): Promise<unknown[]> => []),
+  getAllReadingPlanChapters: vi.fn(async (): Promise<unknown[]> => []),
+  saveReadingPlanChapter: vi.fn(async (_row: unknown) => 'id'),
+  deleteReadingPlanChapter: vi.fn(async (_id: string) => {}),
   getAllReadingPlanDays: vi.fn(async (): Promise<unknown[]> => []),
   saveReadingPlan: vi.fn(async (_plan: unknown) => 'id'),
   saveReadingPlanDay: vi.fn(async (_row: unknown) => 'id'),
@@ -252,5 +255,79 @@ describe('selectors over stored data', () => {
     expect(planProgress(plans[0], dayRows, '2026-11-13')).toMatchObject({ status: 'active', day: 1 });
     expect(planProgress(plans[1], dayRows, '2026-11-13')).toEqual({ status: 'unsupported' });
     expect(planProgress(plans[2], dayRows, '2026-11-13')).toEqual({ status: 'unsupported' });
+  });
+});
+
+describe('setChapterRead', () => {
+  // Day 1 is Haggai 1-2.
+  const ch = (chapter: number) => ({ bookId: 'Hag', chapter });
+  const tick = (chapter: number, read = true) => state().setChapterRead('p1', 1, ch(chapter), read);
+  const chapterIds = () => state().chapterRows.map((r) => r.id).sort();
+  const dayIds = () => state().dayRows.map((r) => r.id);
+
+  beforeEach(() => {
+    useReadingPlanStore.setState({
+      plans: [plan({ scope: { kind: 'book', bookId: 'Hag' }, days: 1 })],
+      dayRows: [],
+      chapterRows: [],
+    });
+  });
+
+  it('saves a chapter, and completes the day with the last one', async () => {
+    expect(await tick(1)).toBe(false);
+    expect(chapterIds()).toEqual(['p1:Hag:1']);
+    expect(dayIds()).toEqual([]);
+
+    expect(await tick(2)).toBe(true);
+    expect(dayIds()).toEqual(['p1:1']);
+    expect(db.saveReadingPlanDay).toHaveBeenCalledTimes(1);
+  });
+
+  it('completes the day when both chapters are ticked before the first save finishes', async () => {
+    expect(await Promise.all([tick(1), tick(2)])).toEqual([false, true]);
+    expect(dayIds()).toEqual(['p1:1']);
+  });
+
+  it('reopens a day completed as a whole and keeps its other chapters read', async () => {
+    useReadingPlanStore.setState({ dayRows: [row('p1', 1)] });
+    await tick(2, false);
+    expect(dayIds()).toEqual([]);
+    expect(chapterIds()).toEqual(['p1:Hag:1']);
+    expect(db.deleteReadingPlanDay).toHaveBeenCalledWith('p1:1');
+  });
+
+  it('unticks the chapters when the day is unmarked', async () => {
+    await tick(1);
+    await tick(2);
+    await state().uncompleteDay('p1', 1);
+    expect(dayIds()).toEqual([]);
+    expect(chapterIds()).toEqual([]);
+  });
+
+  it('loads a day as complete when synced chapters cover it, and as saved when they do not', async () => {
+    const chapterRow = (chapter: number, at: string) => ({
+      id: `p1:Hag:${chapter}`, planId: 'p1', bookId: 'Hag', chapter, completedAt: at, updatedAt: at,
+    });
+    const plans = state().plans;
+    db.getAllReadingPlans.mockResolvedValueOnce(plans).mockResolvedValueOnce(plans);
+    db.getAllReadingPlanChapters.mockResolvedValueOnce([chapterRow(1, '2026-11-13T09:00:00.000Z')]);
+    await state().loadPlans();
+    expect(dayIds()).toEqual([]);
+
+    db.getAllReadingPlanChapters.mockResolvedValueOnce([
+      chapterRow(1, '2026-11-13T09:00:00.000Z'), chapterRow(2, '2026-11-13T10:00:00.000Z'),
+    ]);
+    await state().loadPlans();
+    expect(state().dayRows).toMatchObject([{ id: 'p1:1', completedAt: new Date('2026-11-13T10:00:00.000Z') }]);
+    expect(db.saveReadingPlanDay).not.toHaveBeenCalled();
+  });
+
+  it('refuses a chapter outside the day, and still saves the next one after a failure', async () => {
+    await expect(state().setChapterRead('p1', 1, { bookId: 'John', chapter: 1 }, true)).rejects.toThrow(RangeError);
+    db.saveReadingPlanChapter.mockRejectedValueOnce(new Error('disk full'));
+    await expect(tick(1)).rejects.toThrow('disk full');
+    expect(chapterIds()).toEqual([]);
+    await tick(1);
+    expect(chapterIds()).toEqual(['p1:Hag:1']);
   });
 });

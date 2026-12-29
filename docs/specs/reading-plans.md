@@ -62,7 +62,7 @@ The ⋯ menu gains "Reading plans", directly below "Export page…". That puts i
 
 ### The plan list
 
-Each plan is a card showing its name, "Day {d} of {n}" for the first incomplete day, that day's reading ("John 5–6"), and a button "Read" that goes to the first chapter of that day. A finished plan shows "Finished" and no "Read" button. Plans are listed with unfinished ones first, newest first within each group.
+Each plan is a card showing its name, "Day {d} of {n}" for the first incomplete day, that day's reading ("John 5–6"), and a button "Read" that goes to the first unread chapter of that day. A finished plan shows "Finished" and no "Read" button. Plans are listed with unfinished ones first, newest first within each group.
 
 If the first incomplete day was due before today, the card also shows "{k} days behind" (or "1 day behind") and a secondary button "Shift my dates". Pressing it moves the plan so that day is due today; the line disappears. Nothing is marked or unmarked.
 
@@ -70,7 +70,7 @@ If the first incomplete day was due before today, the card also shows "{k} days 
 
 Added 2026-12-29 at the owner's request: an active plan should be more visible and prompt the reader to start the day's reading.
 
-When a plan's first incomplete day is due today or earlier, a strip under the top bar reads "Today's reading: {reading}" and "{plan name} · Day {d}", with a primary button "Start reading" that opens the day's first chapter, and ✕ ("Hide until tomorrow"). It appears in every mode, wherever the reader reopens.
+When a plan's first incomplete day is due today or earlier, a strip under the top bar reads "Today's reading: {reading}" and "{plan name} · Day {d}", with a primary button "Start reading" that opens the day's first unread chapter, and ✕ ("Hide until tomorrow"). It appears in every mode, wherever the reader reopens.
 
 - In Read it scrolls away and returns with the top bar; it does not hold the bar open. A new day with the app open brings the bar back once.
 - It is not shown while one of today's chapters is open, while the "Reading plans" panel is open, during onboarding, or while the modes banner is up.
@@ -87,9 +87,11 @@ Reworked 2026-12-29 from a list of checkboxes, after the owner pointed to YouVer
 Tapping a card's name, or "{k} days behind" on the strip, opens the plan:
 
 - A row of days that scrolls sideways, each with its number, due date ("Today" for today) and ✓ when complete. It opens on the first incomplete day, centered; any day can be picked.
-- "Day {d} of {n}" for the picked day and, when the plan is behind, "{k} days behind" with "Shift my dates".
-- The day's chapters; tapping one opens it.
-- Fixed at the bottom: a checkbox "Day {d} complete" and the primary button "Start reading", which opens the day's first chapter. Days can be completed in any order.
+- The day's chapters, each with a checkbox; tapping a chapter's name opens it.
+- When the plan is behind, "{k} days behind" with "Shift my dates".
+- Fixed at the bottom: a checkbox "Day {d} complete" for the whole day and the primary button "Start reading". Days can be completed in any order.
+
+Chapters: ticking a day's last unread chapter completes the day. Unticking a chapter of a completed day reopens it and keeps the others read. Unmarking a day unticks all its chapters. "Continue to {Book} {chapter}" at the end of a chapter ticks the chapter being left. "Start reading", "Read" and "Read on" open the day's first unread chapter, or its first chapter when the day is complete.
 
 A day opened from here counts as the current day on its own chapters, so the reader shows its strip and "Mark day {d} complete" even out of order. That lasts until the day is complete or the app closes.
 
@@ -101,8 +103,8 @@ When the open chapter belongs to the first incomplete day of a plan:
 
 - A strip sits at the top of the chapter text, inside the scrolling text so it scrolls away: "{plan name} · Day {d} · {reading}".
 - At the end of the chapter:
-  - if the day has a later chapter: a primary button "Continue to {Book} {chapter}";
-  - if this is the day's last chapter: a primary button "Mark day {d} complete". After pressing it the area reads "Day {d} complete." and, if the plan has another day, "Next: {reading}" with a secondary button "Read on" that opens the first chapter of that next day.
+  - if the day has a later unread chapter: a primary button "Continue to {Book} {chapter}";
+  - otherwise: a primary button "Mark day {d} complete". After pressing it the area reads "Day {d} complete." and, if the plan has another day, "Next: {reading}" with a secondary button "Read on" that opens the first unread chapter of that next day.
 - Pressing "Mark day {d} complete" makes a later day the first incomplete one, so the completed state is remembered for that plan and chapter until the reader leaves the chapter; the strip and the "Day {d} complete." area stay until then.
 - If the chapter belongs to the current day of more than one plan, the strip and the end action are shown for each, stacked, in the list order.
 - With two or three translations side by side, the strip and the end actions appear once, across the full width, not once per column.
@@ -125,7 +127,7 @@ A plan's days are computed, not stored, from its selection and number of days:
 
 ### Tables
 
-Two new tables, both synced, both cleared on reset, both in backups, neither study-scoped. `SCHEMA_VERSION` goes from 11 to 12.
+Three tables, all synced, cleared on reset, in backups and not study-scoped. `SCHEMA_VERSION` 12 adds the first two and 13 the third.
 
 `reading_plans`, one row per plan:
 
@@ -148,7 +150,15 @@ Two new tables, both synced, both cleared on reset, both in backups, neither stu
 | `completedAt` | timestamp |
 | `updatedAt` | timestamp |
 
-A day is complete if and only if its row exists. Unmarking deletes the row. Completing or unmarking a day never writes the plan row. Deleting a plan deletes the plan row and the day rows this device has, each logged for sync.
+`reading_plan_chapters` (added 2026-12-29, schema 13), one row per finished chapter of a day in progress:
+
+| Field | Meaning |
+|---|---|
+| `id` | `{planId}:{bookId}:{chapter}` |
+| `planId`, `bookId`, `chapter` | the chapter |
+| `completedAt`, `updatedAt` | timestamps |
+
+A day is complete when its row exists or when all its chapters have rows. The second case arises when two devices each finish part of a day offline; it is worked out on load and nothing is written for it. A day row stands for all its chapters, so days completed before schema 13 need no conversion. Unmarking deletes the day's row and its chapters' rows. Completing or unmarking a day never writes the plan row. Deleting a plan deletes the plan row and the day and chapter rows this device has, each logged for sync.
 
 Sync is whole-row, newest wins by the row's update time (not `completedAt`). "Shift my dates" rewrites only `startDate` on the plan row. Because each completed day is its own row with an id both devices compute the same way, two devices completing different days offline both survive, and both completing the same day converge on one row.
 
@@ -260,7 +270,7 @@ Two opt-in events with no details: `plan_started` and `plan_day_completed`. Both
 | Orphaned day rows | Ignored and left in place | Tiny rows; deleting them could race with a plan row still arriving | agent default |
 | Two plans on one chapter | Stacked strips and actions | Rare; simplest honest display | agent default |
 | Older-version recovery | Generic per-table catch-up, not a full watermark reset | A reset can bring back rows this device deleted | agent default |
-| "Read" target | The day's first chapter | No per-chapter progress within a day in this phase | agent default |
+| "Read" target | The day's first unread chapter | Chapters can be ticked one by one, as in YouVersion | user (2026-12-29) |
 
 ## Open questions
 

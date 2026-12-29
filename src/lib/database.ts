@@ -24,7 +24,7 @@ import type { ApplicationEntry } from '@/types';
 import type { UserPreferences } from '@/types';
 import type { KeywordExclusion } from '@/types';
 import type { EntityNote } from '@/types';
-import type { ReadingPlan, ReadingPlanDay } from '@/types';
+import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types';
 
 export type { UserPreferences, ApiConfigRecord, OnboardingState, AutoBackupConfig } from '@/types';
 
@@ -778,7 +778,25 @@ export async function deleteReadingPlanDay(id: string): Promise<void> {
   await logChange('reading_plan_days', 'delete', id);
 }
 
-/** Deletes the plan and the day rows this device has for it, each logged for sync. */
+export async function getAllReadingPlanChapters(): Promise<ReadingPlanChapter[]> {
+  const mod = await sqlite();
+  return mod.sqliteGetAllFromTable<ReadingPlanChapter>('reading_plan_chapters');
+}
+
+export async function saveReadingPlanChapter(row: ReadingPlanChapter): Promise<string> {
+  const mod = await sqlite();
+  const result = await mod.sqliteSaveToTable('reading_plan_chapters', row);
+  await logChange('reading_plan_chapters', 'upsert', row.id, row);
+  return result;
+}
+
+export async function deleteReadingPlanChapter(id: string): Promise<void> {
+  const mod = await sqlite();
+  await mod.sqliteDeleteFromTable('reading_plan_chapters', id);
+  await logChange('reading_plan_chapters', 'delete', id);
+}
+
+/** Deletes the plan and the day and chapter rows this device has for it, each logged for sync. */
 export async function deleteReadingPlan(id: string): Promise<void> {
   const mod = await sqlite();
   const db = await mod.getSqliteDb();
@@ -787,6 +805,11 @@ export async function deleteReadingPlan(id: string): Promise<void> {
     [id],
   );
   for (const row of days) await deleteReadingPlanDay(row.id);
+  const chapters = await db.select<{ id: string }[]>(
+    `SELECT id FROM reading_plan_chapters WHERE json_extract(data, '$.planId') = ?`,
+    [id],
+  );
+  for (const row of chapters) await deleteReadingPlanChapter(row.id);
   await mod.sqliteDeleteFromTable('reading_plans', id);
   await logChange('reading_plans', 'delete', id);
 }
@@ -823,6 +846,7 @@ export interface DatabaseExportData {
   keywordExclusions: KeywordExclusion[];
   readingPlans: ReadingPlan[];
   readingPlanDays: ReadingPlanDay[];
+  readingPlanChapters: ReadingPlanChapter[];
   preferences: UserPreferences | null;
 }
 

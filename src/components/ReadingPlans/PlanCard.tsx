@@ -2,7 +2,7 @@ import type { ReadingPlan } from '@/types';
 import type { PlanProgress } from '@/lib/readingPlans';
 import { daysBehindLabel, planName, readingLabel } from '@/lib/readingPlans';
 import { Button } from '@/components/shared';
-import { confirmAndRemovePlan, goToChapter, shiftPlanDates } from './planActions';
+import { confirmAndRemovePlan, goToReading, shiftPlanDates } from './planActions';
 
 const CARD_CLASSES = 'p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm space-y-3';
 
@@ -10,7 +10,7 @@ interface PlanCardProps {
   plan: ReadingPlan;
   progress: PlanProgress;
   onOpen: () => void;
-  /** Called after "Read" has moved the reader to the day's first chapter. */
+  /** Called after "Read" has moved the reader to the day's first unread chapter. */
   onNavigate: () => void;
 }
 
@@ -59,7 +59,7 @@ export function PlanCard({ plan, progress, onOpen, onNavigate }: PlanCardProps) 
             variant="primary"
             size="sm"
             onClick={() => {
-              goToChapter(progress.reading.chapters[0]);
+              goToReading(plan.id, progress.reading);
               onNavigate();
             }}
           >

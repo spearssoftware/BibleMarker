@@ -4,6 +4,9 @@ import { act, render, screen, cleanup, fireEvent } from '@testing-library/react'
 
 vi.mock('@/lib/database', () => ({
   getAllReadingPlans: vi.fn(async () => []),
+  getAllReadingPlanChapters: vi.fn(async (): Promise<unknown[]> => []),
+  saveReadingPlanChapter: vi.fn(async (_row: unknown) => 'id'),
+  deleteReadingPlanChapter: vi.fn(async (_id: string) => {}),
   getAllReadingPlanDays: vi.fn(async () => []),
   saveReadingPlan: vi.fn(async () => 'id'),
   saveReadingPlanDay: vi.fn(async () => 'id'),

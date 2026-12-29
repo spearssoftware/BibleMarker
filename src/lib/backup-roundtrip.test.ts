@@ -130,6 +130,9 @@ function makeFullBackup(): BackupData {
         completedAt: now,
         updatedAt: now,
       })),
+      readingPlanChapters: [
+        { id: 'plan-1:John:3', planId: 'plan-1', bookId: 'John', chapter: 3, completedAt: now, updatedAt: now },
+      ],
     },
   })) as BackupData
 }
@@ -271,6 +274,7 @@ describe('restoreBackup', () => {
     expect(importedData.applications).toHaveLength(1)
     expect(importedData.readingPlans).toHaveLength(1)
     expect(importedData.readingPlanDays).toHaveLength(2)
+    expect(importedData.readingPlanChapters).toHaveLength(1)
     expect(importedData.preferences).toEqual(backup.data.preferences)
   })
 
@@ -278,11 +282,13 @@ describe('restoreBackup', () => {
     const backup = makeFullBackup()
     delete backup.data.readingPlans
     delete backup.data.readingPlanDays
+    delete backup.data.readingPlanChapters
     await restoreBackup(backup)
 
     const importedData = mockImportAllData.mock.calls[0][0]
     expect(importedData.readingPlans).toEqual([])
     expect(importedData.readingPlanDays).toEqual([])
+    expect(importedData.readingPlanChapters).toEqual([])
   })
 
   it('skips invalid reading plan rows but keeps plans from a newer version', async () => {
@@ -292,11 +298,13 @@ describe('restoreBackup', () => {
       { ...backup.data.readingPlans![0], id: 'bad', startDate: 'tomorrow' },
     )
     backup.data.readingPlanDays!.push({ ...backup.data.readingPlanDays![0], id: 'wrong-id' })
+    backup.data.readingPlanChapters!.push({ ...backup.data.readingPlanChapters![0], id: 'wrong-id' })
     await restoreBackup(backup)
 
     const importedData = mockImportAllData.mock.calls[0][0]
     expect(importedData.readingPlans.map((p: { id: string }) => p.id)).toEqual(['plan-1', 'future'])
     expect(importedData.readingPlanDays).toHaveLength(2)
+    expect(importedData.readingPlanChapters).toHaveLength(1)
   })
 
   it('throws when clearDatabase fails', async () => {

@@ -28,7 +28,7 @@ describe('table registry', () => {
         'annotations', 'applications', 'chapter_cache', 'chapter_titles',
         'conclusions', 'entity_notes', 'interpretations', 'keyword_exclusions',
         'marking_presets', 'multi_translation_views', 'notes', 'observation_lists',
-        'people', 'places', 'preferences', 'reading_plan_days', 'reading_plans',
+        'people', 'places', 'preferences', 'reading_plan_chapters', 'reading_plan_days', 'reading_plans',
         'section_headings', 'studies', 'time_expressions',
       ].sort()
     );
@@ -40,7 +40,7 @@ describe('table registry', () => {
         'annotations', 'applications', 'chapter_titles', 'conclusions',
         'entity_notes', 'interpretations', 'keyword_exclusions', 'marking_presets',
         'multi_translation_views', 'notes', 'observation_lists', 'people',
-        'places', 'preferences', 'reading_plan_days', 'reading_plans',
+        'places', 'preferences', 'reading_plan_chapters', 'reading_plan_days', 'reading_plans',
         'section_headings', 'studies', 'time_expressions',
       ].sort()
     );

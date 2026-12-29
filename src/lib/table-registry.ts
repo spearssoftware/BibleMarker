@@ -60,6 +60,7 @@ export const TABLE_REGISTRY: readonly TableSpec[] = [
   { table: 'keyword_exclusions', camelKey: 'keywordExclusions', genericCrud: true, synced: true, clearedOnReset: true },
   { table: 'reading_plans', camelKey: 'readingPlans', genericCrud: true, synced: true, clearedOnReset: true },
   { table: 'reading_plan_days', camelKey: 'readingPlanDays', genericCrud: true, synced: true, clearedOnReset: true },
+  { table: 'reading_plan_chapters', camelKey: 'readingPlanChapters', genericCrud: true, synced: true, clearedOnReset: true },
   // Synced singleton, but intentionally preserved across a database clear.
   { table: 'preferences', camelKey: 'preferences', genericCrud: true, synced: true },
   // Caches / history: local-only, wiped on reset. chapter_cache is also exposed

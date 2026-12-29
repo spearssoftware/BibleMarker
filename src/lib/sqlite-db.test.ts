@@ -16,7 +16,7 @@ interface ExecuteCall {
 
 const state = vi.hoisted(() => ({
   executeCalls: [] as { sql: string; params?: unknown[] }[],
-  schemaVersion: 12 as number | null,
+  schemaVersion: 13 as number | null,
   // Rows returned for "SELECT updated_at FROM <table> WHERE id = ?"
   existingRow: null as { updated_at: string } | null,
 }));
@@ -67,7 +67,7 @@ function findCalls(pattern: RegExp): ExecuteCall[] {
 
 beforeEach(() => {
   state.executeCalls = [];
-  state.schemaVersion = 12;
+  state.schemaVersion = 13;
   state.existingRow = null;
 });
 
@@ -251,7 +251,7 @@ describe('schema migration v11', () => {
 
     const versionWrites = findCalls(/INSERT OR REPLACE INTO schema_version/);
     expect(versionWrites).toHaveLength(1);
-    expect(versionWrites[0].params?.[0]).toBe(12);
+    expect(versionWrites[0].params?.[0]).toBe(13);
   });
 
   it('does not run the backfill when already at v11', async () => {
@@ -275,7 +275,7 @@ describe('schema migration v12', () => {
       // Once in the v12 migration and once in the ensureTablesExist safety net.
       expect(findCalls(new RegExp(`CREATE TABLE IF NOT EXISTS ${table}`)), table).toHaveLength(2);
     }
-    expect(findCalls(/INSERT OR REPLACE INTO schema_version/)[0].params?.[0]).toBe(12);
+    expect(findCalls(/INSERT OR REPLACE INTO schema_version/)[0].params?.[0]).toBe(13);
   });
 
   it('seeds the caught-up set with the 17 tables synced before v12 when upgrading', async () => {
@@ -313,6 +313,20 @@ describe('schema migration v12', () => {
   });
 });
 
+describe('schema migration v13', () => {
+  it('adds the chapters table to a v12 database and touches nothing else about plans', async () => {
+    state.schemaVersion = 12;
+    const mod = await loadModule();
+    await mod.getSqliteDb();
+
+    expect(findCalls(/CREATE TABLE IF NOT EXISTS reading_plan_chapters/)).toHaveLength(2);
+    expect(findCalls(/INSERT OR REPLACE INTO schema_version/)[0].params?.[0]).toBe(13);
+    // The caught-up set stays as it was, so the sync engine sees the new table as missing from it.
+    expect(findCalls(/INTO sync_config/).filter((c) => c.params?.[0] === 'caught_up_tables')).toHaveLength(0);
+    expect(findCalls(/(DROP|DELETE|UPDATE).*reading_plan/)).toHaveLength(0);
+  });
+});
+
 describe('sqliteClearDatabase', () => {
   it('clears entity_notes and keyword_exclusions along with the other data tables', async () => {
     // The shared test setup defines a partial window without dispatchEvent.
@@ -325,6 +339,7 @@ describe('sqliteClearDatabase', () => {
       'annotations', 'notes', 'marking_presets', 'studies',
       'observation_lists', 'interpretations', 'applications',
       'entity_notes', 'keyword_exclusions', 'reading_plans', 'reading_plan_days',
+      'reading_plan_chapters',
     ]) {
       expect(deletes, `expected DELETE FROM ${table}`).toContain(table);
     }

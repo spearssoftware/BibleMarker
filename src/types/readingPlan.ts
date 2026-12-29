@@ -15,13 +15,27 @@ export interface ReadingPlan {
   updatedAt: Date;
 }
 
-/** One row per completed day; the day is complete if and only if its row exists. */
+/**
+ * One row per completed day. A day is complete when its row exists, or when every
+ * one of its chapters has a row in `reading_plan_chapters`.
+ */
 export interface ReadingPlanDay {
   /** `{planId}:{day}` */
   id: string;
   planId: string;
   /** 1-based day number */
   day: number;
+  completedAt: Date;
+  updatedAt: Date;
+}
+
+/** One row per finished chapter. Only days in progress need them; a day row covers all its chapters. */
+export interface ReadingPlanChapter {
+  /** `{planId}:{bookId}:{chapter}` */
+  id: string;
+  planId: string;
+  bookId: string;
+  chapter: number;
   completedAt: Date;
   updatedAt: Date;
 }

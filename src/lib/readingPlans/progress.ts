@@ -1,5 +1,6 @@
-import type { ReadingPlan, ReadingPlanDay } from '@/types/readingPlan';
+import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types/readingPlan';
 import { chapterCount, isValidScope } from './chapters';
+import type { ChapterRef } from './chapters';
 import { daysBehind, isValidDateString } from './dates';
 import { SCHEDULE_VERSION, generateSchedule } from './schedule';
 import type { ScheduleDay } from './schedule';
@@ -11,6 +12,47 @@ export type PlanProgress =
 
 export function readingPlanDayId(planId: string, day: number): string {
   return `${planId}:${day}`;
+}
+
+export function readingPlanChapterId(planId: string, { bookId, chapter }: ChapterRef): string {
+  return `${planId}:${bookId}:${chapter}`;
+}
+
+/** Whether the chapter was ticked on its own; a completed day covers its chapters without this. */
+export function hasChapterRow(
+  chapterRows: readonly ReadingPlanChapter[],
+  planId: string,
+  ref: ChapterRef
+): boolean {
+  const id = readingPlanChapterId(planId, ref);
+  return chapterRows.some((row) => row.id === id);
+}
+
+/**
+ * `dayRows` plus a row for each day whose chapters are all ticked but which has no
+ * row of its own. That happens when two devices each finish part of a day offline:
+ * neither saw the last chapter go, so neither wrote the day.
+ */
+export function withFinishedDays(
+  plans: readonly ReadingPlan[],
+  dayRows: readonly ReadingPlanDay[],
+  chapterRows: readonly ReadingPlanChapter[]
+): ReadingPlanDay[] {
+  const result = [...dayRows];
+  if (chapterRows.length === 0) return result;
+  const byId = new Map(chapterRows.map((row) => [row.id, row]));
+  for (const plan of plans) {
+    if (!isSupportedPlan(plan)) continue;
+    const done = completedDays(plan, dayRows);
+    for (const { day, chapters } of generateSchedule(plan.scope, plan.days)) {
+      if (done.has(day)) continue;
+      const rows = chapters.map((c) => byId.get(readingPlanChapterId(plan.id, c)));
+      if (!rows.every((row) => row !== undefined)) continue;
+      const completedAt = new Date(Math.max(...rows.map((row) => new Date(row.completedAt).getTime())));
+      result.push({ id: readingPlanDayId(plan.id, day), planId: plan.id, day, completedAt, updatedAt: completedAt });
+    }
+  }
+  return result;
 }
 
 /** False for plans written by a newer version: unknown schedule rule or a scope this build cannot read. */

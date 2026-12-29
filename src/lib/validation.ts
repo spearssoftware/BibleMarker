@@ -18,9 +18,9 @@ import type { Conclusion } from '@/types';
 import type { TimeExpression } from '@/types';
 import type { EntityNote } from '@/types';
 import type { KeywordExclusion } from '@/types';
-import type { ReadingPlan, ReadingPlanDay } from '@/types';
+import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types';
 import { isValidDateString } from './readingPlans/dates';
-import { readingPlanDayId } from './readingPlans/progress';
+import { readingPlanChapterId, readingPlanDayId } from './readingPlans/progress';
 import type { VerseRef } from '@/types';
 import { HIGHLIGHT_COLORS, isKnownSymbolKey } from '@/types';
 
@@ -708,6 +708,28 @@ export function validateReadingPlanDay(row: unknown): ReadingPlanDay {
   }
   if (r.id !== readingPlanDayId(r.planId, r.day)) {
     throw new ValidationError('Reading plan day id must be {planId}:{day}', 'id', r.id);
+  }
+  validateDate(r.completedAt, 'completedAt');
+  validateDate(r.updatedAt, 'updatedAt');
+  return r;
+}
+
+export function validateReadingPlanChapter(row: unknown): ReadingPlanChapter {
+  if (!row || typeof row !== 'object') {
+    throw new ValidationError('Reading plan chapter must be an object', 'row', row);
+  }
+  const r = row as ReadingPlanChapter;
+  if (typeof r.planId !== 'string' || r.planId.trim() === '') {
+    throw new ValidationError('Reading plan chapter must have a valid planId', 'planId', r.planId);
+  }
+  if (typeof r.bookId !== 'string' || r.bookId.trim() === '') {
+    throw new ValidationError('Reading plan chapter must have a valid bookId', 'bookId', r.bookId);
+  }
+  if (!Number.isInteger(r.chapter) || r.chapter < 1) {
+    throw new ValidationError('Reading plan chapter must have a chapter >= 1', 'chapter', r.chapter);
+  }
+  if (r.id !== readingPlanChapterId(r.planId, r)) {
+    throw new ValidationError('Reading plan chapter id must be {planId}:{bookId}:{chapter}', 'id', r.id);
   }
   validateDate(r.completedAt, 'completedAt');
   validateDate(r.updatedAt, 'updatedAt');

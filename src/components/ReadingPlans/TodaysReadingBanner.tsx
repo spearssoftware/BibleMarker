@@ -2,7 +2,7 @@ import { Button } from '@/components/shared';
 import type { TodaysReadingPrompt } from '@/hooks/useTodaysReadingPrompt';
 import { daysBehindLabel, readingLabel } from '@/lib/readingPlans';
 import { usePanelStore } from '@/stores/panelStore';
-import { goToChapter } from './planActions';
+import { goToReading } from './planActions';
 
 function PlansLink({ planId, children }: { planId?: string; children: string }) {
   return (
@@ -51,7 +51,7 @@ export function TodaysReadingBanner({ first, readOn, others, dismiss }: TodaysRe
         variant={readOn ? 'secondary' : 'primary'}
         size="sm"
         className="flex-shrink-0"
-        onClick={() => goToChapter(first.reading.chapters[0])}
+        onClick={() => goToReading(first.planId, first.reading)}
       >
         {readOn ? 'Read on' : 'Start reading'}
       </Button>

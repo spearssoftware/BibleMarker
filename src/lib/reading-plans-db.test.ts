@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { ReadingPlan, ReadingPlanDay } from '@/types';
+import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types';
 import { createFakeStore, tableRows } from './__test__/fake-sqlite';
 import type { FakeStore } from './__test__/fake-sqlite';
 
@@ -66,6 +66,15 @@ const dayRow = (planId: string, day: number): ReadingPlanDay => ({
   updatedAt: at,
 });
 
+const chapterRow = (planId: string, chapter: number): ReadingPlanChapter => ({
+  id: `${planId}:John:${chapter}`,
+  planId,
+  bookId: 'John',
+  chapter,
+  completedAt: at,
+  updatedAt: at,
+});
+
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
 
 describe('reading plan sync', () => {
@@ -100,6 +109,38 @@ describe('reading plan sync', () => {
     expect(ids(await b.db.getAllReadingPlanDays())).toEqual(['p:1']);
   });
 
+  it('completes a day on both devices when each ticked part of it offline', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    const weekly = { ...plan('p'), days: 10 }; // Day 1 is John 1-2.
+
+    await a.db.saveReadingPlan(weekly);
+    await deliver(a, b);
+    await a.db.saveReadingPlanChapter(chapterRow('p', 1));
+    await b.db.saveReadingPlanChapter(chapterRow('p', 2));
+    await deliver(a, b);
+    await deliver(b, a);
+
+    const { generateSchedule, withFinishedDays } = await import('./readingPlans');
+    expect(generateSchedule(weekly.scope, 10)[0].chapters.map((c) => c.chapter)).toEqual([1, 2]);
+    for (const { db } of [a, b]) {
+      const rows = await db.getAllReadingPlanChapters();
+      expect(ids(rows)).toEqual(['p:John:1', 'p:John:2']);
+      const days = withFinishedDays(await db.getAllReadingPlans(), await db.getAllReadingPlanDays(), rows);
+      expect(ids(days)).toEqual(['p:1']);
+    }
+  });
+
+  it('propagates unticking a chapter', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    await a.db.saveReadingPlanChapter(chapterRow('p', 1));
+    await deliver(a, b);
+    await a.db.deleteReadingPlanChapter('p:John:1');
+    await deliver(a, b);
+    expect(await b.db.getAllReadingPlanChapters()).toEqual([]);
+  });
+
   it('propagates unmarking a day', async () => {
     const a = await openDevice('device-a');
     const b = await openDevice('device-b');
@@ -119,6 +160,7 @@ describe('reading plan export and import', () => {
     await source.db.saveReadingPlan(plan('p'));
     await source.db.saveReadingPlanDay(dayRow('p', 1));
     await source.db.saveReadingPlanDay(dayRow('p', 2));
+    await source.db.saveReadingPlanChapter(chapterRow('p', 3));
     const exported = await source.db.exportAllData();
 
     const target = await openDevice('device-b');
@@ -126,6 +168,7 @@ describe('reading plan export and import', () => {
     await target.db.importAllData(exported);
 
     expect(await target.db.getAllReadingPlans()).toEqual(JSON.parse(JSON.stringify([plan('p')])));
+    expect(await target.db.getAllReadingPlanChapters()).toEqual(JSON.parse(JSON.stringify([chapterRow('p', 3)])));
     expect(await target.db.getAllReadingPlanDays()).toEqual(
       JSON.parse(JSON.stringify([dayRow('p', 1), dayRow('p', 2)]))
     );
@@ -155,16 +198,20 @@ describe('deleteReadingPlan', () => {
     await device.db.saveReadingPlanDay(dayRow('p', 1));
     await device.db.saveReadingPlanDay(dayRow('p', 2));
     await device.db.saveReadingPlanDay(dayRow('q', 1));
+    await device.db.saveReadingPlanChapter(chapterRow('p', 3));
+    await device.db.saveReadingPlanChapter(chapterRow('q', 2));
     const before = (await device.sqlite.getUnflushedChanges()).length;
 
     await device.db.deleteReadingPlan('p');
 
     expect(ids(await device.db.getAllReadingPlans())).toEqual(['q']);
     expect(ids(await device.db.getAllReadingPlanDays())).toEqual(['q:1']);
+    expect(ids(await device.db.getAllReadingPlanChapters())).toEqual(['q:John:2']);
     const deletes = (await device.sqlite.getUnflushedChanges())
       .slice(before)
       .map((c) => `${c.table_name}:${c.op}:${c.row_id}`);
     expect(deletes.sort()).toEqual([
+      'reading_plan_chapters:delete:p:John:3',
       'reading_plan_days:delete:p:1',
       'reading_plan_days:delete:p:2',
       'reading_plans:delete:p',
