@@ -75,7 +75,9 @@ When a plan's first incomplete day is due today or earlier, a strip under the to
 - In Read it scrolls away and returns with the top bar; it does not hold the bar open. A new day with the app open brings the bar back once.
 - It is not shown while one of today's chapters is open, while the "Reading plans" panel is open, during onboarding, or while the modes banner is up.
 - ✕ hides it for the rest of the local day, on this device only.
-- A plan that is ahead shows nothing. After a day is completed, a plan that is still overdue does not prompt again until tomorrow; one whose next day is due today does.
+- A plan that is ahead shows nothing.
+- When the plan is behind, the second line reads "Day {d} · {k} days behind"; the count opens the panel, where the dates can be shifted.
+- After a day is completed, a plan whose next day is due today prompts again. One that is still behind shows a quieter, untinted strip instead: "Next: {reading}" with a secondary button "Read on". It does not bring the bar back, and is not shown on a chapter finished today, whose end already offers "Read on". Readings not started today are offered before it.
 - With several plans due, the first in list order is offered, and "{n} more today" opens the panel.
 
 ### Plan detail

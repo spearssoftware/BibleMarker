@@ -46,6 +46,7 @@ function Harness({ enabled = true }: { enabled?: boolean }) {
 }
 
 const prompt = () => screen.queryByRole('region', { name: "Today's reading" });
+const next = () => screen.queryByRole('region', { name: 'Next' });
 const setPlans = (plans: ReadingPlan[], dayRows: ReadingPlanDay[] = []) =>
   useReadingPlanStore.setState({ plans, dayRows, loaded: true, promptDismissedOn: null });
 
@@ -107,13 +108,47 @@ describe("today's reading prompt", () => {
     expect(prompt()).toBeNull();
   });
 
-  it('asks a plan that is behind for one reading a day', () => {
-    const behind = makePlan({ startDate: '2026-11-08' });
-    setPlans([behind], [dayRow('p1', 1, new Date(2026, 10, 12, 20))]);
+  it('says how far behind the plan is and links to the plans', () => {
+    setPlans([makePlan({ startDate: '2026-11-10' })]);
     render(<Harness />);
-    expect(prompt()?.textContent).toContain('John 2');
-    act(() => setPlans([behind], [dayRow('p1', 1, new Date(2026, 10, 12, 20)), dayRow('p1', 2, new Date())]));
+    expect(prompt()?.textContent).toContain("Today's reading: John 1");
+    fireEvent.click(screen.getByRole('button', { name: '3 days behind' }));
+    expect(usePanelStore.getState().activePanel).toBe('plans');
+  });
+
+  it('quietly offers to read on after a day is done while still behind', () => {
+    const behind = makePlan({ startDate: '2026-11-08' });
+    setPlans([behind], [dayRow('p1', 1, new Date())]);
+    useBibleStore.setState({ currentBook: 'John', currentChapter: 1 });
+    useChromeStore.setState({ scrollHidden: true });
+    render(<Harness />);
+    // The finished chapter has its own "Read on".
+    expect(next()).toBeNull();
+    act(() => useBibleStore.setState({ currentBook: 'Gen', currentChapter: 1 }));
     expect(prompt()).toBeNull();
+    expect(next()?.textContent).toContain('Next: John 2');
+    expect(next()?.textContent).toContain('4 days behind');
+    expect(useChromeStore.getState().scrollHidden).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Read on' }));
+    expect(useBibleStore.getState()).toMatchObject({ currentBook: 'John', currentChapter: 2 });
+    expect(next()).toBeNull();
+  });
+
+  it('closes the offer to read on until tomorrow', () => {
+    setPlans([makePlan({ startDate: '2026-11-08' })], [dayRow('p1', 1, new Date())]);
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide until tomorrow' }));
+    expect(next()).toBeNull();
+  });
+
+  it('offers a reading not started today before one to read on with', () => {
+    setPlans(
+      [makePlan(), makePlan({ id: 'p2', scope: { kind: 'book', bookId: 'Mark' }, days: 16, startDate: '2026-11-08', createdAt: new Date(1000) })],
+      [dayRow('p2', 1, new Date())]
+    );
+    render(<Harness />);
+    expect(prompt()?.textContent).toContain('John 1');
+    expect(prompt()?.textContent).not.toContain('more today');
   });
 
   it("still offers today's reading after yesterday's is finished past midnight", () => {

@@ -19,3 +19,7 @@ export function planName(plan: Pick<ReadingPlan, 'scope' | 'days'>): string {
   const selection = isValidScope(plan.scope) ? selectionName(plan.scope) : 'Reading plan';
   return `${selection} in ${plan.days} ${plan.days === 1 ? 'day' : 'days'}`;
 }
+
+export function daysBehindLabel(days: number): string {
+  return days === 1 ? '1 day behind' : `${days} days behind`;
+}

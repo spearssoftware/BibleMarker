@@ -1,6 +1,6 @@
 import type { ReadingPlan } from '@/types';
 import type { PlanProgress } from '@/lib/readingPlans';
-import { planName, readingLabel } from '@/lib/readingPlans';
+import { daysBehindLabel, planName, readingLabel } from '@/lib/readingPlans';
 import { Button } from '@/components/shared';
 import { confirmAndRemovePlan, goToChapter, shiftPlanDates } from './planActions';
 
@@ -48,7 +48,7 @@ export function PlanCard({ plan, progress, onOpen, onNavigate }: PlanCardProps) 
           {progress.daysBehind > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-scripture-muted">
-                {progress.daysBehind === 1 ? '1 day behind' : `${progress.daysBehind} days behind`}
+                {daysBehindLabel(progress.daysBehind)}
               </span>
               <Button variant="secondary" size="sm" onClick={() => shiftPlanDates(plan.id)}>
                 Shift my dates

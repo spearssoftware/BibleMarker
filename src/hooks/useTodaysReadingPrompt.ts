@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { todaysReadings } from '@/lib/readingPlans';
-import type { DueReading } from '@/lib/readingPlans';
+import type { DueReading, ScheduleDay } from '@/lib/readingPlans';
 import { useTodayLocal } from '@/hooks/useTodayLocal';
 import { useBibleStore } from '@/stores/bibleStore';
 import { useChromeStore } from '@/stores/chromeStore';
@@ -9,10 +9,14 @@ import { useReadingPlanStore } from '@/stores/readingPlanStore';
 
 export interface TodaysReadingPrompt {
   first: DueReading;
+  /** The day's reading is done but the plan is behind: a quieter offer to read on. */
+  readOn: boolean;
   /** How many other plans also have a reading due today. */
   others: number;
   dismiss: () => void;
 }
+
+const isReadOn = (d: DueReading) => d.finishedToday.length > 0;
 
 /**
  * Today's plan reading, while it is worth pointing out: not once the reader has
@@ -29,14 +33,23 @@ export function useTodaysReadingPrompt(enabled: boolean): TodaysReadingPrompt | 
   const today = useTodayLocal();
 
   const due = useMemo(() => todaysReadings(plans, dayRows, today), [plans, dayRows, today]);
-  const reading = due.some((d) => d.reading.chapters.some((c) => c.bookId === book && c.chapter === chapter));
-  const visible = enabled && due.length > 0 && !reading && !plansPanelOpen && dismissedOn !== today;
+  const isOpen = (day: ScheduleDay) => day.chapters.some((c) => c.bookId === book && c.chapter === chapter);
+  const reading = due.some((d) => isOpen(d.reading));
+  // The end of a chapter finished today has its own "Read on".
+  const offers = due.filter((d) => !d.finishedToday.some(isOpen));
+  const visible = enabled && offers.length > 0 && !reading && !plansPanelOpen && dismissedOn !== today;
+  const readOn = visible && isReadOn(offers[0]);
 
   // The prompt rides with the top bar, which may be scrolled away when a new day starts.
   useEffect(() => {
-    if (visible) useChromeStore.getState().reveal();
-  }, [visible, today]);
+    if (visible && !readOn) useChromeStore.getState().reveal();
+  }, [visible, readOn, today]);
 
   if (!visible) return null;
-  return { first: due[0], others: due.length - 1, dismiss: () => dismissPrompt(today) };
+  return {
+    first: offers[0],
+    readOn,
+    others: offers.slice(1).filter((d) => !isReadOn(d)).length,
+    dismiss: () => dismissPrompt(today),
+  };
 }

@@ -1,36 +1,59 @@
 import { Button } from '@/components/shared';
 import type { TodaysReadingPrompt } from '@/hooks/useTodaysReadingPrompt';
-import { readingLabel } from '@/lib/readingPlans';
+import { daysBehindLabel, readingLabel } from '@/lib/readingPlans';
 import { usePanelStore } from '@/stores/panelStore';
 import { goToChapter } from './planActions';
 
-/** The strip under the top bar that offers today's plan reading. */
-export function TodaysReadingBanner({ first, others, dismiss }: TodaysReadingPrompt) {
+function PlansLink({ children }: { children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => usePanelStore.getState().openPanel('plans')}
+      className="underline hover:text-scripture-text"
+    >
+      {children}
+    </button>
+  );
+}
+
+/** The strip under the top bar that offers today's plan reading, or the next one while catching up. */
+export function TodaysReadingBanner({ first, readOn, others, dismiss }: TodaysReadingPrompt) {
+  const title = readOn ? 'Next' : "Today's reading";
   return (
     <section
-      aria-label="Today's reading"
-      className="flex items-center gap-3 px-4 py-2 bg-scripture-accent/15 text-scripture-text border-b border-scripture-accent/30"
+      aria-label={title}
+      className={`flex items-center gap-3 px-4 py-2 text-scripture-text border-b ${
+        readOn ? 'border-scripture-border/50' : 'bg-scripture-accent/15 border-scripture-accent/30'
+      }`}
     >
       <div className="min-w-0 flex-1">
-        <p className="font-medium">Today's reading: {readingLabel(first.reading)}</p>
+        <p className={readOn ? undefined : 'font-medium'}>
+          {title}: {readingLabel(first.reading)}
+        </p>
         <p className="text-sm text-scripture-muted">
-          {first.name} · Day {first.day}
+          {/* The plan's name gives way so the strip stays two lines on a phone. */}
+          {first.daysBehind === 0 && `${first.name} · `}Day {first.day}
+          {first.daysBehind > 0 && (
+            <>
+              {' · '}
+              <PlansLink>{daysBehindLabel(first.daysBehind)}</PlansLink>
+            </>
+          )}
           {others > 0 && (
             <>
               {' · '}
-              <button
-                type="button"
-                onClick={() => usePanelStore.getState().openPanel('plans')}
-                className="underline hover:text-scripture-text"
-              >
-                {others} more today
-              </button>
+              <PlansLink>{`${others} more today`}</PlansLink>
             </>
           )}
         </p>
       </div>
-      <Button size="sm" className="flex-shrink-0" onClick={() => goToChapter(first.reading.chapters[0])}>
-        Start reading
+      <Button
+        variant={readOn ? 'secondary' : 'primary'}
+        size="sm"
+        className="flex-shrink-0"
+        onClick={() => goToChapter(first.reading.chapters[0])}
+      >
+        {readOn ? 'Read on' : 'Start reading'}
       </Button>
       <button
         type="button"
