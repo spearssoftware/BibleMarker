@@ -1,11 +1,13 @@
 /**
  * Bottom Tab Bar + Selection Menu
  *
- * Fixed bottom bar with Mark | Observe | Analyze | Settings tabs.
+ * Fixed bottom bar holding the Study tools; Read has no bar.
+ * Stays mounted in every mode because it also
+ * owns the selection menu, chapter arrows and window event listeners.
  * Panels render in the SplitLayout via PanelContainer — not here.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAnnotationStore } from '@/stores/annotationStore';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useAnnotations } from '@/hooks/useAnnotations';
@@ -13,14 +15,23 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { SelectionMenu, type ApplyScope } from './SelectionMenu';
 import { useListStore } from '@/stores/listStore';
 import { useBibleStore } from '@/stores/bibleStore';
-import { useStudyStore } from '@/stores/studyStore';
+import { useEffectiveStudyId } from '@/lib/effectiveStudy';
 import { usePanelStore } from '@/stores/panelStore';
+import { useChromeStore, useTopBarHidden } from '@/stores/chromeStore';
+import { useDiscoveryStore } from '@/stores/discoveryStore';
 import { useMultiTranslationStore } from '@/stores/multiTranslationStore';
+import { useActiveChapterStore } from '@/stores/activeChapterStore';
 import { useUndoToastStore } from '@/stores/undoToastStore';
+import { useIsStudyMode, useBottomBarVisible, getEffectiveMode, toggleDiscoverPanel, closeUnofferedPanel } from '@/lib/appMode';
+import { useDiscoveryEnabled } from '@/lib/discovery-config';
+import { track } from '@/lib/telemetry';
 import { deleteAnnotation } from '@/lib/database';
 import { getAllTranslations } from '@/lib/bible-api';
-import type { MarkingPreset, Verse } from '@/types';
-import { createMarkingPreset, getRandomHighlightColor, presetHasDecoration } from '@/types';
+import type { MarkingPreset, Verse, HighlightColor } from '@/types';
+import { getChapterWordMatch, type ChapterWordMatch } from '@/lib/keywordMatching';
+import type { MarkingStyleChoice } from '@/stores/discoveryPrefsStore';
+import { getRandomHighlightColor, presetHasDecoration, normalizeVariants } from '@/types';
+import { createBookScopedKeywordPreset } from '@/lib/discoveryActions';
 import { filterPresetsByStudy } from '@/lib/studyFilter';
 import { stripSymbols } from '@/lib/textUtils';
 import { usePeopleStore } from '@/stores/peopleStore';
@@ -35,6 +46,56 @@ const TOOLS: { type: 'keywords' | 'observe' | 'analyze' | 'reference'; icon: str
   { type: 'reference', icon: '📖', label: 'Study Tools' },
 ];
 
+/** Its own component so the top bar hiding re-renders only the arrows, not the whole toolbar. */
+function ChapterArrows({ arrowBottom }: { arrowBottom: string }) {
+  const { previousChapter, nextChapter, canGoNext, canGoPrevious } = useBibleStore();
+  // The arrows hide with the top bar but stay tabbable; focusing one shows both.
+  const arrowsHidden = useTopBarHidden();
+  const reveal = useChromeStore(s => s.reveal);
+  const arrowHiddenClass = arrowsHidden ? 'opacity-0 pointer-events-none' : '';
+
+  return (
+    <>
+      {/* Chapter arrows — faint, floated at the screen edges (YouVersion-style),
+          so they take no layout space. Sit just above the bottom tab bar. */}
+      <button
+        onClick={() => previousChapter()}
+        disabled={!canGoPrevious()}
+        onFocus={reveal}
+        className={`fixed left-0 z-20 pl-0.5 pr-2 py-3 text-scripture-muted/40 hover:text-scripture-text
+                   disabled:opacity-0 transition-opacity motion-reduce:!transition-none touch-target ${arrowHiddenClass}`}
+        style={{
+          bottom: arrowBottom,
+          left: 'env(safe-area-inset-left, 0px)',
+          transition: 'bottom 300ms ease-out, opacity 150ms',
+        }}
+        aria-label="Previous chapter"
+      >
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+      <button
+        onClick={() => nextChapter()}
+        disabled={!canGoNext()}
+        onFocus={reveal}
+        className={`fixed right-0 z-20 pr-0.5 pl-2 py-3 text-scripture-muted/40 hover:text-scripture-text
+                   disabled:opacity-0 transition-opacity motion-reduce:!transition-none touch-target ${arrowHiddenClass}`}
+        style={{
+          bottom: arrowBottom,
+          right: 'calc(env(safe-area-inset-right, 0px) + var(--reader-inset-right, 0px))',
+          transition: 'right 300ms ease-out, bottom 300ms ease-out, opacity 150ms',
+        }}
+        aria-label="Next chapter"
+      >
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </>
+  );
+}
+
 export function Toolbar() {
   const {
     setActiveTool,
@@ -44,14 +105,48 @@ export function Toolbar() {
     toolbarVisible,
   } = useAnnotationStore();
 
-  const { previousChapter, nextChapter, canGoNext, canGoPrevious } = useBibleStore();
-  const { createTextAnnotation, createSymbolAnnotation, createAnnotationsAcrossTranslations, loadAnnotations } = useAnnotations();
-  const { presets, loadPresets, addPreset, markPresetUsed, updatePreset } = useMarkingPresetStore();
-  const { activeStudyId } = useStudyStore();
+  const { createTextAnnotation, createSymbolAnnotation, createAnnotationsAcrossTranslations, loadAnnotations, quickHighlight } = useAnnotations();
+  const { presets, loadPresets, markPresetUsed, updatePreset, removePreset } = useMarkingPresetStore();
+  const activeStudyId = useEffectiveStudyId();
   const { getOrCreateListForKeyword } = useListStore();
   const { activePanel, togglePanel, openPanel, isCollapsed } = usePanelStore();
   const chaptersByTranslation = useMultiTranslationStore(s => s.chaptersByTranslation);
+  const activeChapter = useActiveChapterStore();
+  const isStudyMode = useIsStudyMode();
+  const discoveryEnabled = useDiscoveryEnabled();
+  const barVisible = useBottomBarVisible();
   const [installedTranslationCount, setInstalledTranslationCount] = useState(0);
+
+  // The kill switch can turn off mid-session: tear down the Discover panel,
+  // any panel the new effective mode does not offer, and the lens.
+  const wasDiscoveryEnabled = useRef(discoveryEnabled);
+  useEffect(() => {
+    if (wasDiscoveryEnabled.current && !discoveryEnabled) {
+      closeUnofferedPanel(getEffectiveMode());
+      useDiscoveryStore.getState().setLens(null);
+    }
+    wasDiscoveryEnabled.current = discoveryEnabled;
+  }, [discoveryEnabled]);
+
+  // The tool tabs (and plain keys 1-4) exist only in Study.
+  const visibleTools = isStudyMode ? TOOLS : [];
+
+  // The selected word's chapter count for the non-Study "every one in this
+  // chapter" option. Reads the selection's own translation: the primary
+  // column's published text when it matches, else the multi-translation
+  // view's loaded chapter.
+  const chapterWord = useMemo(() => {
+    if (!selection || isStudyMode) return null;
+    const { moduleId, book, chapter, text } = selection;
+    const loaded = chaptersByTranslation[moduleId];
+    const verses =
+      activeChapter.translationId === moduleId && activeChapter.book === book && activeChapter.chapter === chapter
+        ? activeChapter.verses
+        : loaded && loaded.book === book && loaded.chapter === chapter
+          ? loaded.verses
+          : [];
+    return getChapterWordMatch(text, verses);
+  }, [selection, isStudyMode, chaptersByTranslation, activeChapter]);
 
   // Load marking presets on mount
   useEffect(() => {
@@ -80,9 +175,12 @@ export function Toolbar() {
     };
   }, []);
 
-  // Listen for custom events to open panels
+  // Listen for custom events to open panels. openObservationTools/openAnalyzeTools
+  // are programmatic intents (e.g. "Add to Flow", a keyword search result) but
+  // their panels exist only in Study, so they are ignored elsewhere.
   useEffect(() => {
     const handleOpenObservationTools = (e: CustomEvent<{ tab?: ObservationTab; listId?: string; verseRef?: { book: string; chapter: number; verse: number }; autoCreate?: boolean }>) => {
+      if (getEffectiveMode() !== 'study') return;
       const { tab = 'lists', listId, verseRef: eventVerseRef, autoCreate } = e.detail || {};
       openPanel('observe', {
         observeInitialTab: tab,
@@ -94,6 +192,7 @@ export function Toolbar() {
     };
 
     const handleOpenAnalyzeTools = (e: CustomEvent<{ tab?: AnalyzeTab; themeSearchTerm?: string }>) => {
+      if (getEffectiveMode() !== 'study') return;
       const { tab = 'chapter', themeSearchTerm } = e.detail || {};
       openPanel('analyze', {
         analyzeInitialTab: tab,
@@ -249,18 +348,15 @@ export function Toolbar() {
       ? { symbol: 'person' as const, category: 'people' as const }
       : { symbol: 'mapPin' as const, category: 'places' as const };
 
-    const color = getRandomHighlightColor();
-    const preset = createMarkingPreset({
+    const preset = await createBookScopedKeywordPreset({
       word,
+      book: selection.book,
+      studyId: activeStudyId || undefined,
+      category: config.category,
       symbol: config.symbol,
       // 'none' = color tints the symbol, no highlight band drawn (symbol-only look).
-      highlight: { style: 'none', color },
-      category: config.category,
-      studyId: activeStudyId || undefined,
-      scopes: [{ book: selection.book }],
+      highlight: { style: 'none', color: getRandomHighlightColor() },
     });
-
-    await addPreset(preset);
     await applyPresetToSelection(preset);
 
     const verseRef = { book: selection.book, chapter: selection.chapter, verse: selection.startVerse };
@@ -271,16 +367,45 @@ export function Toolbar() {
     }
   };
 
+  // Non-Study "every one in this chapter": a chapter-pinned custom preset.
+  // The ripple comes from VerseText's keyword matching, not from explicit
+  // annotations, so removing the preset removes every mark at once.
+  const markWordInChapter = async (
+    match: ChapterWordMatch,
+    style: MarkingStyleChoice,
+    color: HighlightColor
+  ) => {
+    if (!selection) return;
+    const { book, chapter } = selection;
+    await createBookScopedKeywordPreset({
+      word: match.word,
+      variants: normalizeVariants(match.variants),
+      book,
+      chapter,
+      studyId: activeStudyId || undefined,
+      category: 'custom',
+      highlight: { style, color },
+    });
+    await useAnnotationStore.getState().addRecentColor(color);
+  };
+
   const handleToolClick = (toolType: 'keywords' | 'observe' | 'analyze' | 'reference') => {
     togglePanel(toolType);
     setActiveTool(null);
   };
 
-  // Keyboard shortcuts for toolbar tools (number keys 1-3)
+  // Keyboard shortcuts for toolbar tools (number keys 1-4). Indexed against
+  // the fixed TOOLS order (1=Key Words, 2=Observe, 3=Analyze, 4=Study Tools),
+  // not visibleTools position — otherwise "1" would trigger whatever tool
+  // happens to be first among the currently-visible ones (Study Tools, outside
+  // Study), contradicting the on-screen numbering and the
+  // shortcuts help text. Only act if that fixed-position tool is currently
+  // visible, so 1-3 stay inert outside Study.
   useKeyboardShortcuts({
     onToolbarTool: (toolIndex: number) => {
-      if (toolIndex >= 0 && toolIndex < TOOLS.length) {
-        handleToolClick(TOOLS[toolIndex].type);
+      const tool = TOOLS[toolIndex];
+      if (tool && visibleTools.includes(tool)) {
+        handleToolClick(tool.type);
       }
     },
     enabled: toolbarVisible,
@@ -288,44 +413,12 @@ export function Toolbar() {
 
   if (!toolbarVisible) return null;
 
-  const settingsPanelActive = activePanel === 'settings';
+  const discoveryActive = activePanel === 'discovery' && !isCollapsed;
+  const arrowBottom = `calc(env(safe-area-inset-bottom, 0px) + ${barVisible ? 84 : 24}px + var(--reader-inset-bottom, 0px))`;
 
   return (
     <>
-      {/* Chapter arrows — faint, floated at the screen edges (YouVersion-style),
-          so they take no layout space. Sit just above the bottom tab bar. */}
-      <button
-        onClick={() => previousChapter()}
-        disabled={!canGoPrevious()}
-        className="fixed left-0 z-20 pl-0.5 pr-2 py-3 text-scripture-muted/40 hover:text-scripture-text
-                   disabled:opacity-0 transition-opacity touch-target"
-        style={{
-          bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px + var(--reader-inset-bottom, 0px))',
-          left: 'env(safe-area-inset-left, 0px)',
-          transition: 'bottom 300ms ease-out, opacity 150ms',
-        }}
-        aria-label="Previous chapter"
-      >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-      </button>
-      <button
-        onClick={() => nextChapter()}
-        disabled={!canGoNext()}
-        className="fixed right-0 z-20 pr-0.5 pl-2 py-3 text-scripture-muted/40 hover:text-scripture-text
-                   disabled:opacity-0 transition-opacity touch-target"
-        style={{
-          bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px + var(--reader-inset-bottom, 0px))',
-          right: 'calc(env(safe-area-inset-right, 0px) + var(--reader-inset-right, 0px))',
-          transition: 'right 300ms ease-out, bottom 300ms ease-out, opacity 150ms',
-        }}
-        aria-label="Next chapter"
-      >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-      </button>
+      <ChapterArrows arrowBottom={arrowBottom} />
 
       <div className="fixed left-0 right-0 z-30"
            style={{
@@ -342,8 +435,17 @@ export function Toolbar() {
             selection={selection}
             presets={filterPresetsByStudy(presets, activeStudyId)}
             canPropagate={installedTranslationCount > 1}
+            advanced={isStudyMode}
             onApplyPreset={applyPresetToSelection}
             onAddAsVariant={addToVariantsAndApply}
+            onQuickHighlight={quickHighlight}
+            chapterWord={chapterWord}
+            onMarkChapter={markWordInChapter}
+            onRemoveChapterMark={(preset) => void removePreset(preset.id)}
+            onEditChapterMark={(preset) => {
+              openPanel('keywords', { keywordInitialPresetId: preset.id });
+              setActiveTool(null);
+            }}
             onOpenKeyWordManager={() => {
               openPanel('keywords', {
                 keywordInitialWord: selection?.text?.trim() || undefined,
@@ -410,11 +512,31 @@ export function Toolbar() {
           />
         )}
 
-        {/* Tab Bar: Mark | Observe | Analyze | Settings */}
+        {barVisible && (
         <div className="bg-scripture-surface/80 backdrop-blur-md border-t border-scripture-border/30"
              style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
           <div className="max-w-lg mx-auto px-2 py-1.5 flex items-center justify-around">
-            {TOOLS.map((tool) => {
+            {discoveryEnabled && (
+              <button
+                data-toolbar-discover
+                onClick={() => {
+                  const willOpen = !discoveryActive;
+                  toggleDiscoverPanel();
+                  if (willOpen) track('discovery_chip_tapped');
+                }}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg
+                           transition-all duration-200 touch-target
+                           border border-scripture-border/30 hover:border-scripture-border/50
+                           ${discoveryActive
+                             ? 'bg-scripture-accent text-scripture-bg shadow-md'
+                             : 'hover:bg-scripture-elevated'}`}
+                aria-label="Discover"
+              >
+                <span className="text-lg">🧭</span>
+                <span className="text-[10px] font-ui font-medium leading-tight">Discover</span>
+              </button>
+            )}
+            {visibleTools.map((tool) => {
               const isActive = activePanel === tool.type && !isCollapsed;
               const dataAttr = tool.type === 'keywords' ? 'data-toolbar-keywords'
                 : tool.type === 'observe' ? 'data-toolbar-observe'
@@ -439,22 +561,9 @@ export function Toolbar() {
                 </button>
               );
             })}
-            <button
-              data-toolbar-settings
-              onClick={() => togglePanel('settings')}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg
-                         transition-all duration-200 touch-target
-                         border border-scripture-border/30 hover:border-scripture-border/50
-                         ${settingsPanelActive
-                           ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                           : 'hover:bg-scripture-elevated'}`}
-              aria-label="Settings"
-            >
-              <span className="text-lg">⚙️</span>
-              <span className="text-[10px] font-ui font-medium leading-tight">Settings</span>
-            </button>
           </div>
         </div>
+        )}
       </div>
     </>
   );

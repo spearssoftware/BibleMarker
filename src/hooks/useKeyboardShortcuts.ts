@@ -10,6 +10,7 @@ import { useBibleStore } from '@/stores/bibleStore';
 
 interface KeyboardShortcutsOptions {
   onToolbarTool?: (toolIndex: number) => void;
+  onModeShortcut?: (index: number) => void;
   enabled?: boolean;
 }
 
@@ -20,8 +21,13 @@ const TOOLBAR_TOOLS = [
   'studyTools', // 4 - Study
 ] as const;
 
+// Matched on `e.code` so the shortcut works on non-QWERTY layouts, where the
+// digit row produces other characters (e.g. `&` on AZERTY).
+const MODE_SHORTCUT_CODES: readonly string[] = ['Digit1', 'Digit2'];
+
 export function useKeyboardShortcuts({
   onToolbarTool,
+  onModeShortcut,
   enabled = true,
 }: KeyboardShortcutsOptions = {}) {
   const { nextChapter, previousChapter, canGoNext, canGoPrevious } = useBibleStore();
@@ -46,6 +52,18 @@ export function useKeyboardShortcuts({
 
       // Allow Escape key even when input is focused (for closing modals)
       if (isInputFocused && e.key !== 'Escape') {
+        return;
+      }
+
+      // Mode shortcuts (Cmd/Ctrl+1-3)
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        MODE_SHORTCUT_CODES.includes(e.code)
+      ) {
+        e.preventDefault();
+        onModeShortcut?.(MODE_SHORTCUT_CODES.indexOf(e.code));
         return;
       }
 
@@ -116,21 +134,29 @@ export function useKeyboardShortcuts({
     canGoNext,
     canGoPrevious,
     onToolbarTool,
+    onModeShortcut,
   ]);
 }
 
 /**
- * Get keyboard shortcut help text
+ * Get keyboard shortcut help text. The 1-4 tool rows exist only in Study mode.
  */
-export function getKeyboardShortcutsHelp(): Array<{ keys: string[]; description: string }> {
+export function getKeyboardShortcutsHelp(isStudyMode: boolean): Array<{ keys: string[]; description: string }> {
+  const toolRows = isStudyMode
+    ? [
+        { keys: ['1'], description: 'Mark (Key Words)' },
+        { keys: ['2'], description: 'Observe' },
+        { keys: ['3'], description: 'Analyze' },
+        { keys: ['4'], description: 'Study Tools' },
+      ]
+    : [];
   return [
     { keys: ['←', '→'], description: 'Previous/Next chapter' },
     { keys: ['J', 'K'], description: 'Next/Previous chapter (vim-style)' },
-    { keys: ['Cmd/Ctrl', 'F'], description: 'Search (handled by NavigationBar)' },
-    { keys: ['1'], description: 'Mark (Key Words)' },
-    { keys: ['2'], description: 'Observe' },
-    { keys: ['3'], description: 'Analyze' },
-    { keys: ['4'], description: 'Study' },
+    { keys: ['Cmd/Ctrl', 'F'], description: 'Search' },
+    ...toolRows,
+    { keys: ['Cmd/Ctrl', '1'], description: 'Read mode' },
+    { keys: ['Cmd/Ctrl', '2'], description: 'Study mode' },
     { keys: ['Esc'], description: 'Close modals/overlays' },
   ];
 }

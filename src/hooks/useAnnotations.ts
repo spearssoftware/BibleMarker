@@ -7,7 +7,7 @@
 import { useCallback } from 'react';
 import { useBibleStore } from '@/stores/bibleStore';
 import { useAnnotationStore } from '@/stores/annotationStore';
-import { useStudyStore } from '@/stores/studyStore';
+import { useEffectiveStudyId } from '@/lib/effectiveStudy';
 import { saveAnnotation, deleteAnnotation, findSisterAnnotations, getAnnotationById, getChapterAnnotations, getChapterHeadings, saveSectionHeading, deleteSectionHeading, getChapterTitle, saveChapterTitle, deleteChapterTitle, getChapterNotes, saveNote, deleteNote, getMarkingPreset } from '@/lib/database';
 import type { Annotation, TextAnnotation, SymbolAnnotation, HighlightColor, SymbolKey, SectionHeading, ChapterTitle, Note, MarkingPreset, Verse } from '@/types';
 import { presetHasDecoration } from '@/types';
@@ -18,7 +18,7 @@ import { findAlignedMatch } from '@/lib/translationAlignment';
 
 export function useAnnotations() {
   const { currentBook, currentChapter, currentModuleId } = useBibleStore();
-  const { activeStudyId } = useStudyStore();
+  const activeStudyId = useEffectiveStudyId();
   const { 
     selection, 
     setAnnotations,
@@ -112,11 +112,11 @@ export function useAnnotations() {
       color,
       createdAt: new Date(),
       updatedAt: new Date(),
-      ...(presetId != null && { presetId }),
+      ...(presetId != null ? { presetId } : { studyId: activeStudyId ?? undefined }),
     };
 
     await saveAnnotation(annotation);
-    
+
     await addRecentColor(color);
     
     // Reload annotations
@@ -142,7 +142,7 @@ export function useAnnotations() {
     clearSelection();
     
     return annotation;
-  }, [selection, currentModuleId, addRecentColor, loadAnnotations, clearSelection]);
+  }, [selection, currentModuleId, activeStudyId, addRecentColor, loadAnnotations, clearSelection]);
 
   /**
    * Create a symbol annotation (inline before the word by default so the word can also have highlight/underline/color)
@@ -188,7 +188,7 @@ export function useAnnotations() {
       color,
       createdAt: new Date(),
       updatedAt: new Date(),
-      ...(presetId != null && { presetId }),
+      ...(presetId != null ? { presetId } : { studyId: activeStudyId ?? undefined }),
     };
 
     await saveAnnotation(annotation);
@@ -216,7 +216,7 @@ export function useAnnotations() {
     if (opts?.clearSelection !== false) clearSelection();
 
     return annotation;
-  }, [selection, currentModuleId, addRecentSymbol, loadAnnotations, clearSelection]);
+  }, [selection, currentModuleId, activeStudyId, addRecentSymbol, loadAnnotations, clearSelection]);
 
   /**
    * Propagate an annotation created in one translation to every other
@@ -493,9 +493,12 @@ export function useAnnotations() {
   /**
    * Quick highlight with a specific color (no tool selection needed)
    */
-  const quickHighlight = useCallback(async (color: HighlightColor) => {
+  const quickHighlight = useCallback(async (
+    color: HighlightColor,
+    style: TextAnnotation['type'] = 'highlight'
+  ) => {
     if (!selection) return;
-    await createTextAnnotation('highlight', color);
+    await createTextAnnotation(style, color);
   }, [selection, createTextAnnotation]);
 
   /**

@@ -11,6 +11,7 @@ import { exportAllData, importAllData, clearDatabase as clearAllDatabases, type 
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { isTauri, isIOS } from './platform';
+import { parseVersion } from './updateCheck';
 import type { Annotation, SectionHeading, ChapterTitle, Note } from '@/types';
 import type { MarkingPreset } from '@/types';
 import type { Study } from '@/types';
@@ -24,6 +25,7 @@ import type { InterpretationEntry } from '@/types';
 import type { ApplicationEntry } from '@/types';
 import type { EntityNote } from '@/types';
 import type { KeywordExclusion } from '@/types';
+import type { ReadingPlan, ReadingPlanDay } from '@/types';
 import {
   validateAnnotation,
   validateSectionHeading,
@@ -41,6 +43,8 @@ import {
   validateTimeExpression,
   validateEntityNote,
   validateKeywordExclusion,
+  validateReadingPlan,
+  validateReadingPlanDay,
   validateArray,
   ValidationError,
 } from './validation';
@@ -67,6 +71,8 @@ export interface BackupData {
     applications: ApplicationEntry[];
     entityNotes?: EntityNote[];
     keywordExclusions?: KeywordExclusion[];
+    readingPlans?: ReadingPlan[];
+    readingPlanDays?: ReadingPlanDay[];
     cachedChapters?: Array<{
       id: string;
       moduleId: string;
@@ -162,6 +168,8 @@ export async function assembleBackupData(): Promise<BackupData> {
       applications: allData.applications,
       entityNotes: allData.entityNotes,
       keywordExclusions: allData.keywordExclusions,
+      readingPlans: allData.readingPlans,
+      readingPlanDays: allData.readingPlanDays,
     },
   };
 }
@@ -357,6 +365,8 @@ export function validateBackup(data: unknown): { valid: boolean; errors: string[
     }},
     { label: 'Interpretations', data: d.data.interpretations as unknown[] ?? [], validator: validateInterpretation },
     { label: 'Applications', data: d.data.applications as unknown[] ?? [], validator: validateApplication },
+    { label: 'Reading plans', data: d.data.readingPlans as unknown[] ?? [], validator: validateReadingPlan },
+    { label: 'Reading plan days', data: d.data.readingPlanDays as unknown[] ?? [], validator: validateReadingPlanDay },
   ];
 
   for (const { label, data, validator } of recordValidations) {
@@ -495,6 +505,27 @@ export async function importBackup(): Promise<BackupData> {
   }
 }
 
+/** First major version whose highlights show behind a symbol, so a highlight saved with one is deliberate. */
+const SYMBOL_HIGHLIGHT_MAJOR = 3;
+
+/**
+ * Re-apply the v10 keyword-marking normalization to presets from an older backup.
+ *
+ * Before 3.0, a key word with a symbol could store `highlight.style = 'highlight'`
+ * that never showed. The v10 schema migration (see `migrateSchema` in sqlite-db.ts)
+ * flips those to `'none'`, but it only runs on schema upgrade, so a restored
+ * backup bypasses it. Backups from 3.0 on are left alone: there the reader chose
+ * the highlight.
+ */
+export function normalizeImportedPresetMarking(preset: MarkingPreset, backupVersion: string): MarkingPreset {
+  if (parseVersion(backupVersion).major >= SYMBOL_HIGHLIGHT_MAJOR) return preset;
+  // `!= null` (not truthiness) to mirror the migration's `symbol IS NOT NULL`.
+  if (preset.symbol != null && preset.highlight?.style === 'highlight') {
+    return { ...preset, highlight: { ...preset.highlight, style: 'none' } };
+  }
+  return preset;
+}
+
 /**
  * Restore data from backup to database (replaces all existing data)
  * Routes to the correct backend (SQLite on native, IndexedDB on web)
@@ -631,6 +662,19 @@ export async function restoreBackup(backup: BackupData): Promise<void> {
       validatedKeywordExclusions = valid;
     }
 
+    // Validate reading plans and completed days (absent in backups made before they existed)
+    let validatedReadingPlans: ReadingPlan[] = [];
+    if (backup.data.readingPlans && backup.data.readingPlans.length > 0) {
+      const { valid } = validateArray(backup.data.readingPlans, validateReadingPlan, 'reading plan');
+      validatedReadingPlans = valid;
+    }
+
+    let validatedReadingPlanDays: ReadingPlanDay[] = [];
+    if (backup.data.readingPlanDays && backup.data.readingPlanDays.length > 0) {
+      const { valid } = validateArray(backup.data.readingPlanDays, validateReadingPlanDay, 'reading plan day');
+      validatedReadingPlanDays = valid;
+    }
+
     // --- Create safety backup before clearing database ---
     try {
       const { performBackup } = await import('./autoBackup');
@@ -649,7 +693,7 @@ export async function restoreBackup(backup: BackupData): Promise<void> {
       sectionHeadings: validatedHeadings,
       chapterTitles: validatedTitles,
       notes: validatedNotes,
-      markingPresets: validatedPresets,
+      markingPresets: validatedPresets.map(preset => normalizeImportedPresetMarking(preset, backup.version)),
       studies: validatedStudies,
       multiTranslationViews: validatedViews,
       observationLists: validatedLists,
@@ -661,6 +705,8 @@ export async function restoreBackup(backup: BackupData): Promise<void> {
       applications: validatedApplications,
       entityNotes: validatedEntityNotes,
       keywordExclusions: validatedKeywordExclusions,
+      readingPlans: validatedReadingPlans,
+      readingPlanDays: validatedReadingPlanDays,
       preferences: backup.data.preferences || null,
     });
 

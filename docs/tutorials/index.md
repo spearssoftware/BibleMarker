@@ -36,7 +36,7 @@ Recommended viewing order. Status: `scripted` → `recorded` → `published`.
 
 | #  | Video | File | Length | Status | YouTube |
 |----|-------|------|--------|--------|---------|
-| 01 | Getting Started | [01-getting-started.md](01-getting-started.md) | ~90s | scripted | — |
+| 01 | Getting Started | [01-getting-started.md](01-getting-started.md) | ~2min | scripted | — |
 | 02 | Accounts & Sync | [02-accounts-sync.md](02-accounts-sync.md) | ~2min | planned | — |
 | 03 | Create a Study | [03-create-a-study.md](03-create-a-study.md) | ~90s | planned | — |
 | 04 | Marking Keywords | [04-marking-keywords.md](04-marking-keywords.md) | ~2min | scripted | — |
@@ -49,15 +49,24 @@ Recommended viewing order. Status: `scripted` → `recorded` → `published`.
 
 ## Navigation reference (for scripting)
 
-The bottom toolbar has five tabs — use these exact names in scripts:
+The app has two modes, chosen from the top bar: **Read** and **Study**.
 
+**Read** has no bottom toolbar. A handle at the edge of the page opens **Discover** (bottom edge on
+phones and upright tablets, right edge on wide screens). Selecting a word shows the simple marking sheet.
+
+**Study** has a bottom toolbar with five tabs — use these exact names in scripts:
+
+- **Discover** (🧭) — the chapter's setting, Who's here, cross-references, commentary, Look closer
 - **Key Words** (✏️) — keywords: create, scope, matches, apply, appearance
 - **Observe** (🔍) — Lists · People · Places · Time · Flow
 - **Analyze** (📊) — Chapter · Overview · Timeline · Places · Themes · Interpret · Apply
 - **Study Tools** (📖) — Chapter · Search · Strong's · Hebrew/Greek · Cross-Refs
-- **Settings** (⚙️) — Appearance · Bible · Backup & Sync · Studies · Help
 
-Export lives in the **navigation bar** (top), not a tab — the "Save as PDF" popover.
+The **⋯** menu at the top right holds **Export page…**, **Reading plans**, **Text options** (an **Aa**
+button in the top bar on wide screens) and **Settings** — Appearance · Bible · Backup & Sync · Studies
+(Study only) · Help.
+
+**Export page…** opens the "Save as PDF" popover.
 
 > Note: there is **no Contrasts tracker** and the **Study Tools tab is research tools**, not the
 > Bible reader. Don't script either as if they were something else.

@@ -7,16 +7,13 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import * as maplibregl from 'maplibre-gl';
 import MapGL, { Marker, Popup, type MapRef } from 'react-map-gl/maplibre';
-import type { StyleSpecification } from 'maplibre-gl';
-import { Protocol } from 'pmtiles';
-import { layers, namedFlavor } from '@protomaps/basemaps';
-
-const pmtilesProtocol = new Protocol();
-maplibregl.addProtocol('pmtiles', pmtilesProtocol.tile);
+import { MapLayerToggle } from '@/components/shared';
+import { ensureMapLibreSetup, getStyles, isTileError, fitToCoords, type MapLayer } from '@/lib/map/mapStyle';
 import type { GnosisPlace, Place, VerseRef } from '@/types';
 import { formatVerseRef } from '@/types';
+
+ensureMapLibreSetup();
 
 interface PlaceMapProps {
   places: Place[];
@@ -51,64 +48,9 @@ function groupPlaces(places: Place[]): PlaceGroup[] {
   return Array.from(map.values());
 }
 
-const PMTILES_URL = import.meta.env.VITE_PMTILES_URL
-  ?? (import.meta.env.DEV
-    ? `${window.location.origin}/tiles/biblical-lands.pmtiles`
-    : 'https://tiles.biblemarker.app/biblical-lands.pmtiles');
-
-const SOURCE_NAME = 'protomaps';
-
-function buildMapStyle(): StyleSpecification {
-  return {
-    version: 8,
-    glyphs: 'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',
-    sources: {
-      [SOURCE_NAME]: {
-        type: 'vector',
-        url: `pmtiles://${PMTILES_URL}`,
-        attribution: '&copy; <a href="https://openstreetmap.org">OpenStreetMap</a>',
-      },
-    },
-    layers: layers(SOURCE_NAME, namedFlavor('light'), { lang: 'en' }),
-  };
-}
-
-function buildSatelliteStyle(): StyleSpecification {
-  return {
-    version: 8,
-    glyphs: 'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',
-    sources: {
-      [SOURCE_NAME]: {
-        type: 'vector',
-        url: `pmtiles://${PMTILES_URL}`,
-        attribution: '&copy; <a href="https://openstreetmap.org">OpenStreetMap</a>',
-      },
-      satellite: {
-        type: 'raster',
-        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-        tileSize: 256,
-        attribution: '&copy; <a href="https://www.esri.com">Esri</a>',
-      },
-    },
-    layers: [
-      { id: 'satellite', type: 'raster', source: 'satellite' },
-      ...layers(SOURCE_NAME, namedFlavor('light'), { labelsOnly: true, lang: 'en' }),
-    ],
-  };
-}
-
-let cachedStyles: { map: StyleSpecification; satellite: StyleSpecification } | null = null;
-
-function getStyles() {
-  if (!cachedStyles) {
-    cachedStyles = { map: buildMapStyle(), satellite: buildSatelliteStyle() };
-  }
-  return cachedStyles;
-}
-
 export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProps) {
   const [selectedName, setSelectedName] = useState<string | null>(null);
-  const [tileLayer, setTileLayer] = useState<'map' | 'satellite'>('map');
+  const [tileLayer, setTileLayer] = useState<MapLayer>('map');
   const [tileError, setTileError] = useState(false);
   const mapRef = useRef<MapRef>(null);
 
@@ -143,10 +85,7 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
     : null;
 
   const handleMapError = useCallback((e: { error: { message?: string; url?: string } }) => {
-    const msg = e.error?.message ?? e.error?.url ?? '';
-    if (msg.includes(PMTILES_URL) || msg.includes('pmtiles')) {
-      setTileError(true);
-    }
+    if (isTileError(e)) setTileError(true);
   }, []);
 
   const styles = getStyles();
@@ -164,16 +103,7 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
   const fitAll = useCallback(() => {
     const map = mapRef.current;
     if (!map || allCoords.length === 0) return;
-    if (allCoords.length === 1) {
-      map.flyTo({ center: allCoords[0], zoom: 8, duration: 0 });
-      return;
-    }
-    const lngs = allCoords.map(c => c[0]);
-    const lats = allCoords.map(c => c[1]);
-    map.fitBounds(
-      [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-      { padding: 40, maxZoom: 10, duration: 0 }
-    );
+    fitToCoords(map, allCoords);
   }, [allCoords]);
 
   // Fly to selected place (either tracked or gnosis)
@@ -299,12 +229,7 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
 
       {/* Map */}
       <div className="flex-1 rounded-xl overflow-hidden border border-scripture-border/50 relative">
-        <button
-          onClick={() => { setTileLayer(t => t === 'map' ? 'satellite' : 'map'); setTileError(false); }}
-          className="absolute top-2 right-2 z-10 px-2 py-1 text-xs font-medium bg-scripture-surface/95 hover:bg-scripture-surface text-scripture-text rounded shadow transition-colors"
-        >
-          {tileLayer === 'map' ? 'Satellite' : 'Map'}
-        </button>
+        <MapLayerToggle layer={tileLayer} onToggle={layer => { setTileLayer(layer); setTileError(false); }} />
         {mappableGroups.length === 0 && gnosisOnly.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-6">
             <p className="text-scripture-muted text-sm">No places with coordinates to display.</p>

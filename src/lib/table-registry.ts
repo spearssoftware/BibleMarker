@@ -58,6 +58,8 @@ export const TABLE_REGISTRY: readonly TableSpec[] = [
   { table: 'applications', camelKey: 'applications', genericCrud: true, synced: true, studyColumn: true, studyDataTable: true, clearedOnReset: true },
   { table: 'entity_notes', camelKey: 'entityNotes', genericCrud: true, synced: true, studyColumn: true, studyDataTable: true, clearedOnReset: true },
   { table: 'keyword_exclusions', camelKey: 'keywordExclusions', genericCrud: true, synced: true, clearedOnReset: true },
+  { table: 'reading_plans', camelKey: 'readingPlans', genericCrud: true, synced: true, clearedOnReset: true },
+  { table: 'reading_plan_days', camelKey: 'readingPlanDays', genericCrud: true, synced: true, clearedOnReset: true },
   // Synced singleton, but intentionally preserved across a database clear.
   { table: 'preferences', camelKey: 'preferences', genericCrud: true, synced: true },
   // Caches / history: local-only, wiped on reset. chapter_cache is also exposed
@@ -111,3 +113,35 @@ const CAMEL_TO_SNAKE: Record<string, string> = Object.fromEntries(
 export function camelToSnakeTable(name: string): string {
   return CAMEL_TO_SNAKE[name] ?? name;
 }
+
+/**
+ * sync_config key holding the JSON array of synced tables this device has
+ * already caught up on (see catchUpNewTables in sync-engine.ts). It lives here,
+ * not in sqlite-db.ts, because sync-engine tests mock the latter.
+ */
+export const CAUGHT_UP_TABLES_CONFIG_KEY = 'caught_up_tables';
+
+/**
+ * The synced tables as of schema v11, frozen. A device that synced before the
+ * caught-up record existed knew exactly these, so only tables added later need
+ * a catch-up. Never edit this list; new tables are caught up by omission.
+ */
+export const TABLES_SYNCED_BEFORE_V12: readonly string[] = [
+  'annotations',
+  'applications',
+  'chapter_titles',
+  'conclusions',
+  'entity_notes',
+  'interpretations',
+  'keyword_exclusions',
+  'marking_presets',
+  'multi_translation_views',
+  'notes',
+  'observation_lists',
+  'people',
+  'places',
+  'preferences',
+  'section_headings',
+  'studies',
+  'time_expressions',
+];

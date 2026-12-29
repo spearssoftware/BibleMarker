@@ -6,7 +6,6 @@
 
 import { useState, useEffect } from 'react';
 import { updatePreferences, getPreferences } from '@/lib/database';
-import { applyTheme } from '@/lib/theme';
 import { clearDebugFlagsCache, getDebugFlags } from '@/lib/debug';
 import { KeyboardShortcutsHelp } from './KeyboardShortcutsHelp';
 import { AboutSection } from './AboutSection';
@@ -15,6 +14,7 @@ import { BibleSection } from './BibleSection';
 import { DataSection } from './DataSection';
 import { StudiesSection } from './StudiesSection';
 import { GettingStartedSection } from './GettingStartedSection';
+import { useIsStudyMode } from '@/lib/appMode';
 import { Button } from '@/components/shared';
 import { LOCKMAN_URL } from '@/lib/bible-api';
 
@@ -26,9 +26,8 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPanelProps) {
+  const isStudyMode = useIsStudyMode();
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
-  const [theme, setTheme] = useState<'dark' | 'light' | 'auto'>('dark');
-  const [highContrast, setHighContrast] = useState(false);
   const [debugKeywordMatching, setDebugKeywordMatching] = useState(false);
   const [debugVerseText, setDebugVerseText] = useState(false);
   const [forceSyncEnabled, setForceSyncEnabled] = useState(false);
@@ -42,12 +41,6 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
       try {
         setIsLoadingPrefs(true);
         const prefs = await getPreferences();
-        if (prefs.theme) {
-          setTheme(prefs.theme);
-        }
-        if (prefs.highContrast !== undefined) {
-          setHighContrast(prefs.highContrast);
-        }
         if (prefs.debug?.keywordMatching !== undefined) {
           setDebugKeywordMatching(prefs.debug.keywordMatching);
         }
@@ -62,7 +55,6 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
         }
         // Initialize debug flags cache so getDebugFlagsSync() works
         await getDebugFlags();
-        applyTheme(prefs.theme || 'auto', prefs.highContrast || false);
       } catch (error) {
         console.error('Error loading preferences:', error);
       } finally {
@@ -72,33 +64,15 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
     loadPrefs();
   }, []);
 
-  const tabs: { id: SettingsTab; label: string; icon: string }[] = [
+  const allTabs: { id: SettingsTab; label: string; icon: string }[] = [
     { id: 'appearance', label: 'Appearance', icon: '🎨' },
     { id: 'bible', label: 'Bible', icon: '📖' },
     { id: 'data', label: 'Backup & Sync', icon: '💾' },
     { id: 'studies', label: 'Studies', icon: '📝' },
     { id: 'help', label: 'Help', icon: '❓' },
   ];
-
-  const handleThemeChange = async (newTheme: 'dark' | 'light' | 'auto') => {
-    setTheme(newTheme);
-    applyTheme(newTheme, highContrast);
-    try {
-      await updatePreferences({ theme: newTheme });
-    } catch (error) {
-      console.error('Error updating theme:', error);
-    }
-  };
-
-  const handleHighContrastChange = async (enabled: boolean) => {
-    setHighContrast(enabled);
-    applyTheme(theme, enabled);
-    try {
-      await updatePreferences({ highContrast: enabled });
-    } catch (error) {
-      console.error('Error updating high contrast:', error);
-    }
-  };
+  const tabs = isStudyMode ? allTabs : allTabs.filter(t => t.id !== 'studies');
+  const effectiveTab = tabs.some(t => t.id === activeTab) ? activeTab : 'appearance';
 
   const handleCheckForUpdatesChange = async (enabled: boolean) => {
     setCheckForUpdates(enabled);
@@ -126,20 +100,20 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                 onClick={() => setActiveTab(tab.id)}
                 role="tab"
                 id={`settings-tab-${tab.id}`}
-                aria-selected={activeTab === tab.id}
+                aria-selected={effectiveTab === tab.id}
                 aria-controls={`settings-tabpanel-${tab.id}`}
                 title={tab.label}
                 className={`
                   px-2 sm:px-3 py-1.5 rounded-lg text-sm font-ui font-medium transition-all
                   flex items-center justify-center gap-1
-                  ${activeTab === tab.id
+                  ${effectiveTab === tab.id
                     ? 'bg-scripture-accent text-scripture-bg shadow-md'
                     : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'
                   }
                 `}
               >
                 <span className="text-base" aria-hidden="true">{tab.icon}</span>
-                <span className={`text-xs ${activeTab === tab.id ? 'inline' : 'hidden'}`}>{tab.label}</span>
+                <span className={`text-xs ${effectiveTab === tab.id ? 'inline' : 'hidden'}`}>{tab.label}</span>
               </button>
             ))}
           </div>
@@ -157,26 +131,21 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
           ) : (
             <>
           {/* Appearance Tab */}
-          {activeTab === 'appearance' && (
-            <AppearanceSection
-              theme={theme}
-              highContrast={highContrast}
-              onThemeChange={handleThemeChange}
-              onHighContrastChange={handleHighContrastChange}
-            />
+          {effectiveTab === 'appearance' && (
+            <AppearanceSection />
           )}
 
           {/* Bible Tab */}
-          {activeTab === 'bible' && <BibleSection />}
+          {effectiveTab === 'bible' && <BibleSection />}
 
           {/* Data Tab */}
-          {activeTab === 'data' && <DataSection />}
+          {effectiveTab === 'data' && <DataSection />}
 
           {/* Studies Tab */}
-          {activeTab === 'studies' && <StudiesSection />}
+          {effectiveTab === 'studies' && <StudiesSection />}
 
           {/* Help Tab */}
-          {activeTab === 'help' && (
+          {effectiveTab === 'help' && (
             <div role="tabpanel" id="settings-tabpanel-help" aria-labelledby="settings-tab-help">
             <div className="space-y-0">
               <div className="p-4">
@@ -207,22 +176,21 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                     variant="primary"
                     fullWidth
                     onClick={async () => {
-                      await getPreferences();
+                      const prefs = await getPreferences();
                       await updatePreferences({
                         onboarding: {
-                          hasSeenWelcome: false,
+                          ...prefs.onboarding!,
                           hasCompletedTour: false,
-                          dismissedTooltips: [],
                         },
                       });
                       window.dispatchEvent(new CustomEvent('restartOnboarding'));
                       onClose();
                     }}
                   >
-                    Restart Welcome & Tour
+                    Restart Tour
                   </Button>
                   <p className="text-xs text-scripture-muted mt-2">
-                    Show the welcome screen and guided tour again
+                    Show the guided tour again
                   </p>
                 </div>
               </div>

@@ -26,21 +26,40 @@ import { usePlaceStore } from '@/stores/placeStore';
 import { useTimeStore } from '@/stores/timeStore';
 import { usePeopleStore } from '@/stores/peopleStore';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
-import { useStudyStore } from '@/stores/studyStore';
-import { useListStore } from '@/stores/listStore';
+import { useEffectiveStudyId } from '@/lib/effectiveStudy';
 import { getBookById } from '@/types';
+import { useCurrentVerseTracker } from '@/hooks/useCurrentVerseTracker';
+import { useRestoreReadingPosition } from '@/hooks/useRestoreReadingPosition';
+import { useHidingChrome } from '@/hooks/useHidingChrome';
+import { useChromeStore } from '@/stores/chromeStore';
+import { isRevealTarget, selectionInside } from '@/lib/hidingChrome';
 import { useSwipeNavigation } from '@/hooks/useSwipeNavigation';
 import { usePanelStore } from '@/stores/panelStore';
 import { useTextSelection, type TranslationChapter } from '@/hooks/useTextSelection';
-import type { Annotation, Chapter, SectionHeading, Note, ChapterTitle, VerseRef } from '@/types';
+import { useChapterAnalysis } from '@/hooks/useChapterAnalysis';
+import { useDiscoveryStore } from '@/stores/discoveryStore';
+import { useDiscoveryEnabled } from '@/lib/discovery-config';
+import { useDiscoveryHost } from '@/hooks/useDiscoveryHost';
+import { getKeywordTapHandler } from '@/lib/keywordTap';
+import { useIsStudyMode, useEffectiveMode, openDiscoverPanel, verseMenuItems, verseNumbersVisible, translationBandVisible, topBarCanHide } from '@/lib/appMode';
+import { buildCrossRefKeyByVerse } from '@/lib/chapterAnalysis';
+import type { ConnectorHit } from '@/lib/chapterAnalysis';
+import type { VerseLens } from './VerseText';
+import type { Annotation, Chapter, SectionHeading, Note, ChapterTitle } from '@/types';
+import { LAYOUT_REKEY_MS } from './layoutConstants';
+import { ReaderPlanStrip, ReaderPlanEndActions } from '@/components/ReadingPlans';
+import { useReaderPlans } from '@/hooks/useReaderPlans';
+import { useStripScrollCompensation } from '@/hooks/useStripScrollCompensation';
 
 const KJV_FALLBACK_ERROR_PREFIX = 'Showing KJV';
+/** Stands in for the top bar's height until NavigationBar publishes it. */
+const TOP_CHROME_FALLBACK = 'calc(env(safe-area-inset-top, 0px) + 56px)';
 
 export function MultiTranslationView() {
   const { activeView, loadActiveView, addTranslation, setChaptersByTranslation } = useMultiTranslationStore();
   const setActiveChapterVerses = useActiveChapterStore(state => state.setActiveChapterVerses);
   const { currentBook, currentChapter, currentModuleId, navSelectedVerse, setNavSelectedVerse, nextChapter, previousChapter } = useBibleStore();
-  const { fontSize, selection } = useAnnotationStore();
+  const { fontSize, selection, showVerseNumbers } = useAnnotationStore();
   const [translations, setTranslations] = useState<ApiTranslation[]>([]);
   const [translationChapters, setTranslationChapters] = useState<Map<string, TranslationChapter>>(new Map());
   const [annotationsByTranslation, setAnnotationsByTranslation] = useState<Map<string, Annotation[]>>(new Map());
@@ -72,7 +91,67 @@ export function MultiTranslationView() {
     removeNote,
   } = useAnnotations();
   const { presets } = useMarkingPresetStore();
-  const { activeStudyId } = useStudyStore();
+  const activeStudyId = useEffectiveStudyId();
+  const isStudyMode = useIsStudyMode();
+  const mode = useEffectiveMode();
+  const menuItems = verseMenuItems(mode);
+  const numbersVisible = verseNumbersVisible(mode, showVerseNumbers);
+
+  // Discover layer: chapter analysis for the primary translation, the
+  // connector / cross-reference lenses, and the tap handlers that open the
+  // Discover panel focused on the tapped connector or verse.
+  // `useDiscoveryHost` owns the rest of the Discover-layer state (chapter
+  // reset, publish, cross-reference passages, confirm, telemetry) so it
+  // keeps working while the reader reads even though the panel is usually
+  // unmounted.
+  const analysis = useChapterAnalysis(currentBook, currentChapter, primaryTranslationId);
+  const discoveryEnabled = useDiscoveryEnabled();
+  const lens = useDiscoveryStore(s => s.lens);
+  const setActivePrompt = useDiscoveryStore(s => s.setActivePrompt);
+  const activateCrossRef = useDiscoveryStore(s => s.activateCrossRef);
+  const crossRefRows = useDiscoveryStore(s => s.crossRefPassages.rows);
+  const laterCrossRefRows = useDiscoveryStore(s => s.laterCrossRefPassages.rows);
+  const handleConnectorTap = useCallback((hit: ConnectorHit) => {
+    setActivePrompt(hit);
+    openDiscoverPanel();
+  }, [setActivePrompt]);
+  const handleCrossRefTap = useCallback((key: string) => {
+    activateCrossRef(key);
+    openDiscoverPanel();
+  }, [activateCrossRef]);
+  // Cross-references are verse-level, so the lens lights the same verse in
+  // every translation column (unlike connectors, which are primary-only).
+  const crossRefKeyByVerse = useMemo(
+    () => buildCrossRefKeyByVerse({ olderRows: crossRefRows, laterRows: laterCrossRefRows }),
+    [crossRefRows, laterCrossRefRows]
+  );
+  const lensFor = (translationId: string, verseNum: number): VerseLens | undefined => {
+    if (lens === 'connectors' && analysis) {
+      return {
+        kind: 'connectors',
+        ranges: translationId === primaryTranslationId ? analysis.connectorRangesByVerse.get(verseNum) ?? [] : [],
+        onConnectorTap: handleConnectorTap,
+      };
+    }
+    if (lens === 'crossRefs' && crossRefKeyByVerse.size > 0) {
+      return { kind: 'crossRefs', crossRefKey: crossRefKeyByVerse.get(verseNum) ?? null, onCrossRefTap: handleCrossRefTap };
+    }
+    return undefined;
+  };
+  const translationCount = translationChapters.size;
+  const primaryTranslationAbbrev = primaryTranslationId
+    ? translationChapters.get(primaryTranslationId)?.translation.abbreviation ?? null
+    : null;
+
+  useDiscoveryHost({
+    currentBook,
+    currentChapter,
+    primaryTranslationId,
+    analysis,
+    translationCount,
+    primaryTranslationAbbrev,
+    enabled: discoveryEnabled,
+  });
 
   // Build preset map for annotation filtering
   const presetMap = useMemo(
@@ -121,6 +200,23 @@ export function MultiTranslationView() {
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingHeadingId, setEditingHeadingId] = useState<string | null>(null);
   const [verseMenuAt, setVerseMenuAt] = useState<{ verseNum: number; translationId: string } | null>(null);
+  // Titles and headings are only editable in Study, so abandon any open
+  // creator or editor when the mode leaves it.
+  const [prevIsStudyMode, setPrevIsStudyMode] = useState(isStudyMode);
+  if (isStudyMode !== prevIsStudyMode) {
+    setPrevIsStudyMode(isStudyMode);
+    if (!isStudyMode) {
+      setCreatingHeadingAt(null);
+      setCreatingChapterTitle(false);
+      setEditingHeadingId(null);
+    }
+  }
+  // The verse number is the only way into its menu, so hiding numbers closes an open menu.
+  const [prevNumbersVisible, setPrevNumbersVisible] = useState(numbersVisible);
+  if (numbersVisible !== prevNumbersVisible) {
+    setPrevNumbersVisible(numbersVisible);
+    if (!numbersVisible) setVerseMenuAt(null);
+  }
   // Bumped when API configs change (e.g. after sync) to retry failed chapters
   const [configGeneration, setConfigGeneration] = useState(0);
   
@@ -190,7 +286,7 @@ export function MultiTranslationView() {
 
   // Re-key after panel open/close/collapse (wait for 300ms CSS transition)
   useEffect(() => {
-    const timer = setTimeout(bumpLayoutKey, 350);
+    const timer = setTimeout(bumpLayoutKey, LAYOUT_REKEY_MS);
     return () => clearTimeout(timer);
   }, [panelActive, panelCollapsed, bumpLayoutKey]);
 
@@ -281,14 +377,8 @@ export function MultiTranslationView() {
     setAnnotationsByTranslation(newAnnotations);
   }, [activeView, currentBook, currentChapter]);
 
-  const handleKeywordTap = useCallback((presetId: string, verseRef: VerseRef) => {
-    const activeStudyId = useStudyStore.getState().activeStudyId ?? undefined;
-    useListStore.getState().getOrCreateListForKeyword(presetId, activeStudyId, verseRef.book).then(list => {
-      window.dispatchEvent(new CustomEvent('openObservationTools', {
-        detail: { tab: 'lists', listId: list.id, verseRef }
-      }));
-    });
-  }, []);
+  // Outside Study: a tap opens the mark in Key Words, never an inductive panel or a new list.
+  const handleKeywordTap = getKeywordTapHandler(isStudyMode);
 
   // Helper functions
   function getHeadingBefore(verseNum: number): SectionHeading | undefined {
@@ -312,6 +402,37 @@ export function MultiTranslationView() {
   const loadChapters = async () => {
     if (!activeView || translations.length === 0) return;
 
+    // Publish verse text for the primary translation so ChapterAtAGlance can
+    // do keyword matching without an extra API call. No-ops for any other
+    // translation column.
+    const publishPrimaryVerses = (translationId: string, chapter: Chapter) => {
+      if (translationId !== primaryTranslationId) return;
+      setActiveChapterVerses(
+        translationId,
+        currentBook,
+        currentChapter,
+        chapter.verses.map(v => ({ ref: v.ref, text: v.text }))
+      );
+    };
+
+    // Auto-populate places, people and time expressions for keywords found in
+    // this chapter: once per chapter and study, from the primary translation.
+    // The study is part of the key because it decides which keywords apply.
+    const autoPopulatePrimary = (translationId: string) => {
+      if (translationId !== primaryTranslationId) return;
+      const autoPopulateKey = `${currentBook}:${currentChapter}:${translationId}:${activeStudyId ?? ''}`;
+      if (autoPopulatedRef.current.has(autoPopulateKey)) return;
+      autoPopulatedRef.current.add(autoPopulateKey);
+      // Run in background - don't block UI
+      Promise.all([
+        autoPopulatePlacesFromChapter(currentBook, currentChapter, translationId),
+        autoPopulateTimeFromChapter(currentBook, currentChapter, translationId),
+        autoPopulatePeopleFromChapter(currentBook, currentChapter, translationId),
+      ]).catch(error => {
+        console.error('[MultiTranslationView] Auto-populate failed:', error);
+      });
+    };
+
     const newChapters = new Map<string, TranslationChapter>();
 
     // Initialize all translations with loading state
@@ -326,6 +447,14 @@ export function MultiTranslationView() {
           existing.chapter.book === currentBook &&
           existing.chapter.chapter === currentChapter) {
         newChapters.set(translationId, existing);
+        // Republish for the primary translation even on this fast path — the primary can change
+        // to an already-loaded column (e.g. reordering translations), and without this
+        // activeChapterStore would keep showing the *previous* primary's verses. setActiveChapterVerses
+        // itself no-ops when nothing actually changed, so no need to check here.
+        publishPrimaryVerses(translationId, existing.chapter);
+        // A study or mode change re-runs this loader without a fetch; the
+        // newly applicable keywords still need populating.
+        autoPopulatePrimary(translationId);
         continue;
       }
 
@@ -359,33 +488,9 @@ export function MultiTranslationView() {
         });
         setTranslationChapters(new Map(newChapters));
 
-        // Publish verse text for the primary translation so ChapterAtAGlance
-        // can do keyword matching without an extra API call.
-        if (translationId === primaryTranslationId) {
-          setActiveChapterVerses(
-            translationId,
-            currentBook,
-            currentChapter,
-            chapter.verses.map(v => ({ ref: v.ref, text: v.text }))
-          );
-        }
+        publishPrimaryVerses(translationId, chapter);
 
-        // Auto-populate places and time expressions for keywords found in this chapter
-        // Only do this once per chapter (use primary translation)
-        if (translationId === primaryTranslationId) {
-          const autoPopulateKey = `${currentBook}:${currentChapter}:${translationId}`;
-          if (!autoPopulatedRef.current.has(autoPopulateKey)) {
-            autoPopulatedRef.current.add(autoPopulateKey);
-            // Run in background - don't block UI
-            Promise.all([
-              autoPopulatePlacesFromChapter(currentBook, currentChapter, translationId),
-              autoPopulateTimeFromChapter(currentBook, currentChapter, translationId),
-              autoPopulatePeopleFromChapter(currentBook, currentChapter, translationId),
-            ]).catch(error => {
-              console.error('[MultiTranslationView] Auto-populate failed:', error);
-            });
-          }
-        }
+        autoPopulatePrimary(translationId);
       } catch (error) {
         // Try KJV as fallback (free, no API key required)
         const FALLBACK_TRANSLATION = 'kjv';
@@ -455,6 +560,53 @@ export function MultiTranslationView() {
     const raf = requestAnimationFrame(() => { el.scrollTop = 0; });
     return () => cancelAnimationFrame(raf);
   }, [currentBook, currentChapter]);
+
+  // Publish the verse centered in the scroll container. Derived from this
+  // component's own loaded data (not bibleStore.chapter, which can lag a
+  // navigation) and false while skeleton rows are showing.
+  const [verseContentEl, setVerseContentEl] = useState<HTMLDivElement | null>(null);
+  const trackerRange = useMemo(() => {
+    let loading = false;
+    let matched = false;
+    let min = Infinity;
+    let max = -Infinity;
+    translationChapters.forEach(({ chapter, isLoading }) => {
+      if (isLoading) loading = true;
+      if (chapter?.book !== currentBook || chapter.chapter !== currentChapter) return;
+      matched = true;
+      chapter.verses.forEach((v) => {
+        min = Math.min(min, v.ref.verse);
+        max = Math.max(max, v.ref.verse);
+      });
+    });
+    const ready = !loading && matched && max >= min;
+    return { ready, minVerse: ready ? min : 1, maxVerse: ready ? max : 1 };
+  }, [translationChapters, currentBook, currentChapter]);
+  const { entries: planEntries, complete: completePlanDay, pending: pendingPlans } =
+    useReaderPlans(currentBook, currentChapter);
+  const showPlans = trackerRange.ready && planEntries.length > 0;
+  useStripScrollCompensation(
+    verseContainerRef,
+    verseContentEl,
+    `${currentBook}:${currentChapter}`,
+    showPlans ? planEntries.length : 0
+  );
+  useCurrentVerseTracker(verseContainerRef, verseContentEl, {
+    locationKey: `${currentBook}:${currentChapter}`,
+    ...trackerRange,
+  });
+  useRestoreReadingPosition(verseContainerRef, verseContentEl, {
+    ...trackerRange,
+    book: currentBook,
+    chapter: currentChapter,
+  });
+  useHidingChrome(verseContainerRef, verseContentEl);
+  // True when the tap that is about to click began on a text selection: that tap only clears it.
+  const selectionAtPressRef = useRef(false);
+  const notePress = useCallback(() => {
+    const container = verseContainerRef.current;
+    selectionAtPressRef.current = selectionAtPressRef.current || (!!container && selectionInside(container));
+  }, []);
 
   useEffect(() => {
     // Reset loading refs when book/chapter changes
@@ -540,7 +692,17 @@ export function MultiTranslationView() {
     if (sel && !sel.isCollapsed && sel.toString().length > 0) {
       return;
     }
-    
+
+    // A tap on plain text that nothing else claimed brings the top bar back.
+    // Marks, cross-references, lens hits and verse numbers stop the event or
+    // are excluded by isRevealTarget; popups with `data-chrome-ignore` backdrops
+    // are too, so a tap that closes one never doubles as a reveal.
+    const clearedSelection = selectionAtPressRef.current;
+    selectionAtPressRef.current = false;
+    if (!clearedSelection && !e.defaultPrevented && isRevealTarget(e.target as Element)) {
+      useChromeStore.getState().reveal();
+    }
+
     // Only close if clicking directly on the content (not on buttons or interactive elements)
     const target = e.target as HTMLElement;
     if (target.tagName !== 'BUTTON' && !target.closest('button') && !target.closest('[role="button"]') && !target.closest('input') && !target.closest('.verse-content')) {
@@ -576,31 +738,68 @@ export function MultiTranslationView() {
   const sortedVerseNumbers = Array.from(allVerseNumbers).sort((a, b) => a - b);
   const gridColsClass = translationList.length === 1 ? 'grid-cols-1' : translationList.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
 
+  // In Read the top bar overlays the text, so the chapter title and the
+  // translation band live inside the scroller, under a spacer the height of
+  // the bar. The band sticks below the bar, or at the status bar while the
+  // bar is hidden. Nothing about the scroller's own size changes.
+  const readHides = topBarCanHide(mode);
+  const chapterTitleSection = (chapterTitle || creatingChapterTitle) ? (
+    <div className="px-4 py-3 text-center flex-shrink-0 bg-transparent" data-chapter-title={currentChapter} style={{ scrollMarginTop: '80px' }}>
+      {chapterTitle ? (
+        <ChapterTitleEditor
+          title={chapterTitle}
+          onSave={updateChapterTitle}
+          onDelete={removeChapterTitle}
+          readOnly={!isStudyMode}
+        />
+      ) : creatingChapterTitle ? (
+        <ChapterTitleCreator
+          onSave={async (title) => {
+            await createChapterTitle(title);
+            setCreatingChapterTitle(false);
+          }}
+          onCancel={() => setCreatingChapterTitle(false)}
+        />
+      ) : null}
+    </div>
+  ) : null;
+
+  const translationBand = translationBandVisible(mode, translationList.length, translationList.some(({ error }) => !!error)) ? (
+    <div
+      className={`grid gap-4 px-4 py-2 bg-scripture-elevated ${gridColsClass} ${
+        readHides
+          ? 'sticky z-10 motion-safe:transition-[top] motion-safe:duration-200 motion-reduce:transition-none'
+          : 'flex-shrink-0'
+      }`}
+      style={readHides ? { top: `var(--top-chrome-offset, ${TOP_CHROME_FALLBACK})` } : undefined}
+    >
+      {translationList.map(({ translation, isLoading, error }) => {
+        const isFallback = error?.startsWith(KJV_FALLBACK_ERROR_PREFIX);
+        return (
+          <div key={translation.id} className="flex flex-col">
+            <div className="font-medium text-scripture-text flex items-center gap-2">
+              {translation.name}
+              {isLoading && (
+                <div className="w-4 h-4 border-2 border-scripture-border border-t-scripture-accent rounded-full animate-spin"></div>
+              )}
+            </div>
+            {error && (
+              <div className={`text-xs mt-0.5 ${isFallback ? 'text-scripture-warning' : 'text-scripture-error'}`}>
+                {error}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  ) : null;
+
   return (
     <div className="multi-translation-view flex-1 min-h-0 flex flex-col" onClick={handleClick} data-bible-reader>
-      {/* Chapter title section */}
-      {(chapterTitle || creatingChapterTitle) && (
-        <div className="px-4 py-3 text-center flex-shrink-0 bg-transparent" data-chapter-title={currentChapter} style={{ scrollMarginTop: '80px' }}>
-          {chapterTitle ? (
-            <ChapterTitleEditor
-              title={chapterTitle}
-              onSave={updateChapterTitle}
-              onDelete={removeChapterTitle}
-            />
-          ) : creatingChapterTitle ? (
-            <ChapterTitleCreator
-              onSave={async (title) => {
-                await createChapterTitle(title);
-                setCreatingChapterTitle(false);
-              }}
-              onCancel={() => setCreatingChapterTitle(false)}
-            />
-          ) : null}
-        </div>
-      )}
-      
+      {!readHides && chapterTitleSection}
+
       {/* Add chapter title button - show in nav area if no title exists */}
-      {!chapterTitle && !creatingChapterTitle && primaryTranslationId && (
+      {isStudyMode && !chapterTitle && !creatingChapterTitle && primaryTranslationId && (
         <div className="px-4 py-2 text-center flex-shrink-0">
           <button
             onClick={() => setCreatingChapterTitle(true)}
@@ -614,33 +813,29 @@ export function MultiTranslationView() {
         </div>
       )}
 
-      {/* Translation headers - sticky */}
-      <div
-        className={`grid gap-4 px-4 py-2 bg-scripture-elevated flex-shrink-0 ${gridColsClass}`}
-      >
-        {translationList.map(({ translation, isLoading, error }) => {
-          const isFallback = error?.startsWith(KJV_FALLBACK_ERROR_PREFIX);
-          return (
-            <div key={translation.id} className="flex flex-col">
-              <div className="font-medium text-scripture-text flex items-center gap-2">
-                {translation.name}
-                {isLoading && (
-                  <div className="w-4 h-4 border-2 border-scripture-border border-t-scripture-accent rounded-full animate-spin"></div>
-                )}
-              </div>
-              {error && (
-                <div className={`text-xs mt-0.5 ${isFallback ? 'text-scripture-warning' : 'text-scripture-error'}`}>
-                  {error}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {!readHides && translationBand}
 
       {/* Verse rows - scrollable container */}
-      <div ref={verseContainerRef} className="flex-1 overflow-y-auto custom-scrollbar min-h-0 [scrollbar-gutter:stable_both-edges]" onMouseUp={handleMouseUp} onTouchStart={(e) => { swipeTouchStart(e); cancelSelectionCapture(); }} onTouchMove={cancelSelectionCapture} onTouchEnd={(e) => { swipeTouchEnd(e); handleTouchEnd(); }}>
-          <div key={layoutKey} className={`px-6 py-4 space-y-1.5`}>
+      <div
+        ref={verseContainerRef}
+        className={`flex-1 overflow-y-auto custom-scrollbar min-h-0 [scrollbar-gutter:stable_both-edges]${readHides ? ' top-chrome-scrollbar' : ''}`}
+        style={readHides ? { scrollPaddingTop: `var(--top-chrome-inset, ${TOP_CHROME_FALLBACK})` } : undefined}
+        onMouseDownCapture={notePress}
+        onTouchStartCapture={notePress}
+        onMouseUp={handleMouseUp}
+        onTouchStart={(e) => { swipeTouchStart(e); cancelSelectionCapture(); }}
+        onTouchMove={cancelSelectionCapture}
+        onTouchEnd={(e) => { swipeTouchEnd(e); handleTouchEnd(); }}
+      >
+        {readHides && (
+          <>
+            <div aria-hidden style={{ height: `var(--top-chrome-inset, ${TOP_CHROME_FALLBACK})` }} />
+            {chapterTitleSection}
+            {translationBand}
+          </>
+        )}
+          <div key={layoutKey} ref={setVerseContentEl} className={`px-6 py-4 space-y-1.5`}>
+            {showPlans && <ReaderPlanStrip entries={planEntries} />}
             {sortedVerseNumbers.map(verseNum => {
               const heading = getHeadingBefore(verseNum);
               const verseNotes = getVerseNotes(verseNum);
@@ -664,6 +859,7 @@ export function MultiTranslationView() {
                       }
                       onSave={updateSectionHeading}
                       onDelete={removeSectionHeading}
+                      readOnly={!isStudyMode}
                     />
                   </div>
                 )}
@@ -682,9 +878,9 @@ export function MultiTranslationView() {
                   </div>
                 )}
 
-                {/* Verse row */}
+                {/* Verse row. WebKit keeps an old row height when the column narrows unless the rows are max-content. */}
                 <div
-                  className={`grid gap-4 ${gridColsClass} transition-colors duration-200 ${navSelectedVerse === verseNum ? 'bg-scripture-accent/10 dark:bg-scripture-accent/30 rounded-lg px-2 py-1' : ''}`}
+                  className={`grid auto-rows-max gap-4 ${gridColsClass} transition-colors duration-200 ${navSelectedVerse === verseNum ? 'bg-scripture-accent/10 dark:bg-scripture-accent/30 rounded-lg px-2 py-1' : ''}`}
                   data-verse={verseNum}
                 >
                   {translationList.map(({ translation, chapter, isLoading, error }) => {
@@ -714,6 +910,7 @@ export function MultiTranslationView() {
                               verse={verse}
                               annotations={filteredAnnotationsByTranslation.get(translation.id) || []}
                               moduleId={translation.id}
+                              showVerseNumber={numbersVisible}
                               onVerseNumberClick={
                                 primaryTranslationId
                                   ? (verseNum) => {
@@ -729,7 +926,7 @@ export function MultiTranslationView() {
                                 verseMenuAt?.verseNum === verseNum && verseMenuAt?.translationId === translation.id ? (
                                   <VerseNumberMenu
                                     verseNum={verseNum}
-                                    onAddHeading={!getHeadingBefore(verseNum) ? () => {
+                                    onAddHeading={menuItems.has('heading') && !getHeadingBefore(verseNum) ? () => {
                                       setCreatingHeadingAt(verseNum);
                                       setVerseMenuAt(null);
                                     } : undefined}
@@ -737,7 +934,7 @@ export function MultiTranslationView() {
                                       setCreatingNoteAt(verseNum);
                                       setVerseMenuAt(null);
                                     }}
-                                    onAddObservation={() => {
+                                    onAddObservation={menuItems.has('observation') ? () => {
                                       setVerseMenuAt(null);
                                       window.dispatchEvent(new CustomEvent('openObservationTools', {
                                         detail: {
@@ -745,8 +942,8 @@ export function MultiTranslationView() {
                                           verseRef: { book: currentBook, chapter: currentChapter, verse: verseNum },
                                         },
                                       }));
-                                    }}
-                                    onAddTimeExpression={() => {
+                                    } : undefined}
+                                    onAddTimeExpression={menuItems.has('time') ? () => {
                                       setVerseMenuAt(null);
                                       window.dispatchEvent(new CustomEvent('openObservationTools', {
                                         detail: {
@@ -755,17 +952,17 @@ export function MultiTranslationView() {
                                           autoCreate: true,
                                         },
                                       }));
-                                    }}
-                                    onCrossRefs={() => {
+                                    } : undefined}
+                                    onCrossRefs={menuItems.has('crossRefs') ? () => {
                                       setVerseMenuAt(null);
                                       setNavSelectedVerse(verseNum);
                                       openPanel('reference', { referenceInitialTab: 'cross-refs' });
-                                    }}
-                                    onOriginalLanguage={() => {
+                                    } : undefined}
+                                    onOriginalLanguage={menuItems.has('originalLanguage') ? () => {
                                       setVerseMenuAt(null);
                                       setNavSelectedVerse(verseNum);
                                       openPanel('reference', { referenceInitialTab: 'original-lang' });
-                                    }}
+                                    } : undefined}
                                     onClose={() => setVerseMenuAt(null)}
                                   />
                                 ) : undefined
@@ -778,6 +975,7 @@ export function MultiTranslationView() {
                                   ? { startOffset: selection.startOffset, endOffset: selection.endOffset }
                                   : undefined
                               }
+                              lens={lensFor(translation.id, verseNum)}
                             />
                           </div>
                         ) : (
@@ -854,6 +1052,10 @@ export function MultiTranslationView() {
             </div>
           );
           })}
+
+          {showPlans && (
+            <ReaderPlanEndActions entries={planEntries} onComplete={completePlanDay} pending={pendingPlans} />
+          )}
 
           {/* Copyright notices */}
           {translationList.some(({ translation }) => translation.copyright) && (

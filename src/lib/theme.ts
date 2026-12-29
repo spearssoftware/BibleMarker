@@ -7,7 +7,7 @@
 export type Theme = 'light' | 'dark' | 'auto';
 export type ScriptureFont = 'crimson-pro' | 'lora' | 'merriweather' | 'literata';
 
-const SCRIPTURE_FONT_STACKS: Record<ScriptureFont, string> = {
+export const SCRIPTURE_FONT_STACKS: Record<ScriptureFont, string> = {
   'crimson-pro': "'Crimson Pro', Georgia, serif",
   'lora': "'Lora', Georgia, serif",
   'merriweather': "'Merriweather', Georgia, serif",
@@ -227,7 +227,8 @@ export function watchOSTheme(): () => void {
     const html = document.documentElement;
     const themeAttr = html.getAttribute('data-theme') as Theme;
     if (themeAttr === 'auto') {
-      applyTheme('auto');
+      // Carry High Contrast over: applyTheme defaults it to off.
+      applyTheme('auto', html.getAttribute('data-high-contrast') === 'true');
     }
   };
   

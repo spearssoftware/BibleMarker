@@ -4,21 +4,33 @@
  * Translation, book and chapter selection, with prev/next navigation.
  */
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useBibleStore } from '@/stores/bibleStore';
 import { getBookById } from '@/types';
 import { getAllTranslations, type ApiTranslation } from '@/lib/bible-api';
 import { getPreferences } from '@/lib/database';
+import { useReadingPositionStore } from '@/stores/readingPositionStore';
 import { useMultiTranslationStore } from '@/stores/multiTranslationStore';
 import { Search } from '@/components/Search';
 import { TranslationPicker, UnifiedPicker } from './pickers';
 import { ExportPopover } from './ExportPopover';
+import { ModeSwitch } from './ModeSwitch';
+import { TextOptionsPanel } from './TextOptionsPanel';
+import { usePanelStore } from '@/stores/panelStore';
 import { ToolbarPopover } from '@/components/shared';
 import { SyncDetailsPanel } from '@/components/shared/SyncStatusIndicator';
 import { useSyncStatus, getStatusColorClass } from '@/hooks/useSyncStatus';
 import { getSyncStatusIcon, getSyncStatusMessage } from '@/lib/sync';
 import { toast } from '@/stores/toastStore';
-export function NavigationBar() {
+import { useChromeHold, useChromeStore, useTopBarHidden } from '@/stores/chromeStore';
+import { topBarCanHide, useEffectiveMode } from '@/lib/appMode';
+
+interface NavigationBarProps {
+  /** Strips shown directly under the bar (update, modes). They move with it. */
+  banners?: ReactNode;
+}
+
+export function NavigationBar({ banners }: NavigationBarProps) {
   const {
     currentBook,
     currentChapter,
@@ -36,6 +48,9 @@ export function NavigationBar() {
   const [showUnifiedPicker, setShowUnifiedPicker] = useState(false);
   const [showExportPopover, setShowExportPopover] = useState(false);
   const [showOverflowMenu, setShowOverflowMenu] = useState(false);
+  const [showModeMenu, setShowModeMenu] = useState(false);
+  const [showTextOptions, setShowTextOptions] = useState(false);
+  const wide = usePanelStore(s => s.orientation === 'horizontal');
   const [showSyncPanel, setShowSyncPanel] = useState(false);
 
   // Sync status now lives in the overflow menu (keeps the top bar uncluttered).
@@ -46,16 +61,63 @@ export function NavigationBar() {
   const translationButtonRef = useRef<HTMLButtonElement>(null);
   const referenceButtonRef = useRef<HTMLButtonElement>(null);
   const overflowButtonRef = useRef<HTMLButtonElement>(null);
+  const textOptionsButtonRef = useRef<HTMLButtonElement>(null);
 
   // Lock scroll when any picker is open (but not for dropdowns - they use lockScroll: false in useModal)
-  const anyPickerOpen = showBookPicker || showChapterPicker || showVersePicker || showTranslationPicker || showUnifiedPicker || showExportPopover || showOverflowMenu || showSyncPanel;
+  const anyPickerOpen = showBookPicker || showChapterPicker || showVersePicker || showTranslationPicker || showUnifiedPicker || showExportPopover || showOverflowMenu || showModeMenu || showTextOptions || showSyncPanel;
   // Note: Individual pickers use useModal with lockScroll: false, so scroll locking here is optional
   // Keeping this commented for now as dropdowns shouldn't lock scroll
   // useScrollLock(anyPickerOpen);
   const [showSearch, setShowSearch] = useState(false);
+  useChromeHold('nav', anyPickerOpen || showSearch);
+
+  // In Read the bar overlays the text and slides away; elsewhere it is an
+  // ordinary row. Popovers are siblings of the wrapper because a transform
+  // would make it their containing block; holds keep them closed while hidden.
+  const overlays = topBarCanHide(useEffectiveMode());
+  const hidden = useTopBarHidden();
+  const reveal = useChromeStore(s => s.reveal);
+  const chromeRef = useRef<HTMLDivElement>(null);
+  // The reader and side panel read the bar's height from CSS variables, so a
+  // hide or show restyles them without re-rendering any verse.
+  const heightRef = useRef('0px');
+  const hiddenRef = useRef(false);
+  useLayoutEffect(() => {
+    const el = chromeRef.current;
+    const root = document.documentElement;
+    if (!overlays || !el) return;
+    const publish = () => {
+      // offsetHeight ignores the slide transform.
+      heightRef.current = `${el.offsetHeight}px`;
+      root.style.setProperty('--top-chrome-inset', heightRef.current);
+      // A shown bar's offset is its height, so it follows a resize.
+      if (!hiddenRef.current) root.style.setProperty('--top-chrome-offset', heightRef.current);
+    };
+    publish();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(publish) : null;
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty('--top-chrome-inset');
+      root.style.removeProperty('--top-chrome-offset');
+    };
+  }, [overlays]);
+  useLayoutEffect(() => {
+    if (!overlays) return;
+    hiddenRef.current = hidden;
+    document.documentElement.style.setProperty(
+      '--top-chrome-offset',
+      hidden ? 'env(safe-area-inset-top, 0px)' : heightRef.current,
+    );
+  }, [overlays, hidden]);
+  // A hidden bar must not keep focus: Space or Enter would activate an invisible control.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (hidden && active instanceof HTMLElement && chromeRef.current?.contains(active)) active.blur();
+  }, [hidden]);
 
   const [translations, setTranslations] = useState<ApiTranslation[]>([]);
-  const [currentVerse, setCurrentVerse] = useState<number | null>(null);
+  const currentVerse = useReadingPositionStore((s) => s.currentVerse);
   
   const { activeView, loadActiveView, addTranslation, removeTranslation } = useMultiTranslationStore();
   const chaptersByTranslation = useMultiTranslationStore((s) => s.chaptersByTranslation);
@@ -99,89 +161,11 @@ export function NavigationBar() {
       .join('+');
   }, [activeView, translations]);
   
-  // Seed the displayed verse from loaded chapter data — but only when the
-  // loaded chapter actually matches the current location. On chapter change
-  // the new chapter is fetched async, so the store may still hold the previous
-  // chapter; using it here would show a stray (often out-of-range) verse like
-  // "John 15:43". Hold at verse 1 until the matching chapter is loaded.
-  const locationKey = `${currentBook}:${currentChapter}`;
-  const [prevLocationKey, setPrevLocationKey] = useState(locationKey);
-  if (locationKey !== prevLocationKey) {
-    setPrevLocationKey(locationKey);
-    const { chapter } = useBibleStore.getState();
-    if (
-      chapter &&
-      chapter.book === currentBook &&
-      chapter.chapter === currentChapter &&
-      chapter.verses.length > 0
-    ) {
-      setCurrentVerse(chapter.verses[0]?.ref.verse ?? 1);
-    } else {
-      setCurrentVerse(1);
-    }
-  }
-
-  // Track scroll position to update current verse
+  // Hold the displayed verse steady while a picker is open.
   useEffect(() => {
-    const handleScroll = () => {
-      // Don't update verse when pickers are open to prevent text jumping
-      if (showBookPicker || showChapterPicker || showVersePicker || showTranslationPicker) {
-        return;
-      }
-
-      // Ignore the DOM while it still shows a stale chapter (async fetch in
-      // flight) — its verse elements can exceed the new chapter's range.
-      const { chapter } = useBibleStore.getState();
-      if (!chapter || chapter.book !== currentBook || chapter.chapter !== currentChapter) {
-        return;
-      }
-
-      // Find the verse element that's currently in view
-      const verseElements = document.querySelectorAll('[data-verse]');
-      const viewportCenter = window.scrollY + window.innerHeight / 2;
-
-      let closestVerse: number | null = null;
-      let closestDistance = Infinity;
-
-      verseElements.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        const elementCenter = rect.top + rect.height / 2 + window.scrollY;
-        const distance = Math.abs(elementCenter - viewportCenter);
-        
-        if (distance < closestDistance) {
-          const verseNum = parseInt(el.getAttribute('data-verse') || '0', 10);
-          if (verseNum > 0) {
-            closestVerse = verseNum;
-            closestDistance = distance;
-          }
-        }
-      });
-
-      if (closestVerse !== null) {
-        // Clamp to the loaded chapter's actual verse range as a final guard
-        // against any stray out-of-range verse element.
-        const maxVerse = chapter.verses.reduce((m, v) => Math.max(m, v.ref.verse), 0);
-        setCurrentVerse(maxVerse > 0 ? Math.min(closestVerse, maxVerse) : closestVerse);
-      }
-    };
-
-    // Throttle scroll events
-    let scrollTimeout: ReturnType<typeof setTimeout>;
-    const throttledScroll = () => {
-      clearTimeout(scrollTimeout);
-      scrollTimeout = setTimeout(handleScroll, 100);
-    };
-
-    window.addEventListener('scroll', throttledScroll, { passive: true });
-
-    // Initial check
-    handleScroll();
-
-    return () => {
-      window.removeEventListener('scroll', throttledScroll);
-      clearTimeout(scrollTimeout);
-    };
-  }, [currentBook, currentChapter, showBookPicker, showChapterPicker, showVersePicker, showTranslationPicker]);
+    useReadingPositionStore.getState().setVerseTrackingPaused(showUnifiedPicker || showTranslationPicker);
+  }, [showUnifiedPicker, showTranslationPicker]);
+  useEffect(() => () => useReadingPositionStore.getState().setVerseTrackingPaused(false), []);
 
   // Load translations on mount and when translations are updated
   useEffect(() => {
@@ -216,12 +200,15 @@ export function NavigationBar() {
       setShowVersePicker(false);
       setShowUnifiedPicker(false);
       setShowOverflowMenu(false);
+      setShowModeMenu(false);
+      setShowTextOptions(false);
     };
 
     // Keyboard shortcut for search (Cmd/Ctrl+F)
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'f') {
         e.preventDefault();
+        useChromeStore.getState().reveal();
         setShowSearch(true);
       }
     };
@@ -247,6 +234,8 @@ export function NavigationBar() {
     setShowVersePicker(false);
     setShowUnifiedPicker(false);
     setShowOverflowMenu(false);
+    setShowModeMenu(false);
+    setShowTextOptions(false);
     setShowExportPopover(false);
     setShowSyncPanel(false);
     setShowSearch(false);
@@ -262,6 +251,20 @@ export function NavigationBar() {
 
   return (
     <>
+      {overlays && (
+        <div aria-hidden className="fixed inset-x-0 top-0 h-safe-top bg-scripture-bg z-[44] pointer-events-none" />
+      )}
+      <div
+        ref={chromeRef}
+        data-top-chrome
+        data-hidden={hidden || undefined}
+        onFocus={reveal}
+        onClickCapture={reveal}
+        className={overlays
+          ? 'fixed inset-x-0 top-0 z-[45] motion-safe:transition-transform motion-safe:duration-200 motion-reduce:transition-none'
+          : undefined}
+        style={hidden ? { transform: 'translateY(-100%)' } : undefined}
+      >
       {/* Focus outlines on nav buttons are suppressed while a picker/search is
           open via the [data-modal-open] rule in index.css (kept out of a runtime
           <style> so it carries the CSP nonce). */}
@@ -338,7 +341,7 @@ export function NavigationBar() {
             }}
             className={`px-2 sm:px-3 py-2 rounded-lg font-ui font-semibold text-sm transition-all duration-200
                        border border-scripture-border/30 touch-target h-[36px] flex items-center justify-center gap-1.5
-                       select-none flex-shrink-0 max-w-[40vw] sm:max-w-[10rem]
+                       select-none min-w-0 max-w-[24vw] sm:max-w-[10rem]
                        ${showTranslationPicker
                          ? 'bg-scripture-accent text-scripture-bg shadow-md'
                          : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
@@ -382,9 +385,43 @@ export function NavigationBar() {
 
         {/* Right: overflow menu and next chapter (sync moved into the overflow menu) */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+          {wide && (
+            <button
+              ref={textOptionsButtonRef}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                togglePanel(showTextOptions, setShowTextOptions);
+              }}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              className={`px-3 py-2 rounded-lg font-ui font-semibold text-lg transition-all duration-200
+                         border border-scripture-border/30 touch-target h-[36px] flex items-center justify-center
+                         select-none mr-2
+                         ${showTextOptions
+                           ? 'bg-scripture-accent text-scripture-bg shadow-md'
+                           : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
+              aria-label="Text options"
+              aria-haspopup="dialog"
+              aria-expanded={showTextOptions}
+            >
+              Aa
+            </button>
+          )}
+          <ModeSwitch
+            menuOpen={showModeMenu}
+            onMenuOpenChange={(open) => {
+              closeAllPanels();
+              setShowModeMenu(open);
+            }}
+          />
+
           {/* Overflow menu — secondary actions (sync, export, future items) */}
           <button
             ref={overflowButtonRef}
+            data-nav-more
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -413,6 +450,8 @@ export function NavigationBar() {
       </div>
 
       </nav>
+      {banners}
+      </div>
 
       {/* Search Modal - rendered outside nav to escape backdrop-blur stacking context */}
       {showSearch && (
@@ -551,7 +590,55 @@ export function NavigationBar() {
               </svg>
               Export page…
             </button>
+            <button
+              role="menuitem"
+              onClick={() => { setShowOverflowMenu(false); usePanelStore.getState().openPanel('plans'); }}
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left
+                         text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
+            >
+              <svg className="w-5 h-5 flex-shrink-0 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              Reading plans
+            </button>
+            {!wide && (
+              <button
+                role="menuitem"
+                onClick={() => { setShowOverflowMenu(false); setShowTextOptions(true); }}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left
+                           text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
+              >
+                <span className="w-5 flex-shrink-0 text-center text-base font-semibold text-scripture-muted" aria-hidden="true">Aa</span>
+                Text options
+              </button>
+            )}
+            <button
+              role="menuitem"
+              onClick={() => { setShowOverflowMenu(false); usePanelStore.getState().openPanel('settings'); }}
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left
+                         text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
+            >
+              <svg className="w-5 h-5 flex-shrink-0 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              Settings
+            </button>
           </div>
+        </ToolbarPopover>
+      )}
+
+      {/* Text options — anchored under the "Aa" button, or the ⋯ button on narrow layouts */}
+      {showTextOptions && (
+        <ToolbarPopover
+          triggerRef={wide ? textOptionsButtonRef : overflowButtonRef}
+          alignment="right"
+          width={320}
+          label="Text options"
+          onClose={() => setShowTextOptions(false)}
+          panelClassName="p-4 max-h-[80vh] overflow-y-auto custom-scrollbar"
+        >
+          <TextOptionsPanel />
         </ToolbarPopover>
       )}
 

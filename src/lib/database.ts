@@ -24,6 +24,7 @@ import type { ApplicationEntry } from '@/types';
 import type { UserPreferences } from '@/types';
 import type { KeywordExclusion } from '@/types';
 import type { EntityNote } from '@/types';
+import type { ReadingPlan, ReadingPlanDay } from '@/types';
 
 export type { UserPreferences, ApiConfigRecord, OnboardingState, AutoBackupConfig } from '@/types';
 
@@ -505,16 +506,26 @@ export async function getPreferences(): Promise<UserPreferences> {
   return DEFAULT_PREFERENCES;
 }
 
-export async function updatePreferences(
+// Each update reads the row, merges and writes it back. Updates run one after
+// another so two made close together cannot both merge onto the same old row
+// and lose one of the changes.
+let preferencesWrite: Promise<void> = Promise.resolve();
+
+export function updatePreferences(
   updates: Partial<Omit<UserPreferences, 'id'>>
 ): Promise<void> {
-  const mod = await sqlite();
-  const current = await mod.sqliteGetPreferences();
-  if (current) {
-    const merged = { ...current, ...updates };
-    await mod.sqliteSavePreferences(merged);
-    await logChange('preferences', 'upsert', 'main', merged);
-  }
+  const write = preferencesWrite.then(async () => {
+    const mod = await sqlite();
+    const current = await mod.sqliteGetPreferences();
+    if (current) {
+      const merged = { ...current, ...updates };
+      await mod.sqliteSavePreferences(merged);
+      await logChange('preferences', 'upsert', 'main', merged);
+    }
+  });
+  // A failed update rejects for its caller but must not block later ones.
+  preferencesWrite = write.catch(() => {});
+  return write;
 }
 
 // ============================================================================
@@ -716,7 +727,7 @@ export async function getEntityNotes(entitySlug: string, studyId?: string): Prom
   const all = await getAllEntityNotes();
   return all.filter(n =>
     n.entitySlug === entitySlug &&
-    (!studyId || n.studyId === studyId)
+    (!n.studyId || n.studyId === studyId)
   );
 }
 
@@ -731,6 +742,53 @@ export async function deleteEntityNote(id: string): Promise<void> {
   const mod = await sqlite();
   await mod.sqliteDeleteFromTable('entity_notes', id);
   await logChange('entity_notes', 'delete', id);
+}
+
+// ============================================================================
+// Reading Plans
+// ============================================================================
+
+export async function getAllReadingPlans(): Promise<ReadingPlan[]> {
+  const mod = await sqlite();
+  return mod.sqliteGetAllFromTable<ReadingPlan>('reading_plans');
+}
+
+export async function saveReadingPlan(plan: ReadingPlan): Promise<string> {
+  const mod = await sqlite();
+  const result = await mod.sqliteSaveToTable('reading_plans', plan);
+  await logChange('reading_plans', 'upsert', plan.id, plan);
+  return result;
+}
+
+export async function getAllReadingPlanDays(): Promise<ReadingPlanDay[]> {
+  const mod = await sqlite();
+  return mod.sqliteGetAllFromTable<ReadingPlanDay>('reading_plan_days');
+}
+
+export async function saveReadingPlanDay(row: ReadingPlanDay): Promise<string> {
+  const mod = await sqlite();
+  const result = await mod.sqliteSaveToTable('reading_plan_days', row);
+  await logChange('reading_plan_days', 'upsert', row.id, row);
+  return result;
+}
+
+export async function deleteReadingPlanDay(id: string): Promise<void> {
+  const mod = await sqlite();
+  await mod.sqliteDeleteFromTable('reading_plan_days', id);
+  await logChange('reading_plan_days', 'delete', id);
+}
+
+/** Deletes the plan and the day rows this device has for it, each logged for sync. */
+export async function deleteReadingPlan(id: string): Promise<void> {
+  const mod = await sqlite();
+  const db = await mod.getSqliteDb();
+  const days = await db.select<{ id: string }[]>(
+    `SELECT id FROM reading_plan_days WHERE json_extract(data, '$.planId') = ?`,
+    [id],
+  );
+  for (const row of days) await deleteReadingPlanDay(row.id);
+  await mod.sqliteDeleteFromTable('reading_plans', id);
+  await logChange('reading_plans', 'delete', id);
 }
 
 // ============================================================================
@@ -763,6 +821,8 @@ export interface DatabaseExportData {
   applications: ApplicationEntry[];
   entityNotes: EntityNote[];
   keywordExclusions: KeywordExclusion[];
+  readingPlans: ReadingPlan[];
+  readingPlanDays: ReadingPlanDay[];
   preferences: UserPreferences | null;
 }
 
@@ -771,33 +831,9 @@ export async function exportAllData(): Promise<DatabaseExportData> {
   return mod.sqliteExportAll();
 }
 
-/**
- * Re-apply the v10 keyword-marking normalization to imported presets.
- *
- * The v10 schema migration (see `migrateSchema` in sqlite-db.ts) flips legacy
- * symbol presets that stored `highlight.style = 'highlight'` to `'none'`. That
- * style never rendered in the pre-#230 symbol renderer, so the keyword looked
- * symbol-only; once decorations render alongside symbols it would suddenly
- * sprout a highlight band. The migration only runs on schema upgrade, so
- * presets restored from a pre-v10 backup onto an already-v10 database bypass
- * it and would re-introduce the stray highlights. Apply the same rule here so
- * imports stay consistent with migrated data.
- */
-export function normalizeImportedPresetMarking(preset: MarkingPreset): MarkingPreset {
-  // `!= null` (not truthiness) to mirror the migration's `symbol IS NOT NULL`.
-  if (preset.symbol != null && preset.highlight?.style === 'highlight') {
-    return { ...preset, highlight: { ...preset.highlight, style: 'none' } };
-  }
-  return preset;
-}
-
 export async function importAllData(data: DatabaseExportData): Promise<void> {
   const mod = await sqlite();
-  const normalized: DatabaseExportData = {
-    ...data,
-    markingPresets: data.markingPresets.map(normalizeImportedPresetMarking),
-  };
-  return mod.sqliteImportAll(normalized);
+  return mod.sqliteImportAll(data);
 }
 
 // ============================================================================
@@ -1029,6 +1065,11 @@ export async function addReadingHistory(
 // ============================================================================
 // Raw SQL Access (for advanced queries in search, export, etc.)
 // ============================================================================
+
+export async function countRows(tableName: string): Promise<number> {
+  const mod = await sqlite();
+  return mod.sqliteCountRows(tableName);
+}
 
 export async function sqlSelect<T>(sql: string, params?: unknown[]): Promise<T[]> {
   const mod = await sqlite();

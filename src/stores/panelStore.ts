@@ -5,13 +5,16 @@ import type { ObservationTab } from '@/components/Observation';
 import type { AnalyzeTab } from '@/components/Analyze';
 import type { SettingsTab } from '@/components/Settings';
 
-export type PanelType = 'keywords' | 'observe' | 'analyze' | 'reference' | 'settings';
+export type PanelType = 'keywords' | 'observe' | 'analyze' | 'reference' | 'settings' | 'discovery' | 'plans';
 
+export type ReferenceEntityType = 'person' | 'place' | 'event' | 'topic';
 export type ReferenceTab = 'chapter' | 'search' | 'cross-refs' | 'original-lang' | 'strongs';
 
 interface PanelOpenOptions {
   // Keywords
   keywordInitialWord?: string;
+  /** Open the Key Words panel straight to editing this preset. */
+  keywordInitialPresetId?: string;
   // Observe
   observeInitialTab?: ObservationTab;
   observeInitialListId?: string;
@@ -23,6 +26,7 @@ interface PanelOpenOptions {
   // Reference
   referenceInitialTab?: ReferenceTab;
   referenceEntitySlug?: string;
+  referenceEntityType?: ReferenceEntityType;
   referenceSearchQuery?: string;
   referenceStrongsNumber?: string;
   referenceVerse?: number;
@@ -41,9 +45,14 @@ interface PanelState {
   splitRatio: number;
   orientation: 'horizontal' | 'vertical';
   isDragging: boolean;
+  /** Set when a panel replaces Discover, so closing it can return there. Not persisted. */
+  returnPanel: PanelType | null;
 
   // Panel-specific init props
   keywordInitialWord: string | undefined;
+  keywordInitialPresetId: string | undefined;
+  /** Bumped on every openPanel so the Key Words panel re-reads its initial props, even for the same preset. */
+  keywordRequestId: number;
   observeInitialTab: ObservationTab;
   observeInitialListId: string | undefined;
   observeVerseRef: VerseRef | undefined;
@@ -52,6 +61,7 @@ interface PanelState {
   analyzeThemeSearchTerm: string | undefined;
   referenceInitialTab: ReferenceTab;
   referenceEntitySlug: string | undefined;
+  referenceEntityType: ReferenceEntityType | undefined;
   referenceSearchQuery: string | undefined;
   referenceStrongsNumber: string | undefined;
   referenceVerse: number | undefined;
@@ -68,7 +78,6 @@ interface PanelState {
   setSplitRatio: (ratio: number) => void;
   setOrientation: (orientation: 'horizontal' | 'vertical') => void;
   setDragging: (dragging: boolean) => void;
-  notifyActionComplete: () => void;
 }
 
 const DEFAULT_OBSERVE_TAB: ObservationTab = 'lists';
@@ -85,8 +94,11 @@ export const usePanelStore = create<PanelState>()(
       splitRatio: 0.6,
       orientation: 'horizontal',
       isDragging: false,
+      returnPanel: null,
 
       keywordInitialWord: undefined,
+      keywordInitialPresetId: undefined,
+      keywordRequestId: 0,
       observeInitialTab: DEFAULT_OBSERVE_TAB,
       observeInitialListId: undefined,
       observeVerseRef: undefined,
@@ -95,6 +107,7 @@ export const usePanelStore = create<PanelState>()(
       analyzeThemeSearchTerm: undefined,
       referenceInitialTab: DEFAULT_REFERENCE_TAB,
       referenceEntitySlug: undefined,
+      referenceEntityType: undefined,
       referenceSearchQuery: undefined,
       referenceStrongsNumber: undefined,
       referenceVerse: undefined,
@@ -103,10 +116,15 @@ export const usePanelStore = create<PanelState>()(
       panelVerseRef: undefined,
 
       openPanel: (panel, opts) => {
+        const { activePanel, returnPanel } = get();
         set({
+          returnPanel:
+            panel === 'discovery' ? null : activePanel === 'discovery' ? 'discovery' : returnPanel,
           activePanel: panel,
           isCollapsed: false,
           keywordInitialWord: opts?.keywordInitialWord,
+          keywordInitialPresetId: opts?.keywordInitialPresetId,
+          keywordRequestId: get().keywordRequestId + 1,
           observeInitialTab: opts?.observeInitialTab ?? DEFAULT_OBSERVE_TAB,
           observeInitialListId: opts?.observeInitialListId,
           observeVerseRef: opts?.observeVerseRef,
@@ -115,6 +133,7 @@ export const usePanelStore = create<PanelState>()(
           analyzeThemeSearchTerm: opts?.analyzeThemeSearchTerm,
           referenceInitialTab: opts?.referenceInitialTab ?? DEFAULT_REFERENCE_TAB,
           referenceEntitySlug: opts?.referenceEntitySlug,
+          referenceEntityType: opts?.referenceEntityType,
           referenceSearchQuery: opts?.referenceSearchQuery,
           referenceStrongsNumber: opts?.referenceStrongsNumber,
           referenceVerse: opts?.referenceVerse,
@@ -127,7 +146,9 @@ export const usePanelStore = create<PanelState>()(
       closePanel: () => {
         set({
           activePanel: null,
+          returnPanel: null,
           keywordInitialWord: undefined,
+          keywordInitialPresetId: undefined,
           observeInitialTab: DEFAULT_OBSERVE_TAB,
           observeInitialListId: undefined,
           observeVerseRef: undefined,
@@ -136,6 +157,7 @@ export const usePanelStore = create<PanelState>()(
           analyzeThemeSearchTerm: undefined,
           referenceInitialTab: DEFAULT_REFERENCE_TAB,
           referenceEntitySlug: undefined,
+          referenceEntityType: undefined,
           referenceSearchQuery: undefined,
           referenceStrongsNumber: undefined,
           referenceVerse: undefined,
@@ -167,12 +189,6 @@ export const usePanelStore = create<PanelState>()(
       setOrientation: (orientation) => set({ orientation }),
 
       setDragging: (dragging) => set({ isDragging: dragging }),
-
-      notifyActionComplete: () => {
-        if (!get().isPinned) {
-          get().closePanel();
-        }
-      },
     }),
     {
       name: 'panel-state',

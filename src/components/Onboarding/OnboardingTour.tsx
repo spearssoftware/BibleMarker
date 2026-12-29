@@ -8,35 +8,75 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { updatePreferences, getPreferences } from '@/lib/database';
 import { useStudyStore } from '@/stores/studyStore';
+import { useEffectiveMode } from '@/lib/appMode';
+import { useDiscoveryEnabled } from '@/lib/discovery-config';
+import type { AppMode } from '@/stores/appModeStore';
+
+type TourStepId =
+  | 'navigation'
+  | 'reading'
+  | 'marking'
+  | 'discovery'
+  | 'toolbar'
+  | 'keywords'
+  | 'observe'
+  | 'analyze'
+  | 'reference'
+  | 'search'
+  | 'more'
+  | 'settings'
+  | 'studies'
+  | 'modes';
 
 interface TourStep {
-  id: string;
+  id: TourStepId;
   title: string;
   description: ReactNode;
   target?: string; // CSS selector for element to highlight
   action?: () => void; // Optional action to perform before showing step
 }
 
-const TOUR_STEPS: TourStep[] = [
-  {
+const MODE_STEP_IDS: Record<AppMode, readonly TourStepId[]> = {
+  read: ['navigation', 'reading', 'marking', 'discovery', 'more', 'modes'],
+  study: [
+    'navigation', 'reading', 'toolbar', 'keywords', 'observe', 'analyze',
+    'reference', 'search', 'settings', 'studies', 'modes',
+  ],
+};
+
+const TOUR_STEPS: Record<TourStepId, TourStep> = {
+  navigation: {
     id: 'navigation',
     title: 'Navigation Bar',
     description: 'Use the navigation bar to select translations, books, and chapters. You can view up to 3 translations side-by-side.',
     target: '[data-nav-bar]',
   },
-  {
+  reading: {
     id: 'reading',
     title: 'Bible Reading',
-    description: 'Read Scripture here. Select text to open the selection menu, where you can apply key words, add a match to a key word, add to observation lists, or jump straight to Study Tools for the Strong’s entry or cross-references. Click verse numbers to add notes.',
+    description: 'Read Scripture here. Tap or click a verse number to add a note, or to see its cross-references and the Hebrew or Greek behind it.',
     target: '[data-bible-reader]',
   },
-  {
+  marking: {
+    id: 'marking',
+    title: 'Mark as you read',
+    description: 'Select a word or phrase to highlight, underline or color it. Choose "every one in this chapter" to mark each place it appears.',
+    target: '[data-bible-reader]',
+  },
+  discovery: {
+    id: 'discovery',
+    title: 'Discover',
+    description: 'Tap or pull the handle to see where and when this chapter happens, who is in it, and what others have written about it.',
+    // Whichever is on screen: the handle gives way to the open panel.
+    target: '[data-discover-handle], [data-discover-panel]',
+  },
+  toolbar: {
     id: 'toolbar',
     title: 'Marking Toolbar',
-    description: 'The toolbar opens Key Words, Observe, Analyze, and Study Tools. All text marking flows through keywords for consistency across translations. Press 1–3 for quick access to Key Words, Observe, and Analyze.',
+    description: 'The toolbar opens Discover, Key Words, Observe, Analyze, and Study Tools. All text marking flows through keywords for consistency across translations. Press 1–4 for quick access to Key Words, Observe, Analyze, and Study Tools.',
     target: '[data-marking-toolbar]',
   },
-  {
+  keywords: {
     id: 'keywords',
     title: 'Key Words: Keyword, Match, Apply',
     description: (
@@ -62,42 +102,61 @@ const TOUR_STEPS: TourStep[] = [
     ),
     target: '[data-toolbar-keywords]',
   },
-  {
+  observe: {
     id: 'observe',
     title: 'Observe',
     description: 'Capture observations from the text. Free-form lists per chapter, plus people, places, and conclusions. Add entries from the selection menu or manage them here. Access from the toolbar (magnifying glass icon or press 2).',
     target: '[data-toolbar-observe]',
   },
-  {
+  analyze: {
     id: 'analyze',
     title: 'Analyze',
     description: 'Step back and look at the bigger picture: chapter summaries, book overview, themes, timeline, places map, and your interpretation and application notes. Access from the toolbar (chart icon or press 3).',
     target: '[data-toolbar-analyze]',
   },
-  {
+  reference: {
     id: 'reference',
     title: 'Study Tools',
-    description: 'Look up the people, places, Strong’s entries, Hebrew/Greek words, and cross-references for what you’re reading. The Chapter tab shows everything tied to the current chapter; you can also lookup any word, verse, or Strong’s number directly from the selection menu. Access from the toolbar (book icon).',
+    description: 'Look up the people, places, and events tied to the current chapter, or search for a word or verse. You also get Strong’s entries, Hebrew/Greek words, and cross-references. Access from the toolbar (book icon or press 4).',
     target: '[data-toolbar-reference]',
   },
-  {
+  search: {
     id: 'search',
     title: 'Search',
     description: 'Search Bible text, notes, and annotations. Press Cmd/Ctrl+F or click the search icon in the navigation bar.',
     target: '[data-nav-search]',
   },
-  {
+  more: {
+    id: 'more',
+    title: 'Reading plans and more',
+    description: 'Open the ⋯ menu to follow a reading plan, save the page as a PDF, or open Settings.',
+    target: '[data-nav-more]',
+  },
+  settings: {
     id: 'settings',
     title: 'Settings',
-    description: 'Configure translations, appearance, backup/restore, and more. Click the gear icon in the bottom toolbar.',
-    target: '[data-toolbar-settings]',
+    description: 'Configure translations, appearance, backup/restore, and more. Open the ⋯ menu in the top bar and choose Settings. Reading plans are in the same menu.',
+    target: '[data-nav-more]',
   },
-  {
+  studies: {
     id: 'studies',
     title: 'Create a Study',
     description: 'Studies let you organize your keywords, notes, and observations around a topic or book. Find them under Settings \u2192 Studies. You can create one now or skip and start reading.',
   },
-];
+  modes: {
+    id: 'modes',
+    title: 'Switch modes',
+    description: 'Read keeps the page simple. Study adds the full set of tools: key words, observation lists and analysis. Switch here any time.',
+    target: '[data-mode-switch]',
+  },
+};
+
+/** Resolved once per tour: the step list follows the mode at launch. */
+function buildSteps(mode: AppMode, discoveryEnabled: boolean): TourStep[] {
+  return MODE_STEP_IDS[mode]
+    .filter(id => id !== 'discovery' || discoveryEnabled)
+    .map(id => TOUR_STEPS[id]);
+}
 
 interface OnboardingTourProps {
   onComplete: () => void;
@@ -111,6 +170,11 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
   const [newStudyName, setNewStudyName] = useState('');
   const [studyCreated, setStudyCreated] = useState(false);
   const { createStudy, setActiveStudy } = useStudyStore();
+  const mode = useEffectiveMode();
+  const discoveryEnabled = useDiscoveryEnabled();
+  // Computed once on mount so a mode change mid-tour cannot shift the step
+  // list underneath the reader.
+  const [steps] = useState(() => buildSteps(mode, discoveryEnabled));
 
   async function handleComplete() {
     setShowTour(false);
@@ -125,7 +189,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
   }
 
   function findAndHighlight() {
-    const step = TOUR_STEPS[stepRef.current];
+    const step = steps[stepRef.current];
     if (!step?.target) {
       setHighlightRect(null);
       return;
@@ -134,7 +198,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
     const element = document.querySelector(step.target);
     if (!element) {
       setTimeout(() => {
-        if (stepRef.current < TOUR_STEPS.length - 1) {
+        if (stepRef.current < steps.length - 1) {
           setCurrentStep(stepRef.current + 1);
         } else {
           void handleComplete();
@@ -146,7 +210,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) {
       setTimeout(() => {
-        if (stepRef.current < TOUR_STEPS.length - 1) {
+        if (stepRef.current < steps.length - 1) {
           setCurrentStep(stepRef.current + 1);
         } else {
           void handleComplete();
@@ -159,7 +223,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
   }
 
   function updateHighlight() {
-    const step = TOUR_STEPS[currentStep];
+    const step = steps[currentStep];
     if (!step?.target) {
       setHighlightRect(null);
       return;
@@ -194,7 +258,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
   }, [showTour]);
 
   function handleNext() {
-    if (currentStep < TOUR_STEPS.length - 1) {
+    if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
       void handleComplete();
@@ -219,8 +283,8 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
     setNewStudyName('');
   }
 
-  const step = TOUR_STEPS[currentStep];
-  const progress = ((currentStep + 1) / TOUR_STEPS.length) * 100;
+  const step = steps[currentStep];
+  const progress = ((currentStep + 1) / steps.length) * 100;
 
   // Anchor sheet to top when the highlighted element is in the bottom half, bottom otherwise
   const anchorTop = highlightRect
@@ -238,7 +302,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
       {/* Progress bar */}
       <div className="px-4 pt-4 pb-2">
         <div className="flex items-center justify-between text-xs text-scripture-muted mb-1">
-          <span>Step {currentStep + 1} of {TOUR_STEPS.length}</span>
+          <span>Step {currentStep + 1} of {steps.length}</span>
           <span>{Math.round(progress)}%</span>
         </div>
         <div className="h-1.5 bg-scripture-overlay rounded-full overflow-hidden">
@@ -288,7 +352,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
 
       {/* Actions */}
       <div className="flex gap-2 px-4 pb-4 pt-2">
-        {currentStep < TOUR_STEPS.length - 1 && (
+        {currentStep < steps.length - 1 && (
           <button
             onClick={handleSkip}
             className="px-3 py-2 text-xs font-ui bg-scripture-surface border border-scripture-overlayBorder
@@ -311,7 +375,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
           className="flex-1 px-3 py-2 text-xs font-ui bg-scripture-accent text-scripture-bg rounded-lg
                    hover:bg-scripture-accent/90 transition-colors"
         >
-          {currentStep === TOUR_STEPS.length - 1 ? 'Finish' : 'Next'}
+          {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
         </button>
       </div>
     </div>

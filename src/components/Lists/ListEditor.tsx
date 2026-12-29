@@ -8,8 +8,10 @@ import { useState, useMemo } from 'react';
 import { useListStore } from '@/stores/listStore';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useStudyStore } from '@/stores/studyStore';
+import { useEffectiveStudyId } from '@/lib/effectiveStudy';
 import { useBibleStore } from '@/stores/bibleStore';
 import { filterPresetsByStudy } from '@/lib/studyFilter';
+import { pluralize } from '@/lib/textUtils';
 import type { ObservationList } from '@/types';
 import { BIBLE_BOOKS, getBookById, presetMatchesBook } from '@/types';
 import { Button, Modal, Input, DropdownSelect, Label } from '@/components/shared';
@@ -25,7 +27,8 @@ interface ListEditorProps {
 export function ListEditor({ list, onClose, onSave, inline = false }: ListEditorProps) {
   const { createList, updateList, autoPopulateFromKeyword } = useListStore();
   const { presets } = useMarkingPresetStore();
-  const { studies, activeStudyId } = useStudyStore();
+  const studies = useStudyStore(s => s.studies);
+  const activeStudyId = useEffectiveStudyId();
   const { currentBook } = useBibleStore();
   const [title, setTitle] = useState(list?.title || '');
   const [titleManuallyEdited, setTitleManuallyEdited] = useState(!!list?.title);
@@ -94,7 +97,7 @@ export function ListEditor({ list, onClose, onSave, inline = false }: ListEditor
     if (autoPopulate) {
       const count = await autoPopulateFromKeyword(finalList.id, selectedKeywordId);
       if (count > 0) {
-        toast.success(`Added ${count} observation${count === 1 ? '' : 's'} from marked instances.`);
+        toast.success(`Added ${pluralize(count, 'observation')} from marked instances.`);
       }
     }
 

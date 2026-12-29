@@ -127,11 +127,98 @@ export interface ChapterEntities {
   topics: string[];
 }
 
+/** Per-verse membership: which verses in a chapter name at least one person / place. */
+export interface ChapterEntityVerseIndex {
+  book: string;
+  chapter: number;
+  /** Sorted, distinct verse numbers naming at least one person. */
+  peopleVerses: number[];
+  /** Sorted, distinct verse numbers naming at least one place. */
+  placesVerses: number[];
+}
+
 export interface GnosisCrossReference {
   fromVerse: string;
   toVerseStart: string;
   toVerseEnd: string | null;
   votes: number;
+}
+
+/** A cross-reference from a verse in this chapter to an older or later passage in the canon. */
+export interface ChapterCrossRef {
+  /** Source verse number, within this chapter. */
+  verse: number;
+  /** Target passage start, OSIS. */
+  targetRef: string;
+  /** Target passage end, OSIS, when the target is a range. */
+  targetEndRef: string | null;
+  votes: number;
+}
+
+/** Per-chapter index of cross-references to older and later passages, one entry per source verse in each. */
+export interface ChapterCrossRefIndex {
+  book: string;
+  chapter: number;
+  /** Cross-references to older passages. */
+  crossRefs: ChapterCrossRef[];
+  /** Cross-references to later passages. */
+  laterCrossRefs: ChapterCrossRef[];
+}
+
+/**
+ * A person named in a chapter, with the verses that name them. Providers
+ * return lists ordered by verses named (most first), then name, then slug;
+ * consumers rely on that order.
+ */
+export interface ChapterPerson {
+  slug: string;
+  name: string;
+  /** Sorted, distinct verse numbers. */
+  verses: number[];
+}
+
+/** A place with coordinates named in a chapter, with the verses that name it. */
+export interface ChapterPlace {
+  slug: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** Sorted, distinct verse numbers. */
+  verses: number[];
+}
+
+/** An event tied to verses in a chapter. */
+export interface ChapterEvent {
+  slug: string;
+  title: string;
+  startYearDisplay: string | null;
+  sortKey: number | null;
+  participants: { slug: string; name: string }[];
+  /** Sorted, distinct verse numbers. */
+  verses: number[];
+}
+
+/** Where a person or place appears across the canon. */
+export interface EntitySpread {
+  slug: string;
+  /** Earliest OSIS ref in canonical order. */
+  firstRef: string;
+  /** Earliest New Testament OSIS ref in canonical order; null when none. */
+  firstNtRef: string | null;
+  /** Latest OSIS ref in canonical order. */
+  lastRef: string;
+  /** Distinct OSIS book ids, in canonical order. */
+  books: string[];
+}
+
+/** Where a place appears across the canon, with its name. */
+export type PlaceSpread = EntitySpread & { name: string };
+
+/** How many cross-references leave a chapter. */
+export interface ChapterCrossRefCount {
+  book: string;
+  chapter: number;
+  count: number;
 }
 
 // --- Language / Lexicon ---

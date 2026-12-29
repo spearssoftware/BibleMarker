@@ -9,8 +9,19 @@ import Database from '@tauri-apps/plugin-sql';
 import { invoke } from '@tauri-apps/api/core';
 import { appDataDir, join } from '@tauri-apps/api/path';
 import type { GnosisDataProvider } from './provider';
+import { isLaterTarget, isOlderTarget } from '@/lib/chapterAnalysis/crossRefs';
+import { BIBLE_BOOKS, getNTBooks } from '@/types';
 import type {
+  ChapterCrossRef,
+  ChapterCrossRefIndex,
   ChapterEntities,
+  ChapterEntityVerseIndex,
+  ChapterEvent,
+  ChapterPerson,
+  ChapterPlace,
+  EntitySpread,
+  PlaceSpread,
+  ChapterCrossRefCount,
   GnosisCrossReference,
   GnosisDictionaryEntry,
   GnosisDictionaryDefinition,
@@ -209,13 +220,13 @@ export class GnosisLocalDb implements GnosisDataProvider {
 
   async getBookChapterYears(book: string): Promise<Map<number, { year: number; yearDisplay: string }>> {
     const db = await this.db();
-    const rows: any[] = await db.select(
+    const rows: { osis_ref: string; year: number; year_display: string }[] = await db.select(
       'SELECT osis_ref, year, year_display FROM chapter_timeline WHERE osis_ref LIKE ?',
       [`${book}.%`]
     );
     const result = new Map<number, { year: number; yearDisplay: string }>();
     for (const r of rows) {
-      const ch = parseInt(r.osis_ref.split('.')[1], 10);
+      const ch = parseOsisChapter(r.osis_ref);
       if (!isNaN(ch)) result.set(ch, { year: r.year, yearDisplay: r.year_display });
     }
     return result;
@@ -271,6 +282,249 @@ export class GnosisLocalDb implements GnosisDataProvider {
     }
 
     return { book, chapter, people, places, events, topics };
+  }
+
+  /**
+   * Which verses in the chapter name at least one person / place. Same JOIN
+   * shape as `getChapterEntities` but selecting `v.osis_ref` (person + place
+   * branches only — the checklist has no use for events/topics here) so the
+   * verse number can be parsed out instead of discarded.
+   */
+  async getChapterEntityVerseIndex(book: string, chapter: number): Promise<ChapterEntityVerseIndex> {
+    const db = await this.db();
+    const prefix = `${book}.${chapter}.%`;
+
+    const rows: { kind: string; osis_ref: string }[] = await db.select(
+      `SELECT 'person' as kind, v.osis_ref FROM person p
+         JOIN person_verse pv ON p.id = pv.person_id
+         JOIN verse v ON pv.verse_id = v.id
+       WHERE v.osis_ref LIKE ?1
+       UNION
+       SELECT 'place', v.osis_ref FROM place pl
+         JOIN place_verse plv ON pl.id = plv.place_id
+         JOIN verse v ON plv.verse_id = v.id
+       WHERE v.osis_ref LIKE ?1`,
+      [prefix]
+    );
+
+    return mapChapterEntityVerseIndexRows(book, chapter, rows);
+  }
+
+  /**
+   * Cross-references from verses in this chapter to older and later passages
+   * elsewhere in the canon (see `isOlderTarget` / `isLaterTarget`), with at
+   * least `minVotes` votes.
+   *
+   * The predicate is `cr.from_verse_id IN (SELECT id FROM verse WHERE
+   * osis_ref LIKE ?1)` rather than a `LIKE` on a joined column — the latter
+   * forces SQLite to scan every row of the 345k-row `cross_reference` table,
+   * while this form uses the index on `from_verse_id` (~7x faster). No SQL
+   * `LIMIT`: "older"/"later" is decided afterward in JS, so limiting here would drop
+   * rows that survive that filter (worst case ~257 rows to map — negligible).
+   */
+  async getChapterCrossRefIndex(book: string, chapter: number, minVotes: number): Promise<ChapterCrossRefIndex> {
+    const db = await this.db();
+    const prefix = `${book}.${chapter}.%`;
+
+    const rows: { from_ref: string; to_start: string; to_end: string | null; votes: number }[] = await db.select(
+      `SELECT vf.osis_ref as from_ref, vs.osis_ref as to_start, ve.osis_ref as to_end, cr.votes
+         FROM cross_reference cr
+         JOIN verse vf ON cr.from_verse_id = vf.id
+         JOIN verse vs ON cr.to_verse_start_id = vs.id
+         LEFT JOIN verse ve ON cr.to_verse_end_id = ve.id
+       WHERE cr.from_verse_id IN (SELECT id FROM verse WHERE osis_ref LIKE ?1)
+         AND cr.votes >= ?2
+       ORDER BY cr.votes DESC, vs.osis_ref`,
+      [prefix, minVotes]
+    );
+
+    return mapChapterCrossRefIndexRows(book, chapter, rows);
+  }
+
+  /** People named in the chapter, with the verses naming each. */
+  async getChapterPeople(book: string, chapter: number): Promise<ChapterPerson[]> {
+    const db = await this.db();
+    const range = chapterRange(book, chapter);
+
+    const rows: { slug: string; name: string; osis_ref: string }[] = await db.select(
+      `SELECT p.slug, p.name, v.osis_ref FROM person p
+         JOIN person_verse pv ON p.id = pv.person_id
+         JOIN verse v ON pv.verse_id = v.id
+       WHERE ${range.where}`,
+      range.params
+    );
+
+    return mapChapterPeopleRows(rows);
+  }
+
+  /** Places that have coordinates and are named in the chapter. */
+  async getChapterPlaces(book: string, chapter: number): Promise<ChapterPlace[]> {
+    const db = await this.db();
+    const range = chapterRange(book, chapter);
+
+    const rows: {
+      slug: string;
+      name: string;
+      latitude: number | null;
+      longitude: number | null;
+      osis_ref: string;
+    }[] = await db.select(
+      `SELECT pl.slug, pl.name, pl.latitude, pl.longitude, v.osis_ref FROM place pl
+         JOIN place_verse plv ON pl.id = plv.place_id
+         JOIN verse v ON plv.verse_id = v.id
+       WHERE pl.latitude IS NOT NULL AND pl.longitude IS NOT NULL AND ${range.where}`,
+      range.params
+    );
+
+    return mapChapterPlaceRows(rows);
+  }
+
+  /**
+   * Events tied to verses in the chapter, with their participants. Two
+   * concurrent queries: the events with their verses, and participants
+   * selected through a subquery on the same chapter range so no id list has to
+   * be bound.
+   */
+  async getChapterEvents(book: string, chapter: number): Promise<ChapterEvent[]> {
+    const db = await this.db();
+    const range = chapterRange(book, chapter);
+
+    const [eventRows, participantRows] = await Promise.all([
+      db.select<
+        {
+          slug: string;
+          title: string;
+          start_year_display: string | null;
+          sort_key: number | null;
+          osis_ref: string;
+        }[]
+      >(
+        `SELECT e.slug, e.title, e.start_year_display, e.sort_key, v.osis_ref FROM event e
+           JOIN event_verse ev ON e.id = ev.event_id
+           JOIN verse v ON ev.verse_id = v.id
+         WHERE ${range.where}`,
+        range.params
+      ),
+      db.select<{ event_slug: string; slug: string; name: string }[]>(
+        `SELECT e.slug as event_slug, p.slug, p.name FROM event_participant ep
+           JOIN event e ON ep.event_id = e.id
+           JOIN person p ON ep.person_id = p.id
+         WHERE ep.event_id IN (
+           SELECT ev.event_id FROM event_verse ev
+           WHERE ev.verse_id IN (SELECT v.id FROM verse v WHERE ${range.where})
+         )`,
+        range.params
+      ),
+    ]);
+    if (eventRows.length === 0) return [];
+
+    return mapChapterEventRows(eventRows, participantRows);
+  }
+
+  /**
+   * First and last appearance (canonical order) and books for each of the
+   * given people. Aggregated in SQL to one row per person and book (the
+   * earliest and latest `chapter * 1000 + verse` in it) rather than every verse row: Matthew 1's
+   * people alone would otherwise return thousands of rows.
+   */
+  async getPeopleSpread(slugs: string[]): Promise<EntitySpread[]> {
+    if (slugs.length === 0) return [];
+    const db = await this.db();
+
+    const rows: EntitySpreadRow[] = await db.select(
+      spreadSql(
+        'p.slug',
+        `person p
+         JOIN person_verse pv ON p.id = pv.person_id
+         JOIN verse v ON pv.verse_id = v.id`,
+        `WHERE p.slug IN (${placeholdersFor(slugs)})`,
+        'p.id'
+      ),
+      slugs
+    );
+
+    return mapEntitySpreadRows(rows);
+  }
+
+  /**
+   * `getPeopleSpread` for places. No coordinate filter: "first mention" and
+   * "only here" facts must see places the map cannot plot.
+   */
+  async getPlacesSpread(slugs: string[]): Promise<PlaceSpread[]> {
+    if (slugs.length === 0) return [];
+    const db = await this.db();
+
+    const rows: (EntitySpreadRow & { name: string })[] = await db.select(
+      spreadSql(
+        'pl.slug, pl.name',
+        `place pl
+         JOIN place_verse plv ON pl.id = plv.place_id
+         JOIN verse v ON plv.verse_id = v.id`,
+        `WHERE pl.slug IN (${placeholdersFor(slugs)})`,
+        'pl.id'
+      ),
+      slugs
+    );
+
+    const nameBySlug = new Map(rows.map((r) => [r.slug, r.name]));
+    return mapEntitySpreadRows(rows).map((spread) => ({ ...spread, name: nameBySlug.get(spread.slug) ?? spread.slug }));
+  }
+
+  /**
+   * Spread of each name across every person AND place bearing it, matched
+   * case-insensitively. Rows are keyed by the lowercased name (returned as
+   * `slug`): "first mention" and "only here" are claims about a name, and
+   * `john` the person and a place called John share one. Names are expected
+   * lowercased; SQLite's `lower()` folds ASCII only.
+   */
+  async getNameSpread(names: string[]): Promise<EntitySpread[]> {
+    if (names.length === 0) return [];
+    const db = await this.db();
+    const placeholders = placeholdersFor(names);
+
+    // Entity ids are resolved first (`lower(name)` cannot use the name index
+    // for lookup, but the entity tables are small) so the verse-link tables
+    // are searched by id instead of scanned.
+    const rows: EntitySpreadRow[] = await db.select(
+      spreadSql(
+        'n.name_key AS slug',
+        `(
+           SELECT lower(p.name) AS name_key, pv.verse_id FROM person p
+             JOIN person_verse pv ON p.id = pv.person_id
+            WHERE p.id IN (SELECT id FROM person WHERE lower(name) IN (${placeholders}))
+           UNION ALL
+           SELECT lower(pl.name) AS name_key, plv.verse_id FROM place pl
+             JOIN place_verse plv ON pl.id = plv.place_id
+            WHERE pl.id IN (SELECT id FROM place WHERE lower(name) IN (${placeholders}))
+         ) n
+         JOIN verse v ON n.verse_id = v.id`,
+        '',
+        'n.name_key'
+      ),
+      names
+    );
+
+    return mapEntitySpreadRows(rows);
+  }
+
+  /**
+   * Cross-references leaving each chapter, Bible-wide, with at least
+   * `minVotes` votes. Grouped in SQL on the from verse (~624 rows at 20 votes).
+   * Counts every outgoing reference, including same-book and NT-to-NT ones,
+   * unlike the older/later rules, which drop those.
+   */
+  async getCrossRefCountsByChapter(minVotes: number): Promise<ChapterCrossRefCount[]> {
+    const db = await this.db();
+
+    return db.select(
+      `SELECT substr(v.osis_ref, 1, instr(v.osis_ref, '.') - 1) AS book,
+              CAST(${OSIS_REST} AS INTEGER) AS chapter, COUNT(*) AS count
+         FROM cross_reference cr
+         JOIN verse v ON cr.from_verse_id = v.id
+       WHERE cr.votes >= ?1
+       GROUP BY book, chapter`,
+      [minVotes]
+    );
   }
 
   // --- People ---
@@ -850,6 +1104,274 @@ function mapLocalPersonSummary(r: any): GnosisPerson {
     nameMeaning: r.name_meaning ?? null,
     peopleGroups: [],
     datesConfidence: r.dates_confidence ?? null,
+  };
+}
+
+/**
+ * OSIS refs are `Book.Chapter` or `Book.Chapter.Verse` (OSIS ids never
+ * contain a dot themselves), so the chapter is always the second
+ * '.'-separated segment and the verse — when present — is the last one.
+ * Shared by `getBookChapterYears` (chapter-only refs) and
+ * `mapChapterEntityVerseIndexRows` (chapter+verse refs).
+ */
+function parseOsisChapter(osisRef: string): number {
+  return parseInt(osisRef.split('.')[1], 10);
+}
+
+/**
+ * Returns the verse number from an OSIS ref's last dot-separated segment —
+ * safe because OSIS ids in `verse` never contain a dot themselves, so the
+ * final segment is always the verse for a `Book.Chapter.Verse` ref. Shared by
+ * `mapChapterEntityVerseIndexRows` and `mapChapterCrossRefIndexRows`.
+ */
+function parseOsisVerse(osisRef: string): number {
+  const segments = osisRef.split('.');
+  return parseInt(segments[segments.length - 1], 10);
+}
+
+/**
+ * Maps `getChapterEntityVerseIndex`'s raw `{kind, osis_ref}` rows into sorted,
+ * distinct verse-number lists. Exported so the mapping can be unit-tested
+ * without a mocked SQLite connection.
+ */
+export function mapChapterEntityVerseIndexRows(
+  book: string,
+  chapter: number,
+  rows: { kind: string; osis_ref: string }[]
+): ChapterEntityVerseIndex {
+  const peopleVerses = new Set<number>();
+  const placesVerses = new Set<number>();
+  const buckets: Record<string, Set<number>> = { person: peopleVerses, place: placesVerses };
+
+  for (const r of rows) {
+    const verse = parseOsisVerse(r.osis_ref);
+    if (isNaN(verse)) continue;
+    buckets[r.kind]?.add(verse);
+  }
+
+  return {
+    book,
+    chapter,
+    peopleVerses: Array.from(peopleVerses).sort((a, b) => a - b),
+    placesVerses: Array.from(placesVerses).sort((a, b) => a - b),
+  };
+}
+
+/**
+ * Index-friendly chapter filter on `verse` aliased `v`: `osis_ref` sorts
+ * between `Gen.12.` and `Gen.12/` ('/' is the character after '.'), so SQLite
+ * can range-scan `idx_verse_osis_ref` where `LIKE` would not.
+ */
+export function chapterRange(book: string, chapter: number): { where: string; params: [string, string] } {
+  return {
+    where: 'v.osis_ref >= ?1 AND v.osis_ref < ?2',
+    params: [`${book}.${chapter}.`, `${book}.${chapter}/`],
+  };
+}
+
+/** Adds each valid verse number from `rows` to a per-slug set, keeping first-seen names. */
+function groupVerses<T extends { slug: string; osis_ref: string }>(
+  rows: T[]
+): Map<string, { row: T; verses: Set<number> }> {
+  const bySlug = new Map<string, { row: T; verses: Set<number> }>();
+  for (const r of rows) {
+    const verse = parseOsisVerse(r.osis_ref);
+    if (isNaN(verse)) continue;
+    const entry = bySlug.get(r.slug);
+    if (entry) entry.verses.add(verse);
+    else bySlug.set(r.slug, { row: r, verses: new Set([verse]) });
+  }
+  return bySlug;
+}
+
+const sortedVerses = (verses: Set<number>): number[] => Array.from(verses).sort((a, b) => a - b);
+
+/** Groups `{slug, name, osis_ref}` rows by person; most verses first, then name, then slug. */
+export function mapChapterPeopleRows(rows: { slug: string; name: string; osis_ref: string }[]): ChapterPerson[] {
+  return Array.from(groupVerses(rows).values())
+    .map(({ row, verses }) => ({ slug: row.slug, name: row.name, verses: sortedVerses(verses) }))
+    .sort(
+      (a, b) =>
+        b.verses.length - a.verses.length ||
+        a.name.localeCompare(b.name) ||
+        a.slug.localeCompare(b.slug)
+    );
+}
+
+type PlaceRow = { slug: string; name: string; latitude: number | null; longitude: number | null; osis_ref: string };
+type PlaceRowWithCoords = PlaceRow & { latitude: number; longitude: number };
+
+/** Groups place rows by slug, dropping places without coordinates; ordered by first verse, then name, then slug. */
+export function mapChapterPlaceRows(rows: PlaceRow[]): ChapterPlace[] {
+  const withCoords = rows.filter((r): r is PlaceRowWithCoords => r.latitude !== null && r.longitude !== null);
+  return Array.from(groupVerses(withCoords).values())
+    .map(({ row, verses }) => ({
+      slug: row.slug,
+      name: row.name,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      verses: sortedVerses(verses),
+    }))
+    .sort((a, b) => a.verses[0] - b.verses[0] || a.name.localeCompare(b.name) || a.slug.localeCompare(b.slug));
+}
+
+/**
+ * Groups event rows by slug and attaches participants (name, then slug).
+ * Sorted by `sortKey` ascending with nulls last, then slug — several events
+ * can share a `sort_key` (Genesis 12's abraham-enters-canaan and
+ * abrahamic-covenant do), so the slug tiebreak keeps the order stable.
+ */
+export function mapChapterEventRows(
+  eventRows: {
+    slug: string;
+    title: string;
+    start_year_display: string | null;
+    sort_key: number | null;
+    osis_ref: string;
+  }[],
+  participantRows: { event_slug: string; slug: string; name: string }[]
+): ChapterEvent[] {
+  const participantsByEvent = new Map<string, { slug: string; name: string }[]>();
+  for (const p of participantRows) {
+    const list = participantsByEvent.get(p.event_slug) ?? [];
+    list.push({ slug: p.slug, name: p.name });
+    participantsByEvent.set(p.event_slug, list);
+  }
+
+  return Array.from(groupVerses(eventRows).values())
+    .map(({ row, verses }) => ({
+      slug: row.slug,
+      title: row.title,
+      startYearDisplay: row.start_year_display ?? null,
+      sortKey: row.sort_key ?? null,
+      participants: (participantsByEvent.get(row.slug) ?? []).sort(
+        (a, b) => a.name.localeCompare(b.name) || a.slug.localeCompare(b.slug)
+      ),
+      verses: sortedVerses(verses),
+    }))
+    .sort((a, b) => {
+      if (a.sortKey !== b.sortKey) {
+        if (a.sortKey === null) return 1;
+        if (b.sortKey === null) return -1;
+        return a.sortKey - b.sortKey;
+      }
+      return a.slug.localeCompare(b.slug);
+    });
+}
+
+const BOOK_ORDER = new Map(BIBLE_BOOKS.map((b) => [b.id, b.order]));
+const NT_BOOKS = new Set(getNTBooks().map((b) => b.id));
+
+/** SQL for `chapter * 1000 + verse` from an `osis_ref` column aliased `v`. */
+const OSIS_REST = "substr(v.osis_ref, instr(v.osis_ref, '.') + 1)";
+const CHAPTER_VERSE_KEY = `CAST(${OSIS_REST} AS INTEGER) * 1000 + CAST(substr(${OSIS_REST}, instr(${OSIS_REST}, '.') + 1) AS INTEGER)`;
+
+const placeholdersFor = (values: unknown[]) => values.map((_, i) => `?${i + 1}`).join(', ');
+
+/**
+ * Per-entity, per-book first and last `chapter * 1000 + verse` key query.
+ * `from` must join `verse v`; `where` is empty or a full WHERE clause.
+ */
+function spreadSql(columns: string, from: string, where: string, groupKey: string): string {
+  return `SELECT ${columns}, substr(v.osis_ref, 1, instr(v.osis_ref, '.') - 1) AS book,
+              MIN(${CHAPTER_VERSE_KEY}) AS first_key, MAX(${CHAPTER_VERSE_KEY}) AS last_key
+         FROM ${from}
+       ${where}
+       GROUP BY ${groupKey}, book`;
+}
+
+/** One person's (or place's) per-book first and last `chapter * 1000 + verse` key. */
+interface EntitySpreadRow {
+  slug: string;
+  book: string;
+  first_key: number;
+  last_key: number;
+}
+
+/**
+ * Per-entity first and last appearance and books, by canonical order (book
+ * order, then numeric chapter, then numeric verse — never string order, which
+ * would put 1Chr before Gen). Rows are the spread queries' per-book minimums
+ * and maximums, where each key is `chapter * 1000 + verse`; the
+ * canonically-earliest book gives `firstRef`, the earliest NT book
+ * `firstNtRef`, the canonically-latest book `lastRef`. `person.first_mention`
+ * is not used: it is wrong for some people (jesus-son-of-joseph reads
+ * 1Chr.17.13 though Gen.49.10 is earlier). Rows for unknown books are dropped.
+ */
+export function mapEntitySpreadRows(rows: EntitySpreadRow[]): EntitySpread[] {
+  type Hit = { book: string; order: number; first: number; last: number };
+  const bySlug = new Map<string, Hit[]>();
+  for (const r of rows) {
+    const order = BOOK_ORDER.get(r.book);
+    if (order === undefined || !Number.isFinite(r.first_key) || !Number.isFinite(r.last_key)) continue;
+    const hits = bySlug.get(r.slug) ?? [];
+    hits.push({ book: r.book, order, first: r.first_key, last: r.last_key });
+    bySlug.set(r.slug, hits);
+  }
+
+  const refOf = (book: string, key: number) => `${book}.${Math.floor(key / 1000)}.${key % 1000}`;
+  return Array.from(bySlug, ([slug, hits]) => {
+    hits.sort((a, b) => a.order - b.order);
+    const firstNt = hits.find((h) => NT_BOOKS.has(h.book));
+    const last = hits[hits.length - 1];
+    return {
+      slug,
+      firstRef: refOf(hits[0].book, hits[0].first),
+      firstNtRef: firstNt ? refOf(firstNt.book, firstNt.first) : null,
+      lastRef: refOf(last.book, last.last),
+      books: hits.map((h) => h.book),
+    };
+  });
+}
+
+/**
+ * Maps `getChapterCrossRefIndex`'s raw `{from_ref, to_start, to_end, votes}` rows
+ * into a chapter cross-reference index. Exported so the mapping — the "older" and
+ * "later" rules, per-verse dedupe, and sort — can be unit-tested without a mocked SQLite
+ * connection.
+ *
+ * Dedupe keeps the highest-voted row per source verse explicitly (comparing
+ * `votes` rather than relying on row order) so the contract holds even if a
+ * caller ever passes rows in a different order than the query's
+ * `votes DESC, to_start ASC` — the query orders it that way too, but this
+ * function doesn't depend on that.
+ */
+export function mapChapterCrossRefIndexRows(
+  book: string,
+  chapter: number,
+  rows: { from_ref: string; to_start: string; to_end: string | null; votes: number }[]
+): ChapterCrossRefIndex {
+  const olderByVerse = new Map<number, ChapterCrossRef>();
+  const laterByVerse = new Map<number, ChapterCrossRef>();
+
+  for (const r of rows) {
+    const verse = parseOsisVerse(r.from_ref);
+    if (isNaN(verse)) continue;
+    const targetBookId = r.to_start.split('.')[0];
+    const bySourceVerse = isOlderTarget(book, targetBookId)
+      ? olderByVerse
+      : isLaterTarget(book, targetBookId)
+        ? laterByVerse
+        : null;
+    if (!bySourceVerse) continue;
+
+    const existing = bySourceVerse.get(verse);
+    if (existing && existing.votes >= r.votes) continue; // keep the higher-voted cross-reference for this verse
+
+    bySourceVerse.set(verse, {
+      verse,
+      targetRef: r.to_start,
+      targetEndRef: r.to_end ?? null,
+      votes: r.votes ?? 0,
+    });
+  }
+
+  const byVerse = (a: ChapterCrossRef, b: ChapterCrossRef) => a.verse - b.verse;
+  return {
+    book,
+    chapter,
+    crossRefs: Array.from(olderByVerse.values()).sort(byVerse),
+    laterCrossRefs: Array.from(laterByVerse.values()).sort(byVerse),
   };
 }
 

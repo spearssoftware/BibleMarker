@@ -4,7 +4,7 @@
  * Main application component with SWORD modules and ESV API support.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBibleStore } from '@/stores/bibleStore';
 import { useAnnotationStore } from '@/stores/annotationStore';
 import { useStudyStore } from '@/stores/studyStore';
@@ -19,18 +19,21 @@ import { useConclusionStore } from '@/stores/conclusionStore';
 import { useInterpretationStore } from '@/stores/interpretationStore';
 import { useApplicationStore } from '@/stores/applicationStore';
 import { useEntityNoteStore } from '@/stores/entityNoteStore';
+import { useReadingPlanStore } from '@/stores/readingPlanStore';
 import { isMarkingStyle } from '@/types';
 import { NavigationBar } from '@/components/BibleReader';
 import { MultiTranslationView } from '@/components/BibleReader/MultiTranslationView';
 import { Toolbar } from '@/components/MarkingToolbar';
 import { SplitLayout, PanelContainer } from '@/components/SplitLayout';
 import { useLayoutOrientation } from '@/hooks/useLayoutOrientation';
+import { useDiscoverDefaultPanel } from '@/hooks/useDiscoverDefaultPanel';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
 import { WelcomeScreen, TranslationLibrary, OnboardingTour } from '@/components/Onboarding';
 import { loadSampleData } from '@/lib/sampleData';
 import { getPreferences, initDatabase } from '@/lib/database';
 import { loadApiConfigs } from '@/lib/bible-api';
 import { initTheme } from '@/lib/theme';
+import { hydrateTextSettings } from '@/lib/textSettings';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useVirtualKeyboard } from '@/hooks/useVirtualKeyboard';
 import { autoBackupService } from '@/lib/autoBackup';
@@ -40,8 +43,36 @@ import { UndoToast, ToastHost, ConfirmDialogHost } from '@/components/shared';
 import { initializeSync, shutdownSync } from '@/lib/sync';
 import { useFeatureFlagsStore } from '@/stores/featureFlagsStore';
 import { checkForUpdateIfDue, fetchWhatsNew, fetchWhatsNewForced } from '@/lib/updateCheck';
-import { isCapacitor } from '@/lib/platform';
-import { UpdateBanner, WhatsNewModal } from '@/components/shared';
+import { isCapacitor, isTauri } from '@/lib/platform';
+import { UpdateBanner, WhatsNewModal, ModesBanner } from '@/components/shared';
+import { usePreferencesStore } from '@/stores/preferencesStore';
+import { seedAppMode } from '@/lib/modeSeed';
+import { useAppModeStore, APP_MODES } from '@/stores/appModeStore';
+import { switchMode } from '@/lib/appMode';
+import { useChromeHold } from '@/stores/chromeStore';
+import { initTelemetry, shutdownTelemetry } from '@/lib/telemetry';
+
+function handleModeShortcut(index: number) {
+  const mode = APP_MODES[index];
+  if (mode) switchMode(mode);
+}
+
+function dismissModesBanner() {
+  useAppModeStore.getState().setModesBannerPending(false);
+}
+
+// Re-hydrate preferences from the DB and seed the app mode on a device that
+// has none. Shared by the initial mount load and the post-sync refresh
+// (`syncDataChanged`), which both need the same sequence. Returns the loaded
+// prefs since the mount site also reads fields off them afterward. `seed` is
+// false while the Welcome screen is showing, so synced preferences cannot
+// assign a mode to a new user before they choose one.
+async function hydratePreferences(seed = true) {
+  const prefs = await getPreferences();
+  usePreferencesStore.getState().hydrate(prefs);
+  if (seed) await seedAppMode(prefs);
+  return prefs;
+}
 
 function GlobalUndoToast() {
   const { message, onUndo, dismiss } = useUndoToastStore();
@@ -59,7 +90,7 @@ export default function App() {
   const { setChapter, currentBook, currentChapter, currentModuleId, setLoading, setError } = useBibleStore();
 
   const { setCurrentModule } = useBibleStore();
-  const { setFontSize, setSymbolOpacity, setSymbolSize, setSymbolPosition, setDefaultMultiWordMarking } = useAnnotationStore();
+  const { setSymbolOpacity, setSymbolSize, setSymbolPosition, setDefaultMultiWordMarking } = useAnnotationStore();
   const { loadStudies } = useStudyStore();
   const { loadActiveView } = useMultiTranslationStore();
   const { loadLists } = useListStore();
@@ -71,6 +102,10 @@ export default function App() {
   const [showTour, setShowTour] = useState(false);
   const [pendingTour, setPendingTour] = useState(false);
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
+  const showWelcomeRef = useRef(showWelcome);
+  useEffect(() => {
+    showWelcomeRef.current = showWelcome;
+  }, [showWelcome]);
 
   // Update check: show banner when new version available (respects checkForUpdates pref, 24h throttle)
   const [updateAvailable, setUpdateAvailable] = useState<{ version: string; url: string } | null>(null);
@@ -79,6 +114,22 @@ export default function App() {
   // What's New popup: shown once after updating to a new version
   const [whatsNew, setWhatsNew] = useState<{ version: string; notes: string[] } | null>(null);
 
+  // Modes banner: shown once after an existing user is assigned a mode.
+  const modesBannerPending = useAppModeStore(state => state.modesBannerPending);
+
+  // The top bar stays shown while a banner or onboarding screen is up.
+  const updateBanner = updateAvailable && !updateBannerDismissed ? (
+    <UpdateBanner
+      version={updateAvailable.version}
+      url={updateAvailable.url}
+      onDismiss={() => setUpdateBannerDismissed(true)}
+    />
+  ) : null;
+  const onboardingShowing = showWelcome || showTranslationLibrary || showTour;
+  const modesBannerShowing = modesBannerPending && !onboardingShowing;
+  useChromeHold('banner', updateBanner !== null || modesBannerShowing);
+  useChromeHold('onboarding', onboardingShowing);
+
   // Initialize theme on mount (before other initialization)
   useEffect(() => {
     initTheme();
@@ -86,7 +137,8 @@ export default function App() {
 
   // Set up keyboard shortcuts for navigation (arrow keys, J/K)
   useKeyboardShortcuts({
-    enabled: true,
+    enabled: !isCheckingOnboarding && !onboardingShowing,
+    onModeShortcut: handleModeShortcut,
   });
 
   // Handle iOS virtual keyboard avoidance
@@ -94,6 +146,7 @@ export default function App() {
 
   // Detect layout orientation for split-view panel
   useLayoutOrientation();
+  useDiscoverDefaultPanel();
 
   // Critical path: DB init + preferences + active view (needed for first render)
   useEffect(() => {
@@ -101,10 +154,8 @@ export default function App() {
       try {
         // Ensure database is initialized (schema migrations) before any queries
         await initDatabase();
-        const prefs = await getPreferences();
-        if (prefs.fontSize) {
-          setFontSize(prefs.fontSize);
-        }
+        const prefs = await hydratePreferences();
+        hydrateTextSettings(prefs);
         if (typeof prefs.symbolOpacity === 'number') {
           setSymbolOpacity(prefs.symbolOpacity);
         }
@@ -129,6 +180,7 @@ export default function App() {
         setIsCheckingOnboarding(false);
         // Load exclusions after DB is ready (needs v6 schema)
         loadExclusions();
+        useReadingPlanStore.getState().loadPlans().catch((err) => console.error('Error loading reading plans:', err));
       } catch (err) {
         console.error('Error loading preferences:', err);
         setIsCheckingOnboarding(false);
@@ -138,7 +190,7 @@ export default function App() {
     
     // Active view is needed for first render
     loadActiveView();
-  }, [setFontSize, setSymbolOpacity, setSymbolSize, setSymbolPosition, setDefaultMultiWordMarking, loadActiveView, loadExclusions]);
+  }, [setSymbolOpacity, setSymbolSize, setSymbolPosition, setDefaultMultiWordMarking, loadActiveView, loadExclusions]);
 
   // Deferred initialization: non-critical work after first render
   useEffect(() => {
@@ -147,6 +199,7 @@ export default function App() {
       loadLists();
       getDebugFlags();
       autoBackupService.start();
+      initTelemetry();
 
       // Fetch remote feature flags first, then start sync. initSyncEngine()
       // reads flag values from the SQLite cache, so the remote fetch must
@@ -177,14 +230,18 @@ export default function App() {
       clearTimeout(id);
       autoBackupService.stop();
       shutdownSync().catch(() => {});
+      shutdownTelemetry().catch(() => {});
     };
   }, [loadStudies, loadLists]);
 
   // Listen for restart onboarding event
   useEffect(() => {
-    const handleRestartOnboarding = async () => {
-      setShowWelcome(true);
+    let tourTimer: ReturnType<typeof setTimeout> | undefined;
+    const handleRestartOnboarding = () => {
+      clearTimeout(tourTimer);
       setShowTour(false);
+      // Wait for the Settings panel to close before the tour measures its targets.
+      tourTimer = setTimeout(() => setShowTour(true), 300);
     };
 
     const handleShowWhatsNew = async () => {
@@ -195,6 +252,7 @@ export default function App() {
     window.addEventListener('restartOnboarding', handleRestartOnboarding);
     window.addEventListener('showWhatsNew', handleShowWhatsNew);
     return () => {
+      clearTimeout(tourTimer);
       window.removeEventListener('restartOnboarding', handleRestartOnboarding);
       window.removeEventListener('showWhatsNew', handleShowWhatsNew);
     };
@@ -224,7 +282,12 @@ export default function App() {
         useInterpretationStore.getState().loadInterpretations(),
         useApplicationStore.getState().loadApplications(),
         useEntityNoteStore.getState().loadNotes(),
+        useReadingPlanStore.getState().loadPlans(),
       ]);
+      // A sync pull may have changed the preferences row, so re-read and
+      // re-hydrate it. The mode is seeded at startup; once one is stored the
+      // seed call inside this is a no-op for the mode.
+      await hydratePreferences(!showWelcomeRef.current);
     };
     window.addEventListener('syncDataChanged', handleSyncDataChanged);
     return () => window.removeEventListener('syncDataChanged', handleSyncDataChanged);
@@ -320,17 +383,20 @@ export default function App() {
       {/* Global error display */}
       <ErrorDisplay />
 
-      {/* Top navigation */}
-      <NavigationBar />
+      {/* Top navigation. The banners ride with it so they never end up under it. */}
+      <NavigationBar
+        banners={
+          <>
+            {/* Below the nav to avoid the iOS status bar. On Tauri the update prompt is a modal, which must stay outside the bar. */}
+            {!isTauri() && updateBanner}
 
-      {/* Update available banner (below nav to avoid iOS status bar overlap) */}
-      {updateAvailable && !updateBannerDismissed && (
-        <UpdateBanner
-          version={updateAvailable.version}
-          url={updateAvailable.url}
-          onDismiss={() => setUpdateBannerDismissed(true)}
-        />
-      )}
+            {/* Modes banner: one-shot, shown once onboarding overlays resolve */}
+            {modesBannerShowing && <ModesBanner onDismiss={dismissModesBanner} />}
+          </>
+        }
+      />
+
+      {isTauri() && updateBanner}
 
       {/* Main reading area with split panel */}
       <SplitLayout panel={<PanelContainer />}>

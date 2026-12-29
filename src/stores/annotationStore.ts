@@ -18,6 +18,7 @@ import type {
 } from '@/types';
 import { DEFAULT_MARKING_PREFERENCES } from '@/types';
 import { updatePreferences } from '@/lib/database';
+import type { ScriptureFont, Theme } from '@/lib/theme';
 
 export interface TextSelection {
   moduleId: string;
@@ -60,7 +61,11 @@ interface AnnotationState {
   // Preferences
   preferences: MarkingPreferences;
   fontSize: FontSize;
-  scriptureFont: 'crimson-pro' | 'lora' | 'merriweather' | 'literata';
+  scriptureFont: ScriptureFont;
+  theme: Theme;
+  highContrast: boolean;
+  /** Read-only preference: Study always shows verse numbers. */
+  showVerseNumbers: boolean;
   symbolOpacity: number;
   symbolSize: number;
   symbolPosition: 'above' | 'behind';
@@ -83,7 +88,10 @@ interface AnnotationState {
   setNotes: (notes: Note[]) => void;
   setPreferences: (prefs: MarkingPreferences) => void;
   setFontSize: (size: FontSize) => void;
-  setScriptureFont: (font: 'crimson-pro' | 'lora' | 'merriweather' | 'literata') => void;
+  setScriptureFont: (font: ScriptureFont) => void;
+  setTheme: (theme: Theme) => void;
+  setHighContrast: (enabled: boolean) => void;
+  setShowVerseNumbers: (show: boolean) => void;
   setSymbolOpacity: (opacity: number) => void;
   setSymbolSize: (size: number) => void;
   setSymbolPosition: (position: 'above' | 'behind') => void;
@@ -112,6 +120,9 @@ export const useAnnotationStore = create<AnnotationState>((set, get) => ({
   preferences: DEFAULT_MARKING_PREFERENCES,
   fontSize: 'base',
   scriptureFont: 'crimson-pro',
+  theme: 'auto',
+  highContrast: false,
+  showVerseNumbers: true,
   symbolOpacity: 0.85,
   symbolSize: 1.8,
   symbolPosition: 'behind',
@@ -148,6 +159,12 @@ export const useAnnotationStore = create<AnnotationState>((set, get) => ({
   setFontSize: (fontSize) => set({ fontSize }),
 
   setScriptureFont: (scriptureFont) => set({ scriptureFont }),
+
+  setTheme: (theme) => set({ theme }),
+
+  setHighContrast: (highContrast) => set({ highContrast }),
+
+  setShowVerseNumbers: (showVerseNumbers) => set({ showVerseNumbers }),
 
   setSymbolOpacity: (symbolOpacity) => set({ symbolOpacity }),
 

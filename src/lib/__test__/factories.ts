@@ -4,6 +4,11 @@ import type {
   InterpretationEntry, ApplicationEntry,
 } from '@/types';
 import type { SyncStatus } from '@/lib/sync';
+import type { TextSelection } from '@/stores/annotationStore';
+import type { DiscoveryContext } from '@/stores/discoveryStore';
+import type { CrossRefPassageRow } from '@/hooks/useCrossRefPassages';
+import type { ChapterAnalysis, ConnectorHit } from '@/lib/chapterAnalysis';
+import type { ChapterCrossRef, ChapterCrossRefIndex, ChapterEntities, ChapterEntityVerseIndex } from '@/types';
 
 export const ISO = '2025-01-01T00:00:00.000Z';
 
@@ -158,6 +163,98 @@ export function makeApplication(overrides?: Partial<ApplicationEntry>): Applicat
     verseRef: makeVerseRef(),
     createdAt: new Date(ISO),
     updatedAt: new Date(ISO),
+    ...overrides,
+  };
+}
+
+export function makeTextSelection(overrides?: Partial<TextSelection>): TextSelection {
+  return {
+    moduleId: 'sword-NASB',
+    book: 'John',
+    chapter: 1,
+    startVerse: 3,
+    endVerse: 3,
+    text: 'Word',
+    ...overrides,
+  };
+}
+
+export function makeChapterAnalysis(overrides?: Partial<ChapterAnalysis>): ChapterAnalysis {
+  const hit: ConnectorHit = { phrase: 'therefore', category: 'conclusion', verse: 1, start: 0, end: 9 };
+  return {
+    repetition: { token: 'word', display: 'Word', count: 11, firstVerse: 1, lastVerse: 14, occurrences: [], forms: ['word', 'words'] },
+    connectors: [hit],
+    connectorRangesByVerse: new Map([[1, [hit]]]),
+    ...overrides,
+  };
+}
+
+export function makeChapterEntities(overrides?: Partial<ChapterEntities>): ChapterEntities {
+  return {
+    book: 'John',
+    chapter: 1,
+    people: [],
+    places: [],
+    events: [],
+    topics: [],
+    ...overrides,
+  };
+}
+
+export function makeChapterEntityVerseIndex(overrides?: Partial<ChapterEntityVerseIndex>): ChapterEntityVerseIndex {
+  return {
+    book: 'John',
+    chapter: 1,
+    peopleVerses: [],
+    placesVerses: [],
+    ...overrides,
+  };
+}
+
+export function makeChapterCrossRef(overrides?: Partial<ChapterCrossRef>): ChapterCrossRef {
+  return {
+    verse: 1,
+    targetRef: 'Gen.1.1',
+    targetEndRef: null,
+    votes: 100,
+    ...overrides,
+  };
+}
+
+export function makeChapterCrossRefIndex(overrides?: Partial<ChapterCrossRefIndex>): ChapterCrossRefIndex {
+  return {
+    book: 'John',
+    chapter: 1,
+    crossRefs: [makeChapterCrossRef()],
+    laterCrossRefs: [],
+    ...overrides,
+  };
+}
+
+export function makeCrossRefPassageRow(overrides?: Partial<CrossRefPassageRow>): CrossRefPassageRow {
+  const crossRef = overrides?.crossRef ?? makeChapterCrossRef({ verse: 29, targetRef: 'Isa.53.7', votes: 100 });
+  return {
+    key: `John.1:${crossRef.verse}:${crossRef.targetRef}`,
+    crossRef,
+    label: 'Isaiah 53:7',
+    jumpTarget: { book: 'Isa', chapter: 53, verse: 7 },
+    sourceRefLabel: 'John 1:29',
+    sourceText: 'Behold, the Lamb of God who takes away the sin of the world',
+    status: 'ready',
+    targetVerses: [{ verse: 7, text: 'He was led like a lamb to the slaughter' }],
+    shared: ['lamb'],
+    ...overrides,
+  };
+}
+
+export function makeDiscoveryContext(overrides?: Partial<DiscoveryContext>): DiscoveryContext {
+  return {
+    book: 'John',
+    chapter: 1,
+    translationId: 'sword-NASB',
+    analysis: makeChapterAnalysis(),
+    translationCount: 1,
+    primaryTranslationAbbrev: null,
     ...overrides,
   };
 }
