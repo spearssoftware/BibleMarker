@@ -1,8 +1,8 @@
 # App Store & Play Store Data-Safety Disclosures
 
 Reference for filling in the **Apple App Privacy** labels (App Store Connect) and the
-**Google Play Data safety** form. Reflects the 3.0 release, where account-based cloud
-sync (Cloudflare server + email-OTP accounts) becomes available.
+**Google Play Data safety** form. Reflects the 4.0 release: account-based cloud
+sync (Cloudflare server + email-OTP accounts) and opt-in anonymous usage counts.
 
 > Privacy policy URL for both stores: **https://biblemarker.app/privacy/**
 
@@ -10,14 +10,17 @@ sync (Cloudflare server + email-OTP accounts) becomes available.
 
 | Data | When | Where it goes | Linked to identity? | Purpose |
 |------|------|---------------|---------------------|---------|
-| Install UUID + app version + platform | Every launch, **all users** | `GET /config` → Cloudflare Flagship | Device-linked, not identity-linked | App functionality / remote config |
-| IP address | Any server call (`/config`, `/auth`, `/sync`, `/modules`) | Cloudflare edge | Not used to identify; abuse-prevention only | Analytics-free; security / rate limiting |
+| Install UUID + app version + platform | Every launch, **all users** | `GET /config` → Cloudflare Flagship | Yes, once the user signs in to sync (see next row). Otherwise no | App functionality / remote config |
+| Install UUID with the account | Only if user signs in to sync | D1 (`sessions`, `devices`) and the R2 paths of synced files, all keyed to account | Yes | App functionality (cross-device sync) |
+| IP address | Any server call (`/config`, `/auth`, `/sync`, `/modules`) | Cloudflare edge | Not used to identify; abuse-prevention only | Security / rate limiting |
 | Email address | Only if user creates a sync account | D1 (`accounts`) + Cloudflare Email Sending (delivery) | Yes | Account / authentication |
 | Study content (annotations, notes, keywords, studies) | Only if user creates an account **and** enables sync | R2 blobs keyed to account | Yes (linked to account email) | App functionality (cross-device sync) |
 | Session tokens (hashed) | After sign-in | D1 (`sessions`, SHA-256 only) | Yes | Authentication |
-| ESV API key | Only if user adds one | **Local device only** — never sent to our servers | N/A | App functionality |
+| App settings, including the ESV API key if one was added | Only if user creates an account **and** enables sync | R2 blobs keyed to account | Yes | App functionality (cross-device sync) |
+| Usage counts (event name, feature tag, app version, platform, per-launch random session ID) | Only if user turns on "Share anonymous usage data" (**off by default**) | `POST /events` → Cloudflare Analytics Engine, about 3 months | No | Analytics |
+| NASB download log (module, time, country) | Only if user downloads NASB | Worker log | No | Lockman license reporting |
 
-Key framing: **a user who never signs in shares only the install UUID + version + platform + (edge-level) IP.** Email and study content are collected *only* after explicit account creation and sync opt-in.
+Key framing: **a user who never signs in shares only the install UUID + version + platform + (edge-level) IP.** Email, study content and settings are collected *only* after explicit account creation and sync opt-in. Usage counts are collected *only* after the separate usage-sharing opt-in.
 
 ## Apple — App Privacy (App Store Connect)
 
@@ -35,10 +38,18 @@ Data types to declare:
   - Purposes: App Functionality
 - **Identifiers → Device ID**
   - Collected: Yes (the install UUID, all users)
-  - Linked to user: **No** (random install ID, not identity-linked)
+  - Linked to user: **Yes** (signing in to sync stores the install UUID with the account, next to the email.
+    Apple has one answer for all users, so it is Yes even though it is not linked for users who never sign in)
   - Used for tracking: No
   - Purposes: App Functionality
-- **Diagnostics / Usage Data:** None collected (no analytics SDK).
+- **Usage Data → Product Interaction**
+  - Collected: Yes (only when "Share anonymous usage data" is on)
+  - Linked to user: **No** (the session ID is random, made new at each launch, and never sent with the install UUID or account)
+  - Used for tracking: No
+  - Purposes: Analytics
+  - Being opt-in does not exempt it: Apple's optional-disclosure rule needs every criterion met,
+    including the user submitting the data each time.
+- **Diagnostics:** None collected.
 
 "Used for tracking" is **No** across the board — we don't share data with brokers or use it for cross-app/cross-site advertising.
 
@@ -48,14 +59,15 @@ Data types to declare:
   behalf — Cloudflare — are processors, not third-party "sharing" under
   Play's definition).
 - **Encryption in transit:** Yes (HTTPS/TLS).
-- **User can request deletion:** Yes — in-app account deletion (Settings → Data) plus
+- **User can request deletion:** Yes — in-app account deletion (Settings → Backup & Sync) plus
   contact email.
 
 Data types:
 
 - **Personal info → Email address** — Collected, not shared. Purpose: Account management. Optional (sync only).
-- **App activity / Other user-generated content** — Collected, not shared. Purpose: App functionality. Optional (sync only).
-- **Device or other IDs** — Collected, not shared. Purpose: App functionality (remote config). Always (install UUID).
+- **App activity → App interactions** — Collected, not shared. Purpose: Analytics. Optional (usage sharing only).
+- **App activity → Other user-generated content** — Collected, not shared. Purpose: App functionality. Optional (sync only).
+- **Device or other IDs** — Collected, not shared. Purpose: App functionality (remote config, and sync if signed in). Always (install UUID).
 
 ## Notes / gotchas
 
@@ -65,5 +77,5 @@ Data types:
   email address + the one-time code (to deliver it).
 - Crossway (ESV) calls go device → Crossway directly with the user's own key; we never
   see them — disclose as the user's relationship with Crossway, not ours.
-- iCloud sync (Apple) stores journal files in the user's **own** iCloud account; not
-  collected by us, so it does not appear on these forms.
+- The usage-sharing choice is part of the synced preferences, so turning it on applies to every
+  device signed in to the same account.

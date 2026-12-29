@@ -38,9 +38,10 @@ import { usePanelStore } from '@/stores/panelStore';
 import { useTextSelection, type TranslationChapter } from '@/hooks/useTextSelection';
 import { useChapterAnalysis } from '@/hooks/useChapterAnalysis';
 import { useDiscoveryStore } from '@/stores/discoveryStore';
+import { useDiscoveryEnabled } from '@/lib/discovery-config';
 import { useDiscoveryHost } from '@/hooks/useDiscoveryHost';
 import { getKeywordTapHandler } from '@/lib/keywordTap';
-import { useIsStudyMode, useEffectiveMode, useDiscoverAvailable, openDiscoverPanel, verseMenuItems, verseNumbersVisible, translationBandVisible, topBarCanHide } from '@/lib/appMode';
+import { useIsStudyMode, useEffectiveMode, openDiscoverPanel, verseMenuItems, verseNumbersVisible, translationBandVisible, topBarCanHide } from '@/lib/appMode';
 import { buildCrossRefKeyByVerse } from '@/lib/chapterAnalysis';
 import type { ConnectorHit } from '@/lib/chapterAnalysis';
 import type { VerseLens } from './VerseText';
@@ -104,7 +105,7 @@ export function MultiTranslationView() {
   // keeps working while the reader reads even though the panel is usually
   // unmounted.
   const analysis = useChapterAnalysis(currentBook, currentChapter, primaryTranslationId);
-  const discoverAvailable = useDiscoverAvailable();
+  const discoveryEnabled = useDiscoveryEnabled();
   const lens = useDiscoveryStore(s => s.lens);
   const setActivePrompt = useDiscoveryStore(s => s.setActivePrompt);
   const activateCrossRef = useDiscoveryStore(s => s.activateCrossRef);
@@ -149,7 +150,7 @@ export function MultiTranslationView() {
     analysis,
     translationCount,
     primaryTranslationAbbrev,
-    enabled: discoverAvailable,
+    enabled: discoveryEnabled,
   });
 
   // Build preset map for annotation filtering
@@ -877,9 +878,9 @@ export function MultiTranslationView() {
                   </div>
                 )}
 
-                {/* Verse row */}
+                {/* Verse row. WebKit keeps an old row height when the column narrows unless the rows are max-content. */}
                 <div
-                  className={`grid gap-4 ${gridColsClass} transition-colors duration-200 ${navSelectedVerse === verseNum ? 'bg-scripture-accent/10 dark:bg-scripture-accent/30 rounded-lg px-2 py-1' : ''}`}
+                  className={`grid auto-rows-max gap-4 ${gridColsClass} transition-colors duration-200 ${navSelectedVerse === verseNum ? 'bg-scripture-accent/10 dark:bg-scripture-accent/30 rounded-lg px-2 py-1' : ''}`}
                   data-verse={verseNum}
                 >
                   {translationList.map(({ translation, chapter, isLoading, error }) => {

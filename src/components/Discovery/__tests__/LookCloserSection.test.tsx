@@ -31,7 +31,7 @@ describe('LookCloserSection', () => {
     vi.clearAllMocks();
     resetPrefs();
     useDiscoveryStore.setState({ lens: null, activePrompt: null, context: makeDiscoveryContext({ book: 'Gen', chapter: 12 }) });
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePreferencesStore.setState({ isHydrated: true });
   });
   afterEach(cleanup);
@@ -97,7 +97,7 @@ describe('LookCloserSection', () => {
     }
   });
 
-  it('persists only lookCloserOpen, mapLayer, markingStyle, and discoverPanelClosed', () => {
+  it('persists only lookCloserOpen, mapLayer, markingStyle, and discoverPanelOpen', () => {
     useDiscoveryPrefsStore.getState().setLookCloserOpen(true);
     useDiscoveryPrefsStore.getState().setMapLayer('satellite');
     useDiscoveryPrefsStore.getState().setMarkingStyle('underline');
@@ -107,7 +107,7 @@ describe('LookCloserSection', () => {
       lookCloserOpen: true,
       mapLayer: 'satellite',
       markingStyle: 'underline',
-      discoverPanelClosed: false,
+      discoverPanelOpen: false,
     });
   });
 });

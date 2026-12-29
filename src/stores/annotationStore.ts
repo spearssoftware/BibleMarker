@@ -64,7 +64,7 @@ interface AnnotationState {
   scriptureFont: ScriptureFont;
   theme: Theme;
   highContrast: boolean;
-  /** Read-only preference: Discover and Study always show verse numbers. */
+  /** Read-only preference: Study always shows verse numbers. */
   showVerseNumbers: boolean;
   symbolOpacity: number;
   symbolSize: number;

@@ -40,7 +40,7 @@ const connectorRangesByVerse = groupConnectorsByVerse(hits);
 describe('ConnectorsCard', () => {
   beforeEach(() => {
     useDiscoveryStore.setState({ lens: 'connectors', activePrompt: null });
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePreferencesStore.setState({ isHydrated: true });
     useToastStore.setState({ toasts: [] });
     navigateToVerse.mockClear();

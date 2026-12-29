@@ -20,30 +20,30 @@ function renderIn(mode: AppMode, discoveryEnabled = true) {
 afterEach(cleanup);
 
 describe('GettingStartedSection', () => {
-  it.each(['read', 'discover', 'study'] as const)('lists the modes and drops the inductive intro in %s', mode => {
+  it.each(['read', 'study'] as const)('lists the modes and drops the inductive intro in %s', mode => {
     renderIn(mode);
 
     expect(screen.getByText('Modes')).toBeTruthy();
-    expect(screen.getByText('Just the text. Highlight and mark as you go.', { exact: false })).toBeTruthy();
-    expect(screen.getByText('See the setting, people, places and commentary beside the text.', { exact: false })).toBeTruthy();
+    expect(screen.getByText('Open Discover for the setting, people, places and commentary.', { exact: false })).toBeTruthy();
     expect(screen.getByText('The full inductive toolset', { exact: false })).toBeTruthy();
     expect(screen.queryByText('inductive Bible study method', { exact: false })).toBeNull();
   });
 
-  it('omits Discover from the modes list when the kill switch is off', () => {
+  it('leaves Discover out when the kill switch is off', () => {
     renderIn('read', false);
 
-    expect(screen.queryByText('See the setting, people, places and commentary beside the text.', { exact: false })).toBeNull();
+    expect(screen.getByText('Just the text. Highlight and mark as you go.', { exact: false })).toBeTruthy();
+    expect(screen.queryByText('Discover', { exact: false })).toBeNull();
   });
 
-  it.each(['read', 'discover', 'study'] as const)('shows the verse-number note bullet in %s', mode => {
+  it.each(['read', 'study'] as const)('shows the verse-number note bullet in %s', mode => {
     renderIn(mode);
 
     expect(screen.getByText('Click verse numbers to add inline notes (supports Markdown)')).toBeTruthy();
   });
 
-  it.each(['read', 'discover'] as const)('shows one marking paragraph and no Study-only blocks in %s', mode => {
-    renderIn(mode);
+  it('shows one marking paragraph and no Study-only blocks in Read', () => {
+    renderIn('read');
 
     expect(screen.getByText(MARKING_SENTENCE)).toBeTruthy();
     expect(screen.queryByText('Key Words: Keyword vs Match vs Apply')).toBeNull();
@@ -61,8 +61,8 @@ describe('GettingStartedSection', () => {
     expect(screen.getByText('Open Study Tools (📖 from the toolbar)', { exact: false })).toBeTruthy();
   });
 
-  it('shows Study Tools with Discover wording in Discover', () => {
-    renderIn('discover');
+  it('shows Study Tools with Discover wording in Read', () => {
+    renderIn('read');
 
     expect(screen.getByText('📖 Study Tools')).toBeTruthy();
     expect(
@@ -70,9 +70,13 @@ describe('GettingStartedSection', () => {
     ).toBeTruthy();
   });
 
-  it('hides Study Tools in Read', () => {
-    renderIn('read');
+  it.each([
+    ['read', 'Tap or pull the handle at the edge of the page to open Discover, and tap it again to close it'],
+    ['study', 'Open Discover from the toolbar'],
+  ] as const)('says how to open Discover in %s', (mode, text) => {
+    renderIn(mode);
 
-    expect(screen.queryByText('📖 Study Tools')).toBeNull();
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText('📅 Reading plans')).toBeTruthy();
   });
 });

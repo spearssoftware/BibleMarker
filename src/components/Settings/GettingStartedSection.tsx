@@ -5,14 +5,13 @@
  * features are shown only in Study mode.
  */
 
-import { MODE_DESCRIPTIONS, MODE_LABELS, availableModes, useEffectiveMode } from '@/lib/appMode';
+import { MODE_LABELS, modeDescription, useIsStudyMode } from '@/lib/appMode';
 import { useDiscoveryEnabled } from '@/lib/discovery-config';
+import { APP_MODES } from '@/stores/appModeStore';
 
 export function GettingStartedSection() {
-  const mode = useEffectiveMode();
   const discoveryEnabled = useDiscoveryEnabled();
-  const isStudy = mode === 'study';
-  const offeredModes = availableModes(discoveryEnabled);
+  const isStudy = useIsStudyMode();
 
   return (
     <div className="space-y-4">
@@ -22,9 +21,9 @@ export function GettingStartedSection() {
           <div>
             <div className="font-medium text-scripture-text mb-2">Modes</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-              {offeredModes.map(m => (
+              {APP_MODES.map(m => (
                 <li key={m}>
-                  <strong className="text-scripture-text">{MODE_LABELS[m]}.</strong> {MODE_DESCRIPTIONS[m]}
+                  <strong className="text-scripture-text">{MODE_LABELS[m]}.</strong> {modeDescription(m, discoveryEnabled)}
                 </li>
               ))}
             </ul>
@@ -38,6 +37,29 @@ export function GettingStartedSection() {
               <li>View up to 3 translations side-by-side</li>
               <li>Use arrow keys or J/K to navigate between chapters</li>
               <li>Click verse numbers to add inline notes (supports Markdown)</li>
+              <li>The same menu opens the verse&rsquo;s cross-references and its Hebrew or Greek</li>
+              <li>Change the text size, font and theme from Text options (Aa) in the top bar or the ⋯ menu</li>
+              {!isStudy && <li>The top bar slides away as you scroll down. Scroll up to bring it back</li>}
+            </ul>
+          </div>
+
+          {discoveryEnabled && (
+            <div>
+              <div className="font-medium text-scripture-text mb-2">🧭 Discover</div>
+              <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
+                <li>{isStudy ? 'Open Discover from the toolbar' : 'Tap or pull the handle at the edge of the page to open Discover, and tap it again to close it'}</li>
+                <li>See where and when the chapter happens, who is in it, and which other passages connect to it</li>
+                <li>Read Matthew Henry&rsquo;s commentary beside the text</li>
+              </ul>
+            </div>
+          )}
+
+          <div>
+            <div className="font-medium text-scripture-text mb-2">📅 Reading plans</div>
+            <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
+              <li>Open the ⋯ menu and choose Reading plans to start one</li>
+              <li>Read the whole Bible, a testament or one book in the number of days you choose</li>
+              <li>Behind? Shift my dates moves the plan so today&rsquo;s reading is the next one you haven&rsquo;t finished</li>
             </ul>
           </div>
 
@@ -102,19 +124,17 @@ export function GettingStartedSection() {
             </>
           )}
 
-          {mode !== 'read' && (
-            <div>
-              <div className="font-medium text-scripture-text mb-2">📖 Study Tools</div>
-              <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-                <li>Open Study Tools ({isStudy ? '📖 from the toolbar' : '📖 from links in Discover or a verse number'}) to look up information for what you&rsquo;re reading</li>
-                <li>📖 Chapter: every person, place, topic, and event tied to the current chapter</li>
-                <li>🔎 Search: find any person, place, or topic across the reference data</li>
-                <li>🔤 Strong&rsquo;s: Hebrew and Greek lexicon entries (also accessible from the selection menu)</li>
-                <li>א Hebrew/Greek: original-language word breakdown for the current verse</li>
-                <li>🔗 Cross-Refs: cross-references for the current verse</li>
-              </ul>
-            </div>
-          )}
+          <div>
+            <div className="font-medium text-scripture-text mb-2">📖 Study Tools</div>
+            <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
+              <li>Open Study Tools ({isStudy ? '📖 from the toolbar' : discoveryEnabled ? '📖 from links in Discover or a verse number' : '📖 from a verse number'}) to look up information for what you&rsquo;re reading</li>
+              <li>📖 Chapter: every person, place, topic, and event tied to the current chapter</li>
+              <li>🔎 Search: find any person, place, or topic across the reference data</li>
+              <li>🔤 Strong&rsquo;s: Hebrew and Greek lexicon entries (also accessible from the selection menu)</li>
+              <li>א Hebrew/Greek: original-language word breakdown for the current verse</li>
+              <li>🔗 Cross-Refs: cross-references for the current verse</li>
+            </ul>
+          </div>
 
           <div>
             <div className="font-medium text-scripture-text mb-2">🔎 Search</div>
@@ -128,7 +148,7 @@ export function GettingStartedSection() {
           <div>
             <div className="font-medium text-scripture-text mb-2">💾 Backup & Export</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-              <li>Export data backup (JSON) from Settings → Data for data recovery</li>
+              <li>Export data backup (JSON) from Settings → Backup & Sync for data recovery</li>
               <li>Export study notes (Markdown) for a readable, formatted document</li>
               <li>Save backups to cloud folders (iCloud Drive, Google Drive) for automatic syncing</li>
               <li>Restore from backups to recover your study work</li>

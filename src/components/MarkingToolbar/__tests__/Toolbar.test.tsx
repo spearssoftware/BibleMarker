@@ -14,7 +14,6 @@ import { usePreferencesStore } from '@/stores/preferencesStore';
 import { useAppModeStore } from '@/stores/appModeStore';
 import { useChromeStore } from '@/stores/chromeStore';
 import { useDiscoveryStore } from '@/stores/discoveryStore';
-import { useDiscoveryPrefsStore } from '@/stores/discoveryPrefsStore';
 import { useFeatureFlagsStore } from '@/stores/featureFlagsStore';
 import { FLAG_KEYS, DEFAULT_FLAGS } from '@/lib/feature-flags';
 import { DEFAULT_MARKING_PREFERENCES } from '@/types';
@@ -175,7 +174,6 @@ describe('Toolbar', () => {
       isCollapsed: false,
       orientation: 'vertical',
     });
-    useDiscoveryPrefsStore.setState({ discoverPanelClosed: false });
     // Default to tools enabled (and hydrated) so existing keyword-flow tests
     // keep working; gating itself is covered by the "tool tabs" suite below.
     useAppModeStore.setState({ mode: 'study' });
@@ -203,19 +201,6 @@ describe('Toolbar', () => {
       expect(useDiscoveryStore.getState().lens).toBeNull();
     });
 
-    it('closes a panel the new effective mode does not offer, without setting the closed flag', () => {
-      useAppModeStore.setState({ mode: 'discover' });
-      usePanelStore.setState({ activePanel: 'reference' });
-      const { rerender } = render(<Toolbar />);
-
-      discoveryEnabled = false;
-      useFeatureFlagsStore.setState({ flags: { ...DEFAULT_FLAGS, [FLAG_KEYS.discoveryEnabled]: false } });
-      rerender(<Toolbar />);
-
-      expect(usePanelStore.getState().activePanel).toBeNull();
-      expect(useDiscoveryPrefsStore.getState().discoverPanelClosed).toBe(false);
-    });
-
     it('keeps a panel Study offers', () => {
       usePanelStore.setState({ activePanel: 'observe' });
       const { rerender } = render(<Toolbar />);
@@ -227,8 +212,8 @@ describe('Toolbar', () => {
       expect(usePanelStore.getState().activePanel).toBe('observe');
     });
 
-    it('keeps Settings when Discover mode falls back to Read', () => {
-      useAppModeStore.setState({ mode: 'discover' });
+    it('keeps Settings in Read', () => {
+      useAppModeStore.setState({ mode: 'read' });
       usePanelStore.setState({ activePanel: 'settings' });
       const { rerender } = render(<Toolbar />);
 
@@ -334,25 +319,6 @@ describe('Toolbar', () => {
       expect(screen.getByTestId('selection-menu')).toBeTruthy();
     });
 
-    it('renders only Discover in Discover mode', () => {
-      act(() => {
-        useAppModeStore.setState({ mode: 'discover' });
-      });
-      render(<Toolbar />);
-
-      expect(tabLabels()).toEqual(['Discover']);
-    });
-
-    it('renders no bar in Discover on a wide layout', () => {
-      act(() => {
-        useAppModeStore.setState({ mode: 'discover' });
-        usePanelStore.setState({ orientation: 'horizontal' });
-      });
-      render(<Toolbar />);
-
-      expect(tabLabels()).toEqual([]);
-    });
-
     it.each(['horizontal', 'vertical'] as const)('renders Discover and the four tools in Study at %s orientation', orientation => {
       act(() => usePanelStore.setState({ orientation }));
       render(<Toolbar />);
@@ -367,17 +333,7 @@ describe('Toolbar', () => {
       expect(tabLabels()).toEqual(TOOL_LABELS);
     });
 
-    it('treats a stored Discover as Read when the kill switch is off', () => {
-      discoveryEnabled = false;
-      act(() => {
-        useAppModeStore.setState({ mode: 'discover' });
-      });
-      render(<Toolbar />);
-
-      expect(tabLabels()).toEqual([]);
-    });
-
-    it.each(['read', 'discover', 'study'] as const)('has no Settings tab in %s mode', mode => {
+    it.each(['read', 'study'] as const)('has no Settings tab in %s mode', mode => {
       act(() => {
         useAppModeStore.setState({ mode });
       });
@@ -407,15 +363,13 @@ describe('Toolbar', () => {
         });
       };
 
-      for (const mode of ['read', 'discover'] as const) {
-        act(() => {
-          useAppModeStore.setState({ mode });
-        });
-        render(<Toolbar />);
-        for (const index of [0, 1, 2, 3]) press(index);
-        expect(usePanelStore.getState().activePanel).toBeNull();
-        cleanup();
-      }
+      act(() => {
+        useAppModeStore.setState({ mode: 'read' });
+      });
+      render(<Toolbar />);
+      for (const index of [0, 1, 2, 3]) press(index);
+      expect(usePanelStore.getState().activePanel).toBeNull();
+      cleanup();
 
       act(() => {
         useAppModeStore.setState({ mode: 'study' });
@@ -435,13 +389,11 @@ describe('Toolbar', () => {
     ] as const)('%s opens its panel only in Study', (eventName, panel) => {
       render(<Toolbar />);
 
-      for (const mode of ['read', 'discover'] as const) {
-        act(() => {
-          useAppModeStore.setState({ mode });
-          window.dispatchEvent(new CustomEvent(eventName));
-        });
-        expect(usePanelStore.getState().activePanel).toBeNull();
-      }
+      act(() => {
+        useAppModeStore.setState({ mode: 'read' });
+        window.dispatchEvent(new CustomEvent(eventName));
+      });
+      expect(usePanelStore.getState().activePanel).toBeNull();
 
       act(() => {
         useAppModeStore.setState({ mode: 'study' });
@@ -452,23 +404,13 @@ describe('Toolbar', () => {
   });
 
   describe('Discover button', () => {
-    it('is present with tools off', () => {
-      act(() => {
-        useAppModeStore.setState({ mode: 'discover' });
-        usePreferencesStore.setState({ isHydrated: true });
-      });
+    it('is present in Study', () => {
       render(<Toolbar />);
       expect(screen.getByLabelText('Discover')).toBeTruthy();
     });
 
-    it('is present with tools on', () => {
-      render(<Toolbar />);
-      expect(screen.getByLabelText('Discover')).toBeTruthy();
-    });
-
-    it.each(['discover', 'study'] as const)('is hidden in %s mode when the Discover kill-switch is off', mode => {
+    it('is hidden in Study when the Discover kill-switch is off', () => {
       discoveryEnabled = false;
-      useAppModeStore.setState({ mode });
       render(<Toolbar />);
       expect(screen.queryByLabelText('Discover')).toBeNull();
     });

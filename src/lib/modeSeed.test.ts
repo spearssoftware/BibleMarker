@@ -75,15 +75,15 @@ describe('seedAppMode', () => {
     expect(await sentEvents()).toEqual([{ name: 'mode_chosen', feature: 'mode_study' }]);
   });
 
-  it('seeds Discover with the banner when inductiveToolsEnabled is false, even with data', async () => {
+  it('seeds Read with the banner when inductiveToolsEnabled is false, even with data', async () => {
     vi.mocked(countRows).mockResolvedValue(5);
 
     await seedAppMode(makePrefs({ inductiveToolsEnabled: false }));
 
-    expect(useAppModeStore.getState().mode).toBe('discover');
+    expect(useAppModeStore.getState().mode).toBe('read');
     expect(useAppModeStore.getState().modesBannerPending).toBe(true);
     expect(countRows).not.toHaveBeenCalled();
-    expect(await sentEvents()).toEqual([{ name: 'mode_chosen', feature: 'mode_discover' }]);
+    expect(await sentEvents()).toEqual([{ name: 'mode_chosen', feature: 'mode_read' }]);
   });
 
   it.each(['marking_presets', 'annotations', 'notes'])(
@@ -98,12 +98,12 @@ describe('seedAppMode', () => {
     }
   );
 
-  it('seeds Discover when the preference is absent and there is no data', async () => {
+  it('seeds Read when the preference is absent and there is no data', async () => {
     await seedAppMode(makePrefs());
 
-    expect(useAppModeStore.getState().mode).toBe('discover');
+    expect(useAppModeStore.getState().mode).toBe('read');
     expect(useAppModeStore.getState().modesBannerPending).toBe(true);
-    expect(await sentEvents()).toEqual([{ name: 'mode_chosen', feature: 'mode_discover' }]);
+    expect(await sentEvents()).toEqual([{ name: 'mode_chosen', feature: 'mode_read' }]);
   });
 
   it('leaves a stored mode untouched', async () => {

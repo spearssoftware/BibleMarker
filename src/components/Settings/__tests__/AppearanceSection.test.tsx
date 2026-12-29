@@ -36,7 +36,7 @@ describe('AppearanceSection modes', () => {
     }
   });
 
-  it.each<AppMode>(['read', 'discover', 'study'])('no longer has Font Size or Scripture Font in %s', mode => {
+  it.each<AppMode>(['read', 'study'])('no longer has Font Size or Scripture Font in %s', mode => {
     renderIn(mode);
 
     for (const name of MOVED_TO_TEXT_OPTIONS) {
@@ -44,8 +44,8 @@ describe('AppearanceSection modes', () => {
     }
   });
 
-  it.each<AppMode>(['read', 'discover'])('hides the Study-only settings in %s', mode => {
-    const { container } = renderIn(mode);
+  it('hides the Study-only settings in Read', () => {
+    const { container } = renderIn('read');
 
     for (const name of STUDY_ONLY) {
       expect(screen.queryByRole('heading', { name })).toBeNull();

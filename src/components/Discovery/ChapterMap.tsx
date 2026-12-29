@@ -69,11 +69,14 @@ export function ChapterMapCanvas({ places, interactive, selectedSlug, onSelect, 
       <MapGL
         ref={mapRef}
         initialViewState={{ longitude: 35.2342, latitude: 31.7767, zoom: 7 }}
-        style={{ width: '100%', height: '100%' }}
+        // Absolute: inside a box capped by max-height, WebKit takes 100% of the uncapped height.
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         mapStyle={getStyles()[mapLayer]}
         interactive={interactive}
         onLoad={handleLoad}
         onError={onError}
+        // A map the reader can move keeps their view; a still one is framed again for its new size.
+        onResize={interactive ? undefined : fitAll}
         attributionControl={{ compact: true }}
       >
         {places.map(place => {
@@ -132,7 +135,7 @@ export function ChapterMap({ places, book, chapter, onMarkerTap, onOpenFullMap }
         interactive={false}
         selectedSlug={selected?.slug ?? null}
         onSelect={handleSelect}
-        className="h-48"
+        className="aspect-[2/1] min-h-48 max-h-64 w-full"
       />
       {selected && (
         <div className="text-sm text-scripture-text">

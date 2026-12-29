@@ -2,42 +2,40 @@
  * App mode helpers
  *
  * Labels and the `switchMode` action; effective-mode resolution lives in
- * `effectiveMode.ts` (re-exported here). The stored mode (`useAppModeStore`) is
- * what the user chose; the effective mode applies
- * the `discovery-enabled` kill switch (a stored 'discover' behaves as Read
- * while it is off) and treats an unseeded mode as Read.
+ * `effectiveMode.ts` (re-exported here) and treats an unseeded mode as Read.
+ * Discover is a panel both modes offer, not a mode; the `discovery-enabled`
+ * kill switch removes it everywhere.
  */
 
-import { useAppModeStore, APP_MODES, type AppMode } from '@/stores/appModeStore';
+import { useAppModeStore, type AppMode } from '@/stores/appModeStore';
 import { getDiscoveryEnabled, useDiscoveryEnabled } from '@/lib/discovery-config';
 import { usePanelStore, type PanelType } from '@/stores/panelStore';
 import { useDiscoveryStore } from '@/stores/discoveryStore';
 import { useDiscoveryPrefsStore } from '@/stores/discoveryPrefsStore';
 import { useAnnotationStore } from '@/stores/annotationStore';
 import { track } from '@/lib/telemetry';
-import { effectiveMode, getEffectiveMode, useEffectiveMode, useIsStudyMode } from '@/lib/effectiveMode';
+import { getEffectiveMode, useEffectiveMode, useIsStudyMode } from '@/lib/effectiveMode';
 
-export { effectiveMode, getEffectiveMode, useEffectiveMode, useIsStudyMode };
+export { getEffectiveMode, useEffectiveMode, useIsStudyMode };
 
 export const MODE_LABELS: Record<AppMode, string> = {
   read: 'Read',
-  discover: 'Discover',
   study: 'Study',
 };
 
-export const MODE_DESCRIPTIONS: Record<AppMode, string> = {
-  read: 'Just the text. Highlight and mark as you go.',
-  discover: 'See the setting, people, places and commentary beside the text.',
-  study: 'The full inductive toolset: key words, observation lists, chapter titles and analysis.',
-};
+export function modeDescription(mode: AppMode, discoveryEnabled: boolean): string {
+  if (mode === 'study') return 'The full inductive toolset: key words, observation lists, chapter titles and analysis.';
+  return discoveryEnabled
+    ? 'Read and mark the text. Open Discover for the setting, people, places and commentary.'
+    : 'Just the text. Highlight and mark as you go.';
+}
 
 export const PANELS_OFFERED: Record<AppMode, readonly PanelType[]> = {
-  read: ['keywords', 'settings', 'plans'],
-  discover: ['keywords', 'settings', 'discovery', 'reference', 'plans'],
+  read: ['keywords', 'settings', 'discovery', 'reference', 'plans'],
   study: ['keywords', 'observe', 'analyze', 'reference', 'settings', 'discovery', 'plans'],
 };
 
-/** Whether `mode` offers `panel`. Study lists 'discovery', but the kill switch removes it everywhere. */
+/** Whether `mode` offers `panel`. Both list 'discovery', but the kill switch removes it everywhere. */
 export function panelOffered(mode: AppMode, discoveryEnabled: boolean, panel: PanelType): boolean {
   if (panel === 'discovery' && !discoveryEnabled) return false;
   return PANELS_OFFERED[mode].includes(panel);
@@ -49,11 +47,6 @@ export function closeUnofferedPanel(mode: AppMode): void {
   if (activePanel && !panelOffered(mode, getDiscoveryEnabled(), activePanel)) closePanel();
 }
 
-/** The modes a user can pick: Discover drops out while the kill switch is off. */
-export function availableModes(discoveryEnabled: boolean): readonly AppMode[] {
-  return APP_MODES.filter(mode => mode !== 'discover' || discoveryEnabled);
-}
-
 export function commitMode(mode: AppMode): void {
   useAppModeStore.getState().setMode(mode);
   track('mode_chosen', { feature: `mode_${mode}` });
@@ -62,8 +55,7 @@ export function commitMode(mode: AppMode): void {
 export type VerseMenuItem = 'heading' | 'note' | 'observation' | 'time' | 'crossRefs' | 'originalLanguage';
 
 const VERSE_MENU_ITEMS: Record<AppMode, ReadonlySet<VerseMenuItem>> = {
-  read: new Set(['note']),
-  discover: new Set(['note', 'crossRefs', 'originalLanguage']),
+  read: new Set(['note', 'crossRefs', 'originalLanguage']),
   study: new Set(['heading', 'note', 'observation', 'time', 'crossRefs', 'originalLanguage']),
 };
 
@@ -72,7 +64,7 @@ export function verseMenuItems(mode: AppMode): ReadonlySet<VerseMenuItem> {
   return VERSE_MENU_ITEMS[mode];
 }
 
-/** `mode` is the effective mode. Discover and Study always show verse numbers: their verse menu holds the cross-references and study actions. */
+/** `mode` is the effective mode. Study always shows verse numbers: its verse menu holds the study actions. */
 export function verseNumbersVisible(mode: AppMode, showVerseNumbers: boolean): boolean {
   return mode !== 'read' || showVerseNumbers;
 }
@@ -87,40 +79,32 @@ export function translationBandVisible(mode: AppMode, translationCount: number, 
   return mode !== 'read' || translationCount > 1 || hasError;
 }
 
-/** `mode` is the effective mode. Only Read hides its top bar: Discover and Study keep their tools in it. */
+/** `mode` is the effective mode. Only Read hides its top bar. */
 export function topBarCanHide(mode: AppMode): boolean {
   return mode === 'read';
 }
 
-/** Discover exists in Discover and Study, and only while the kill switch is on. */
-export function discoverAvailable(mode: AppMode | null, discoveryEnabled: boolean): boolean {
-  return discoveryEnabled && effectiveMode(mode, discoveryEnabled) !== 'read';
-}
-
-export function useDiscoverAvailable(): boolean {
-  const mode = useAppModeStore(state => state.mode);
-  const discoveryEnabled = useDiscoveryEnabled();
-  return discoverAvailable(mode, discoveryEnabled);
-}
-
-/** `mode` is the effective mode. Discover's wide layout shows its panel instead of a bar. */
-export function bottomBarVisible(mode: AppMode, wide: boolean): boolean {
-  if (mode === 'study') return true;
-  return mode === 'discover' && !wide;
+/** `mode` is the effective mode. Only Study has enough tools to need a bar. */
+export function bottomBarVisible(mode: AppMode): boolean {
+  return mode === 'study';
 }
 
 export function useBottomBarVisible(): boolean {
-  const mode = useEffectiveMode();
-  const wide = usePanelStore(state => state.orientation === 'horizontal');
-  return bottomBarVisible(mode, wide);
+  return bottomBarVisible(useEffectiveMode());
+}
+
+/** Whether a closed panel leaves a handle that opens Discover. Study opens it from the tool bar. */
+export function discoverHandleOffered(mode: AppMode, discoveryEnabled: boolean): boolean {
+  return mode === 'read' && discoveryEnabled;
+}
+
+export function useDiscoverHandleOffered(): boolean {
+  return discoverHandleOffered(useEffectiveMode(), useDiscoveryEnabled());
 }
 
 export function switchMode(mode: AppMode): void {
   const previous = getEffectiveMode();
   if (mode === previous) return;
-  if (mode === 'discover' && !getDiscoveryEnabled()) {
-    return;
-  }
 
   (document.activeElement as HTMLElement | null)?.blur();
 
@@ -151,64 +135,44 @@ export function chooseInitialMode(mode: AppMode): void {
     return;
   }
   switchMode(mode);
-  // switchMode returns early when the effective mode already matches (e.g. a
-  // stored Discover with the kill switch off is effectively Read), leaving the
-  // stored mode behind and sending nothing.
-  if (useAppModeStore.getState().mode !== mode) {
-    commitMode(mode);
-  }
   store.setModesBannerPending(false);
+}
+
+// In Read on a wide layout, whether Discover is open carries over to the next launch.
+function rememberDiscoverPanel(open: boolean): void {
+  if (usePanelStore.getState().orientation === 'horizontal' && getEffectiveMode() === 'read') {
+    useDiscoveryPrefsStore.getState().setDiscoverPanelOpen(open);
+  }
 }
 
 export function openDiscoverPanel(): void {
   usePanelStore.getState().openPanel('discovery');
-  // Opening from Study (tool bar, lens) must not undo a choice made in Discover.
-  if (getEffectiveMode() === 'discover') {
-    useDiscoveryPrefsStore.getState().setDiscoverPanelClosed(false);
-  }
+  rememberDiscoverPanel(true);
 }
 
-// Closing Discover in Discover mode on a wide layout is a choice that sticks.
-function rememberDiscoverPanelClosed(wide: boolean): void {
-  if (wide && getEffectiveMode() === 'discover') {
-    useDiscoveryPrefsStore.getState().setDiscoverPanelClosed(true);
-  }
-}
-
+/** The Study tool bar's Discover tab. */
 export function toggleDiscoverPanel(): void {
-  const { activePanel, isCollapsed, orientation, closePanel, setCollapsed } = usePanelStore.getState();
+  const { activePanel, isCollapsed, closePanel, setCollapsed } = usePanelStore.getState();
   if (activePanel !== 'discovery') {
     openDiscoverPanel();
-    return;
-  }
-  if (isCollapsed) {
+  } else if (isCollapsed) {
     setCollapsed(false);
-    return;
+  } else {
+    closePanel();
   }
-  closePanel();
-  rememberDiscoverPanelClosed(orientation === 'horizontal');
 }
 
 /** The user closed the active panel (header close, or a keyword saved while unpinned). */
 export function closePanelFromUser(): void {
   const { activePanel: closing, returnPanel, orientation, closePanel } = usePanelStore.getState();
-  const wide = orientation === 'horizontal';
   closePanel();
-  if (getEffectiveMode() !== 'discover') return;
   if (closing === 'discovery') {
-    rememberDiscoverPanelClosed(wide);
+    rememberDiscoverPanel(false);
     return;
   }
-  if (returnPanel === 'discovery' || (wide && !useDiscoveryPrefsStore.getState().discoverPanelClosed)) {
+  if (getEffectiveMode() !== 'read' || !getDiscoveryEnabled()) return;
+  const openByChoice = orientation === 'horizontal' && useDiscoveryPrefsStore.getState().discoverPanelOpen;
+  if (returnPanel === 'discovery' || openByChoice) {
     usePanelStore.getState().openPanel('discovery');
   }
-}
-
-/** The wide segmented control: choosing the selected Discover segment toggles its panel. */
-export function selectMode(mode: AppMode): void {
-  if (mode === 'discover' && getEffectiveMode() === 'discover') {
-    toggleDiscoverPanel();
-    return;
-  }
-  switchMode(mode);
 }

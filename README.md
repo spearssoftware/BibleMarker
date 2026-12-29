@@ -3,7 +3,7 @@
 [![CI](https://github.com/spearssoftware/BibleMarker/actions/workflows/ci.yml/badge.svg)](https://github.com/spearssoftware/BibleMarker/actions/workflows/ci.yml)
 [![Security](https://github.com/spearssoftware/BibleMarker/actions/workflows/security.yml/badge.svg)](https://github.com/spearssoftware/BibleMarker/actions/workflows/security.yml)
 
-BibleMarker is a local-first Bible study app built for inductive study: mark key words, capture observations, organize notes, and trace connections through Scripture without losing your place.
+BibleMarker is a local-first Bible app for reading and inductive study: mark key words, capture observations, organize notes, and trace connections through Scripture without losing your place.
 
 **Website:** [biblemarker.app](https://biblemarker.app)  
 **iOS:** [Download on the App Store](https://apps.apple.com/us/app/biblemarker/id6759001361)
@@ -31,8 +31,15 @@ BibleMarker is a local-first Bible study app built for inductive study: mark key
 
 ## Features
 
+BibleMarker has two modes, chosen from the top bar. **Read** keeps the page simple. **Study** adds the full inductive toolset.
+
+### 🧭 Discover the chapter
+- **Discover panel**: See where and when a chapter happens, who is in it, and which passages connect to it. In Read, pull the handle at the edge of the page. In Study, use the toolbar
+- **Commentary beside the text**: Matthew Henry's Concise Commentary follows along as you read, offline
+- **Reading plans**: Read the whole Bible, a testament, or one book in the number of days you choose
+
 ### 📖 Read and compare Scripture
-- **NASB 2020 and NASB 1995 bundled**: Start studying right away with no extra setup
+- **Ready to read offline**: The American Standard Version is included, and NASB 2020 and NASB 1995 are free downloads
 - **More translations**: Download additional SWORD modules or connect an optional ESV API key
 - **Offline-first reading**: Keep downloaded translations available without an internet connection
 - **Multi-translation view**: Compare up to 3 translations side-by-side with synchronized scrolling
@@ -52,7 +59,7 @@ BibleMarker is a local-first Bible study app built for inductive study: mark key
 - **Chapter analysis**: Record chapter titles, themes, structure, and study notes in one place
 - **Interpretation worksheet**: Work through what the text means
 - **Application worksheet**: Capture personal application without mixing it into your observation notes
-- **Reference view**: Review people, places, keywords, Strong's entries, and cross references while you study
+- **Study Tools**: Look up people, places, Strong's entries, and cross-references while you study
 
 ### 📚 Organize focused studies
 - **Study system**: Keep keywords, markings, and observations organized by study
@@ -65,13 +72,13 @@ BibleMarker is a local-first Bible study app built for inductive study: mark key
 - **Automatic backups**: Configure backup frequency and retention
 - **Import/export**: Restore or move your full BibleMarker data when needed
 - **Study export**: Export formatted study notes with observations and applications
-- **iCloud sync**: Optionally sync study data between macOS and iOS through iCloud Documents
+- **Sync**: Optionally sign in with your email to keep your study data in step across devices
 
 ### ⚡ Built for daily use
-- **Native app**: Runs on macOS, Windows, Linux, and iOS through Tauri
-- **Keyboard shortcuts**: Navigate with arrow keys, J/K, chapter shortcuts, search, and marking hotkeys
+- **Native app**: Runs on macOS, Windows, Linux, iOS, and Android through Tauri
+- **Keyboard shortcuts**: Change chapters, search, switch modes, and open the Study tools from the keyboard
 - **Appearance options**: Choose dark, light, or system theme and select from multiple scripture fonts
-- **Touch-friendly workflow**: Use the bottom toolbar on iPhone and iPad for Mark, Observe, Analyze, Reference, and Settings
+- **Touch-friendly workflow**: Read with a clear page, or use the Study toolbar for Discover, Key Words, Observe, Analyze, and Study Tools
 
 ## Download & Installation
 
@@ -112,7 +119,7 @@ See [docs/MAC_APP_GUIDE.md](./docs/MAC_APP_GUIDE.md) for detailed macOS-specific
 
 ### Bible Translations
 
-NASB 2020 and NASB 1995 are bundled with the app. Additional translations are available as downloadable SWORD modules in **Settings → Bible → Manage Translations**.
+The American Standard Version is bundled with the app. NASB 2020, NASB 1995, and other translations are available as downloadable SWORD modules in **Settings → Bible → Manage Translations**.
 
 ### ESV API Key (Optional)
 
@@ -120,16 +127,12 @@ For the ESV translation, register for a free API key at [api.esv.org](https://ap
 
 ## Keyboard Shortcuts
 
-### Navigation
-- `↑` / `↓` - Navigate between verses
-- `J` / `K` - Navigate between verses (Vim-style)
-- `←` / `→` - Previous/Next chapter
+- `←` / `→` - Previous/next chapter
+- `J` / `K` - Next/previous chapter (Vim-style)
 - `⌘/Ctrl + F` - Search
-
-### Marking
-- `1` - Quick color 1
-- `2` - Quick color 2
-- `3` - Quick color 3
+- `⌘/Ctrl + 1` - Read
+- `⌘/Ctrl + 2` - Study
+- `1` to `4` - Open Key Words, Observe, Analyze, or Study Tools (in Study)
 
 View all shortcuts in **Settings → Help → Keyboard Shortcuts**
 
@@ -146,7 +149,7 @@ biblemarker/
 │   │   ├── bible-api/   # SWORD module reader + ESV API
 │   │   ├── database.ts  # All CRUD and SQL operations
 │   │   ├── sqlite-db.ts # SQLite driver and migrations
-│   │   ├── sync.ts      # iCloud sync API
+│   │   ├── sync.ts      # Sync API
 │   │   └── ...
 │   └── types/           # TypeScript type definitions
 ├── src-tauri/           # Tauri native app code (Rust)

@@ -48,13 +48,13 @@ import { UpdateBanner, WhatsNewModal, ModesBanner } from '@/components/shared';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { seedAppMode } from '@/lib/modeSeed';
 import { useAppModeStore, APP_MODES } from '@/stores/appModeStore';
-import { selectMode } from '@/lib/appMode';
+import { switchMode } from '@/lib/appMode';
 import { useChromeHold } from '@/stores/chromeStore';
 import { initTelemetry, shutdownTelemetry } from '@/lib/telemetry';
 
 function handleModeShortcut(index: number) {
   const mode = APP_MODES[index];
-  if (mode) selectMode(mode);
+  if (mode) switchMode(mode);
 }
 
 function dismissModesBanner() {

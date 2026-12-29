@@ -68,7 +68,7 @@ function renderCard(overrides: Partial<Parameters<typeof RepetitionCard>[0]> = {
 describe('RepetitionCard', () => {
   beforeEach(() => {
     studyState.activeStudyId = null;
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     usePreferencesStore.setState({ isHydrated: true });
     useMarkingPresetStore.setState({ presets: [] });
     useToastStore.setState({ toasts: [] });

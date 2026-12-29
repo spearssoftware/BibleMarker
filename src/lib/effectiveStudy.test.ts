@@ -15,8 +15,6 @@ describe('effectiveStudyId', () => {
   const cases: [AppMode, string | null, string | null][] = [
     ['read', null, null],
     ['read', 'study-1', null],
-    ['discover', null, null],
-    ['discover', 'study-1', null],
     ['study', null, null],
     ['study', 'study-1', 'study-1'],
   ];
@@ -56,7 +54,7 @@ describe('useEffectiveStudyId and getEffectiveStudyId', () => {
 
   it('yields null for a stored Discover with the kill switch off', () => {
     setDiscoveryEnabled(false);
-    useAppModeStore.setState({ mode: 'discover' });
+    useAppModeStore.setState({ mode: 'read' });
     const { result } = renderHook(() => useEffectiveStudyId());
     expect(result.current).toBeNull();
     expect(getEffectiveStudyId()).toBeNull();

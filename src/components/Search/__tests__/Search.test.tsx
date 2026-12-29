@@ -76,7 +76,7 @@ describe('Search', () => {
     await waitFor(() => expect(screen.getByLabelText('love keyword')).toBeTruthy());
   });
 
-  it.each(['read', 'discover'] as const)('hides the Keywords scope and keyword results in %s', async mode => {
+  it.each(['read'] as const)('hides the Keywords scope and keyword results in %s', async mode => {
     setMode(mode);
     render(<Search onClose={vi.fn()} onNavigate={vi.fn()} />);
 

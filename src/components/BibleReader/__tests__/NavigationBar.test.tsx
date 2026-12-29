@@ -138,10 +138,8 @@ describe('NavigationBar Reading plans item', () => {
 
   it.each([
     ['read', 'vertical', 'Text options'],
-    ['discover', 'vertical', 'Text options'],
     ['study', 'vertical', 'Text options'],
     ['read', 'horizontal', 'Settings'],
-    ['discover', 'horizontal', 'Settings'],
     ['study', 'horizontal', 'Settings'],
   ] as const)('sits directly after Export page in %s on a %s layout, before %s', async (mode, orientation, next) => {
     useAppModeStore.setState({ mode });
@@ -156,7 +154,7 @@ describe('NavigationBar Reading plans item', () => {
     expect(items[at + 1]).toBe(next);
   });
 
-  it.each(['read', 'discover', 'study'] as const)('opens the panel from the menu in %s', async mode => {
+  it.each(['read', 'study'] as const)('opens the panel from the menu in %s', async mode => {
     useAppModeStore.setState({ mode });
     await act(async () => { render(<NavigationBar />); });
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
@@ -257,8 +255,8 @@ describe('NavigationBar hiding', () => {
     expect(chrome().hasAttribute('data-hidden')).toBe(false);
   });
 
-  it.each(['study', 'discover'] as const)('never hides in %s and stays in the page flow', async (mode) => {
-    useAppModeStore.setState({ mode });
+  it('never hides in Study and stays in the page flow', async () => {
+    useAppModeStore.setState({ mode: 'study' });
     useChromeStore.setState({ scrollHidden: true });
     await act(async () => { render(<NavigationBar />); });
     expect(chrome().hasAttribute('data-hidden')).toBe(false);

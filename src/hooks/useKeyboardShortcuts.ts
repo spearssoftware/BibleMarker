@@ -23,7 +23,7 @@ const TOOLBAR_TOOLS = [
 
 // Matched on `e.code` so the shortcut works on non-QWERTY layouts, where the
 // digit row produces other characters (e.g. `&` on AZERTY).
-const MODE_SHORTCUT_CODES: readonly string[] = ['Digit1', 'Digit2', 'Digit3'];
+const MODE_SHORTCUT_CODES: readonly string[] = ['Digit1', 'Digit2'];
 
 export function useKeyboardShortcuts({
   onToolbarTool,
@@ -156,8 +156,7 @@ export function getKeyboardShortcutsHelp(isStudyMode: boolean): Array<{ keys: st
     { keys: ['Cmd/Ctrl', 'F'], description: 'Search' },
     ...toolRows,
     { keys: ['Cmd/Ctrl', '1'], description: 'Read mode' },
-    { keys: ['Cmd/Ctrl', '2'], description: 'Discover mode' },
-    { keys: ['Cmd/Ctrl', '3'], description: 'Study mode' },
+    { keys: ['Cmd/Ctrl', '2'], description: 'Study mode' },
     { keys: ['Esc'], description: 'Close modals/overlays' },
   ];
 }

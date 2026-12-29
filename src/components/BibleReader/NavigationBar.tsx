@@ -397,9 +397,9 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                 e.preventDefault();
                 e.stopPropagation();
               }}
-              className={`px-3 py-2 rounded-lg font-ui font-semibold text-sm transition-all duration-200
+              className={`px-3 py-2 rounded-lg font-ui font-semibold text-lg transition-all duration-200
                          border border-scripture-border/30 touch-target h-[36px] flex items-center justify-center
-                         select-none
+                         select-none mr-2
                          ${showTextOptions
                            ? 'bg-scripture-accent text-scripture-bg shadow-md'
                            : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
