@@ -74,11 +74,11 @@ export function useRestoreReadingPosition(
     // Opens the save gate and stores where the reader actually is. The
     // tracker's reports were dropped while the gate was closed and it will not
     // repeat an unchanged verse, so its current value is saved here.
-    const settleAndSave = (fallbackVerse?: number) => {
+    const settleAndSave = () => {
       anchorDeadlineRef.current = null;
       settleRestore();
-      const current = useReadingPositionStore.getState().currentVerse ?? fallbackVerse;
-      if (current !== undefined) saveCurrentLocation(current);
+      const current = useReadingPositionStore.getState().currentVerse;
+      if (current !== null) saveCurrentLocation(current);
     };
 
     if (pendingRestore.book !== book || pendingRestore.chapter !== chapter) {
@@ -167,8 +167,11 @@ export function useRestoreReadingPosition(
       });
       timer = setTimeout(() => {
         stopAnchoring();
-        // A reader who never scrolls may have produced no tracker report yet.
-        settleAndSave(verse);
+        // Nobody scrolled, so the saved verse stands. The tracker measures from the
+        // middle of the whole container, not the part below the bar, and can name
+        // the verse before it; saving that would drift back on every launch.
+        anchorDeadlineRef.current = null;
+        settleRestore();
       }, Math.max(0, anchorDeadlineRef.current - Date.now()));
     });
 

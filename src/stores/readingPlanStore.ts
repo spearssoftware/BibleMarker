@@ -28,6 +28,8 @@ interface ReadingPlanState {
   plans: ReadingPlan[];
   dayRows: ReadingPlanDay[];
   loaded: boolean;
+  /** The local date on which the reader closed the "today's reading" prompt; per device. */
+  promptDismissedOn: string | null;
 
   loadPlans: () => Promise<void>;
   createPlan: (scope: ReadingPlanScope, days: number, today?: string) => Promise<ReadingPlan>;
@@ -37,6 +39,7 @@ interface ReadingPlanState {
   /** Moves the start date so the first incomplete day is due today. No-op unless the plan is behind. */
   shiftDates: (planId: string, today?: string) => Promise<void>;
   deletePlan: (planId: string) => Promise<void>;
+  dismissPrompt: (today: string) => void;
 }
 
 /** Day ids with a completion write in flight, so a second call cannot write the same row. */
@@ -48,6 +51,7 @@ export const useReadingPlanStore = create<ReadingPlanState>()(
       plans: [],
       dayRows: [],
       loaded: false,
+      promptDismissedOn: null,
 
       loadPlans: async () => {
         const [plans, dayRows] = await Promise.all([getAllReadingPlans(), getAllReadingPlanDays()]);
@@ -122,10 +126,12 @@ export const useReadingPlanStore = create<ReadingPlanState>()(
           dayRows: get().dayRows.filter((row) => row.planId !== planId),
         });
       },
+
+      dismissPrompt: (today) => set({ promptDismissedOn: today }),
     }),
     {
       name: 'reading-plan-store',
-      partialize: (_state) => ({}),
+      partialize: (state) => ({ promptDismissedOn: state.promptDismissedOn }),
     }
   )
 );

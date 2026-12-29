@@ -66,6 +66,18 @@ Each plan is a card showing its name, "Day {d} of {n}" for the first incomplete 
 
 If the first incomplete day was due before today, the card also shows "{k} days behind" (or "1 day behind") and a secondary button "Shift my dates". Pressing it moves the plan so that day is due today; the line disappears. Nothing is marked or unmarked.
 
+### Today's reading prompt
+
+Added 2026-12-29 at the owner's request: an active plan should be more visible and prompt the reader to start the day's reading.
+
+When a plan's first incomplete day is due today or earlier, a strip under the top bar reads "Today's reading: {reading}" and "{plan name} · Day {d}", with a primary button "Start reading" that opens the day's first chapter, and ✕ ("Hide until tomorrow"). It appears in every mode, wherever the reader reopens.
+
+- In Read it scrolls away and returns with the top bar; it does not hold the bar open. A new day with the app open brings the bar back once.
+- It is not shown while one of today's chapters is open, while the "Reading plans" panel is open, during onboarding, or while the modes banner is up.
+- ✕ hides it for the rest of the local day, on this device only.
+- A plan that is ahead shows nothing. After a day is completed, a plan that is still overdue does not prompt again until tomorrow; one whose next day is due today does.
+- With several plans due, the first in list order is offered, and "{n} more today" opens the panel.
+
 ### Plan detail
 
 Tapping a card's name opens the plan: a list of every day with its reading and a checkbox labelled with the day ("Day 12: John 5–6"). Checking marks the day complete; unchecking removes the mark. Days can be completed in any order. Tapping a reading goes to its first chapter. The list opens scrolled to the first incomplete day (a whole-Bible plan can have 1,189 rows). At the bottom, a destructive button "Delete plan" asks "Delete this plan? Your marks and notes in the text are not affected." with "Delete" and "Cancel".

@@ -450,7 +450,8 @@ export function NavigationBar({ banners }: NavigationBarProps) {
       </div>
 
       </nav>
-      {banners}
+      {/* The banners are tinted, not solid, and in Read the text scrolls beneath them. */}
+      <div className="bg-scripture-bg">{banners}</div>
       </div>
 
       {/* Search Modal - rendered outside nav to escape backdrop-blur stacking context */}

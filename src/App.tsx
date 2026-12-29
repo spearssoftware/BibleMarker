@@ -26,7 +26,9 @@ import { MultiTranslationView } from '@/components/BibleReader/MultiTranslationV
 import { Toolbar } from '@/components/MarkingToolbar';
 import { SplitLayout, PanelContainer } from '@/components/SplitLayout';
 import { useLayoutOrientation } from '@/hooks/useLayoutOrientation';
+import { useTodaysReadingPrompt } from '@/hooks/useTodaysReadingPrompt';
 import { useDiscoverDefaultPanel } from '@/hooks/useDiscoverDefaultPanel';
+import { TodaysReadingBanner } from '@/components/ReadingPlans';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
 import { WelcomeScreen, TranslationLibrary, OnboardingTour } from '@/components/Onboarding';
 import { loadSampleData } from '@/lib/sampleData';
@@ -127,6 +129,8 @@ export default function App() {
   ) : null;
   const onboardingShowing = showWelcome || showTranslationLibrary || showTour;
   const modesBannerShowing = modesBannerPending && !onboardingShowing;
+  // Not a hold: in Read it scrolls away with the bar.
+  const todaysReading = useTodaysReadingPrompt(!isCheckingOnboarding && !onboardingShowing && !modesBannerShowing);
   useChromeHold('banner', updateBanner !== null || modesBannerShowing);
   useChromeHold('onboarding', onboardingShowing);
 
@@ -392,6 +396,8 @@ export default function App() {
 
             {/* Modes banner: one-shot, shown once onboarding overlays resolve */}
             {modesBannerShowing && <ModesBanner onDismiss={dismissModesBanner} />}
+
+            {todaysReading && <TodaysReadingBanner {...todaysReading} />}
           </>
         }
       />
