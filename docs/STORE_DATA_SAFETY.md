@@ -10,7 +10,8 @@ sync (Cloudflare server + email-OTP accounts) and opt-in anonymous usage counts.
 
 | Data | When | Where it goes | Linked to identity? | Purpose |
 |------|------|---------------|---------------------|---------|
-| Install UUID + app version + platform | Every launch, **all users** | `GET /config` → Cloudflare Flagship | Device-linked, not identity-linked | App functionality / remote config |
+| Install UUID + app version + platform | Every launch, **all users** | `GET /config` → Cloudflare Flagship | Yes, once the user signs in to sync (see next row). Otherwise no | App functionality / remote config |
+| Install UUID with the account | Only if user signs in to sync | D1 (`sessions`, `devices`) and the R2 paths of synced files, all keyed to account | Yes | App functionality (cross-device sync) |
 | IP address | Any server call (`/config`, `/auth`, `/sync`, `/modules`) | Cloudflare edge | Not used to identify; abuse-prevention only | Security / rate limiting |
 | Email address | Only if user creates a sync account | D1 (`accounts`) + Cloudflare Email Sending (delivery) | Yes | Account / authentication |
 | Study content (annotations, notes, keywords, studies) | Only if user creates an account **and** enables sync | R2 blobs keyed to account | Yes (linked to account email) | App functionality (cross-device sync) |
@@ -37,7 +38,8 @@ Data types to declare:
   - Purposes: App Functionality
 - **Identifiers → Device ID**
   - Collected: Yes (the install UUID, all users)
-  - Linked to user: **No** (random install ID, not identity-linked)
+  - Linked to user: **Yes** (signing in to sync stores the install UUID with the account, next to the email.
+    Apple has one answer for all users, so it is Yes even though it is not linked for users who never sign in)
   - Used for tracking: No
   - Purposes: App Functionality
 - **Usage Data → Product Interaction**
@@ -65,7 +67,7 @@ Data types:
 - **Personal info → Email address** — Collected, not shared. Purpose: Account management. Optional (sync only).
 - **App activity → App interactions** — Collected, not shared. Purpose: Analytics. Optional (usage sharing only).
 - **App activity → Other user-generated content** — Collected, not shared. Purpose: App functionality. Optional (sync only).
-- **Device or other IDs** — Collected, not shared. Purpose: App functionality (remote config). Always (install UUID).
+- **Device or other IDs** — Collected, not shared. Purpose: App functionality (remote config, and sync if signed in). Always (install UUID).
 
 ## Notes / gotchas
 
