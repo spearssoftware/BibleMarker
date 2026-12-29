@@ -224,7 +224,7 @@ If you fork BibleMarker and want to ship a similar app:
 
 ## Contributing
 
-Contributions are welcome. Before your first pull request can be merged, you'll be asked to sign our [Contributor License Agreement](./CLA.md) — a one-click process via the CLA Assistant bot. See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
+Contributions are welcome. Before your first pull request can be merged, you'll be asked to sign our [Contributor License Agreement](./CLA.md) — a one-time comment on the pull request. See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 
 ## Support
 
