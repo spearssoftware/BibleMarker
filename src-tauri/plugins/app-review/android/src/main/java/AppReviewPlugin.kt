@@ -10,7 +10,7 @@ import app.tauri.plugin.Plugin
 import com.google.android.play.core.review.ReviewManagerFactory
 
 /** A slower answer than this would put the card up after the reader has moved on. */
-private const val MAX_WAIT_MS = 1000L
+private const val MAX_WAIT_MS = 2000L
 
 @TauriPlugin
 class AppReviewPlugin(private val activity: Activity) : Plugin(activity) {
