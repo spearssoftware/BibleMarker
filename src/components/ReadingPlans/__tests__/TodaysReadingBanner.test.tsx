@@ -51,7 +51,7 @@ function Harness({ enabled = true }: { enabled?: boolean }) {
 const prompt = () => screen.queryByRole('region', { name: "Today's reading" });
 const next = () => screen.queryByRole('region', { name: 'Next' });
 const setPlans = (plans: ReadingPlan[], dayRows: ReadingPlanDay[] = []) =>
-  useReadingPlanStore.setState({ plans, dayRows, loaded: true, promptDismissedOn: null, pickedDay: null });
+  useReadingPlanStore.setState({ plans, dayRows, loaded: true, promptDismissedOn: null, promptEnabled: true, pickedDay: null });
 
 describe("today's reading prompt", () => {
   beforeEach(() => {
@@ -98,7 +98,7 @@ describe("today's reading prompt", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Hide until tomorrow' }));
     expect(prompt()).toBeNull();
-    expect(JSON.parse(localStorage.getItem('reading-plan-store')!).state).toEqual({ promptDismissedOn: TODAY });
+    expect(JSON.parse(localStorage.getItem('reading-plan-store')!).state).toEqual({ promptDismissedOn: TODAY, promptEnabled: true });
     act(() => useChromeStore.setState({ scrollHidden: true }));
     act(() => { vi.advanceTimersByTime(12 * 60 * 60 * 1000 + 1000); });
     expect(prompt()).not.toBeNull();

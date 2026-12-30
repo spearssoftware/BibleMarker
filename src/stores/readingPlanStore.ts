@@ -41,6 +41,8 @@ interface ReadingPlanState {
   pickedDay: PickedDay | null;
   /** The local date on which the reader closed the "today's reading" prompt; per device. */
   promptDismissedOn: string | null;
+  /** Whether the "today's reading" prompt is shown at all; per device. */
+  promptEnabled: boolean;
 
   loadPlans: () => Promise<void>;
   createPlan: (scope: ReadingPlanScope, days: number, today?: string) => Promise<ReadingPlan>;
@@ -54,6 +56,7 @@ interface ReadingPlanState {
   shiftDates: (planId: string, today?: string) => Promise<void>;
   deletePlan: (planId: string) => Promise<void>;
   dismissPrompt: (today: string) => void;
+  setPromptEnabled: (enabled: boolean) => void;
   pickDay: (picked: PickedDay) => void;
 }
 
@@ -86,6 +89,7 @@ export const useReadingPlanStore = create<ReadingPlanState>()(
       loaded: false,
       pickedDay: null,
       promptDismissedOn: null,
+      promptEnabled: true,
 
       loadPlans: async () => {
         const [plans, dayRows, chapterRows] = await Promise.all([
@@ -220,10 +224,15 @@ export const useReadingPlanStore = create<ReadingPlanState>()(
       pickDay: (pickedDay) => set({ pickedDay }),
 
       dismissPrompt: (today) => set({ promptDismissedOn: today }),
+
+      setPromptEnabled: (promptEnabled) => set({ promptEnabled }),
     }),
     {
       name: 'reading-plan-store',
-      partialize: (state) => ({ promptDismissedOn: state.promptDismissedOn }),
+      partialize: (state) => ({
+        promptDismissedOn: state.promptDismissedOn,
+        promptEnabled: state.promptEnabled,
+      }),
     }
   )
 );

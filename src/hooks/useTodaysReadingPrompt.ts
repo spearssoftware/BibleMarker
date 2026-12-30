@@ -20,12 +20,14 @@ const isReadOn = (d: DueReading) => d.finishedToday.length > 0;
 
 /**
  * Today's plan reading, while it is worth pointing out: not once the reader has
- * one of today's chapters open, has the plans panel open, or closed the prompt today.
+ * one of today's chapters open, has the plans panel open, closed the prompt today, or
+ * turned it off in Settings.
  */
 export function useTodaysReadingPrompt(enabled: boolean): TodaysReadingPrompt | null {
   const plans = useReadingPlanStore((s) => s.plans);
   const dayRows = useReadingPlanStore((s) => s.dayRows);
   const dismissedOn = useReadingPlanStore((s) => s.promptDismissedOn);
+  const promptEnabled = useReadingPlanStore((s) => s.promptEnabled);
   const dismissPrompt = useReadingPlanStore((s) => s.dismissPrompt);
   const book = useBibleStore((s) => s.currentBook);
   const chapter = useBibleStore((s) => s.currentChapter);
@@ -42,7 +44,7 @@ export function useTodaysReadingPrompt(enabled: boolean): TodaysReadingPrompt | 
   );
   // The end of a chapter finished today has its own "Read on".
   const offers = due.filter((d) => !d.finishedToday.some(isOpen));
-  const visible = enabled && offers.length > 0 && !reading && !plansPanelOpen && dismissedOn !== today;
+  const visible = enabled && promptEnabled && offers.length > 0 && !reading && !plansPanelOpen && dismissedOn !== today;
   const readOn = visible && isReadOn(offers[0]);
 
   // The prompt rides with the top bar, which may be scrolled away when a new day starts.

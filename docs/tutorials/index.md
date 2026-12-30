@@ -63,7 +63,7 @@ phones and upright tablets, right edge on wide screens). Selecting a word shows 
 - **Study Tools** (📖) — Chapter · Search · Strong's · Hebrew/Greek · Cross-Refs
 
 The **⋯** menu at the top right holds **Export page…**, **Reading plans**, **Text options** (an **Aa**
-button in the top bar on wide screens) and **Settings** — Appearance · Bible · Backup & Sync · Studies
+button in the top bar on wide screens) and **Settings** — Appearance · Bible · Reading plans · Backup & Sync · Studies
 (Study only) · Help.
 
 **Export page…** opens the "Save as PDF" popover.
