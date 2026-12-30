@@ -166,6 +166,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [highlightRect, setHighlightRect] = useState<DOMRect | null>(null);
   const stepRef = useRef<number>(0);
+  const timersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
   const [showTour, setShowTour] = useState(true);
   const [newStudyName, setNewStudyName] = useState('');
   const [studyCreated, setStudyCreated] = useState(false);
@@ -188,6 +189,16 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
     onComplete();
   }
 
+  /** setTimeout that is dropped when the tour unmounts. */
+  function schedule(callback: () => void, delay: number) {
+    const timers = timersRef.current;
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      callback();
+    }, delay);
+    timers.add(timer);
+  }
+
   function findAndHighlight() {
     const step = steps[stepRef.current];
     if (!step?.target) {
@@ -197,7 +208,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
 
     const element = document.querySelector(step.target);
     if (!element) {
-      setTimeout(() => {
+      schedule(() => {
         if (stepRef.current < steps.length - 1) {
           setCurrentStep(stepRef.current + 1);
         } else {
@@ -209,7 +220,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
 
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) {
-      setTimeout(() => {
+      schedule(() => {
         if (stepRef.current < steps.length - 1) {
           setCurrentStep(stepRef.current + 1);
         } else {
@@ -231,11 +242,19 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
 
     if (step.action) {
       step.action();
-      setTimeout(findAndHighlight, 100);
+      schedule(findAndHighlight, 100);
     } else {
-      setTimeout(findAndHighlight, 50);
+      schedule(findAndHighlight, 50);
     }
   }
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach(clearTimeout);
+      timers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     stepRef.current = currentStep;

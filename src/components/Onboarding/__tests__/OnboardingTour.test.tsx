@@ -196,4 +196,25 @@ describe('OnboardingTour', () => {
     await clickNext();
     await waitFor(() => expect(onComplete).toHaveBeenCalled());
   });
+
+  it.each([
+    ['highlight', TOUR_TARGET_ATTRS, 0],
+    ['auto-skip', [], 60],
+  ] as const)('drops the pending %s timer on unmount', (_name, attrs, elapsed) => {
+    vi.useFakeTimers();
+    try {
+      document.body.innerHTML = '';
+      stubTargets(attrs);
+      useAppModeStore.setState({ mode: 'read' });
+      const { unmount } = render(<OnboardingTour onComplete={vi.fn()} />);
+      act(() => { vi.advanceTimersByTime(elapsed); });
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+      unmount();
+
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
