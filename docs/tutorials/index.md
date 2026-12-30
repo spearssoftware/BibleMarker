@@ -62,7 +62,7 @@ phones and upright tablets, right edge on wide screens). Selecting a word shows 
 - **Analyze** (📊) — Chapter · Overview · Timeline · Places · Themes · Interpret · Apply
 - **Study Tools** (📖) — Chapter · Search · Strong's · Hebrew/Greek · Cross-Refs
 
-The **⋯** menu at the top right holds **Export page…**, **Reading plans**, **Text options** (an **Aa**
+The **⋯** menu at the top right holds **Export page…**, **Reading plans**, a **Reading prompt** on/off switch (once there is a plan), **Text options** (an **Aa**
 button in the top bar on wide screens) and **Settings** — Appearance · Bible · Reading plans · Backup & Sync · Studies
 (Study only) · Help.
 

@@ -17,7 +17,8 @@ import { ExportPopover } from './ExportPopover';
 import { ModeSwitch } from './ModeSwitch';
 import { TextOptionsPanel } from './TextOptionsPanel';
 import { usePanelStore } from '@/stores/panelStore';
-import { ToolbarPopover } from '@/components/shared';
+import { useReadingPlanStore } from '@/stores/readingPlanStore';
+import { SwitchTrack, ToolbarPopover } from '@/components/shared';
 import { SyncDetailsPanel } from '@/components/shared/SyncStatusIndicator';
 import { useSyncStatus, getStatusColorClass } from '@/hooks/useSyncStatus';
 import { getSyncStatusIcon, getSyncStatusMessage } from '@/lib/sync';
@@ -52,6 +53,8 @@ export function NavigationBar({ banners }: NavigationBarProps) {
   const [showTextOptions, setShowTextOptions] = useState(false);
   const wide = usePanelStore(s => s.orientation === 'horizontal');
   const [showSyncPanel, setShowSyncPanel] = useState(false);
+  const hasPlans = useReadingPlanStore(s => s.plans.length > 0);
+  const promptEnabled = useReadingPlanStore(s => s.promptEnabled);
 
   // Sync status now lives in the overflow menu (keeps the top bar uncluttered).
   const { status: syncStatus, isSyncing, handleSync } = useSyncStatus();
@@ -602,6 +605,22 @@ export function NavigationBar({ banners }: NavigationBarProps) {
               </svg>
               Reading plans
             </button>
+            {hasPlans && (
+              <button
+                role="menuitemcheckbox"
+                aria-checked={promptEnabled}
+                onClick={() => { setShowOverflowMenu(false); useReadingPlanStore.getState().setPromptEnabled(!promptEnabled); }}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left
+                           text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
+                title="Show your plan's next reading at the top of the page"
+              >
+                <svg className="w-5 h-5 flex-shrink-0 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+                <span className="flex-1 min-w-0">Reading prompt</span>
+                <SwitchTrack checked={promptEnabled} />
+              </button>
+            )}
             {!wide && (
               <button
                 role="menuitem"

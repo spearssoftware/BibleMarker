@@ -21,7 +21,7 @@ const isReadOn = (d: DueReading) => d.finishedToday.length > 0;
 /**
  * Today's plan reading, while it is worth pointing out: not once the reader has
  * one of today's chapters open, has the plans panel open, closed the prompt today, or
- * turned it off in Settings.
+ * turned it off in the ⋯ menu or Settings.
  */
 export function useTodaysReadingPrompt(enabled: boolean): TodaysReadingPrompt | null {
   const plans = useReadingPlanStore((s) => s.plans);

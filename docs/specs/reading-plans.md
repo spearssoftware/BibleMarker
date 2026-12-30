@@ -78,6 +78,7 @@ When a plan's first incomplete day is due today or earlier, a strip under the to
 - A plan that is ahead shows nothing.
 - When the plan is behind, the second line reads "Day {d} · {k} days behind"; the count opens that plan's screen, where the dates can be shifted.
 - After a day is completed, a plan whose next day is due today prompts again. One that is still behind shows a quieter, untinted strip instead: "Next: {reading}" with a secondary button "Read on". It does not bring the bar back, and is not shown on a chapter finished today, whose end already offers "Read on". Readings not started today are offered before it.
+- The ⋯ menu has a "Reading prompt" on/off item when there is a plan, so it can be turned off (in church, say) and back on in two taps without opening Settings. It is the same setting as the switch below. Turning it on also undoes today's "Hide until tomorrow".
 - Settings → Reading plans has a switch, "Today's reading prompt", on by default and per device. Off hides the strip in both its forms; the plans and the in-reader strip are unaffected. The tab also lists the plans, each opening its own screen.
 - With several plans due, the first in list order is offered, and "{n} more today" opens the panel.
 

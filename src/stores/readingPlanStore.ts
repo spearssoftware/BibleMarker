@@ -225,7 +225,8 @@ export const useReadingPlanStore = create<ReadingPlanState>()(
 
       dismissPrompt: (today) => set({ promptDismissedOn: today }),
 
-      setPromptEnabled: (promptEnabled) => set({ promptEnabled }),
+      // Turning it on asks to see it now, so an earlier "Hide until tomorrow" no longer holds.
+      setPromptEnabled: (promptEnabled) => set(promptEnabled ? { promptEnabled, promptDismissedOn: null } : { promptEnabled }),
     }),
     {
       name: 'reading-plan-store',
