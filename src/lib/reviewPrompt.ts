@@ -31,7 +31,8 @@ export function mayAskForReview({ daysUsed, lastAskedOn }: ReviewHistory, now: D
   return lastAskedOn === null || daysBetween(lastAskedOn, todayLocal(now)) >= MIN_DAYS_BETWEEN_ASKS;
 }
 
-const ACTIVITY = ['pointerdown', 'keydown', 'wheel'] as const;
+/** Leaving the app counts: its timers stop, and would otherwise fire when it is next opened. */
+const ACTIVITY = ['pointerdown', 'keydown', 'input', 'wheel', 'visibilitychange'] as const;
 let cancelPending: (() => void) | null = null;
 
 /**
@@ -44,25 +45,29 @@ export function offerReviewSoon(): void {
 
   const cancel = () => {
     clearTimeout(timer);
-    for (const type of ACTIVITY) window.removeEventListener(type, cancel, true);
+    for (const type of ACTIVITY) document.removeEventListener(type, cancel, true);
     cancelPending = null;
   };
   const timer = setTimeout(() => {
     cancel();
-    if (document.visibilityState === 'visible') void requestReview();
+    // Checked again because the day may have changed while waiting.
+    if (document.visibilityState === 'visible' && mayAskForReview(useReviewPromptStore.getState())) void requestReview();
   }, SETTLE_MS);
-  for (const type of ACTIVITY) window.addEventListener(type, cancel, { capture: true, passive: true });
+  for (const type of ACTIVITY) document.addEventListener(type, cancel, { capture: true, passive: true });
   cancelPending = cancel;
 }
 
 async function requestReview(): Promise<void> {
+  const { lastAskedOn, recordAsk } = useReviewPromptStore.getState();
+  // Recorded first, so a slow answer or a closed app cannot lead to a second request.
+  recordAsk(todayLocal());
+  let requested = false;
   try {
     const { invoke } = await import('@tauri-apps/api/core');
-    // False on desktop, and when the store could not take the request; a later task tries again.
-    if (await invoke<boolean>('request_app_review')) {
-      useReviewPromptStore.getState().recordAsk(todayLocal());
-    }
+    requested = await invoke<boolean>('request_app_review');
   } catch (error) {
     console.warn('[reviewPrompt] Request failed:', error);
   }
+  // Not taken: always on desktop, or the store was unavailable. A later task tries again.
+  if (!requested) recordAsk(lastAskedOn);
 }

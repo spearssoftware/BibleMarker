@@ -80,5 +80,6 @@ Data types:
 - The usage-sharing choice is part of the synced preferences, so turning it on applies to every
   device signed in to the same account.
 - The review prompt is each store's own (StoreKit, Play In-App Review). A rating or review goes
-  from the user to the store and never reaches the app or our servers. The app keeps only a count
-  of days used and the date it last asked, on the device.
+  from the user to the store and never reaches the app or our servers, so neither form above
+  declares it. The app keeps only a count of days used, the last day used and the date it last
+  asked, on the device.

@@ -72,9 +72,9 @@ describe('offerReviewSoon', () => {
     expect(invoke).toHaveBeenCalledOnce();
   });
 
-  it.each(['pointerdown', 'keydown', 'wheel'])('does not ask when the reader moves on (%s)', async (type) => {
+  it.each(['pointerdown', 'keydown', 'input', 'wheel'])('does not ask when the reader moves on (%s)', async (type) => {
     offerReviewSoon();
-    window.dispatchEvent(new Event(type));
+    document.body.dispatchEvent(new Event(type, { bubbles: true }));
     await settle();
     expect(invoke).not.toHaveBeenCalled();
 
@@ -98,11 +98,37 @@ describe('offerReviewSoon', () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
+  it('does not ask on returning to the app after leaving it', async () => {
+    offerReviewSoon();
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('does not ask when the wait runs into Sunday', async () => {
+    vi.setSystemTime(new Date(2027, 0, 2, 23, 59, 59));
+    offerReviewSoon();
+    await settle();
+    expect(new Date().getDay()).toBe(0);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('does not ask again while the store has yet to answer', async () => {
+    invoke.mockReturnValue(new Promise<boolean>(() => {}));
+    offerReviewSoon();
+    await settle();
+    offerReviewSoon();
+    await settle();
+    expect(invoke).toHaveBeenCalledOnce();
+    expect(lastAskedOn()).toBe('2027-01-05');
+  });
+
   it('tries again later when the store did not take the request', async () => {
     invoke.mockResolvedValueOnce(false);
     offerReviewSoon();
     await settle();
-    expect(lastAskedOn()).toBeNull();
+    await vi.waitFor(() => expect(lastAskedOn()).toBeNull());
+    expect(invoke).toHaveBeenCalledOnce();
   });
 
   it('stays silent when the request fails', async () => {
@@ -111,7 +137,7 @@ describe('offerReviewSoon', () => {
     offerReviewSoon();
     await settle();
     await vi.waitFor(() => expect(warn).toHaveBeenCalled());
-    expect(lastAskedOn()).toBeNull();
+    await vi.waitFor(() => expect(lastAskedOn()).toBeNull());
   });
 
   it('does nothing outside the app', async () => {

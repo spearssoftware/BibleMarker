@@ -26,7 +26,7 @@ import { MultiTranslationView } from '@/components/BibleReader/MultiTranslationV
 import { Toolbar } from '@/components/MarkingToolbar';
 import { SplitLayout, PanelContainer } from '@/components/SplitLayout';
 import { useLayoutOrientation } from '@/hooks/useLayoutOrientation';
-import { useTodayLocal } from '@/hooks/useTodayLocal';
+import { useCountDaysUsed } from '@/hooks/useCountDaysUsed';
 import { useTodaysReadingPrompt } from '@/hooks/useTodaysReadingPrompt';
 import { useDiscoverDefaultPanel } from '@/hooks/useDiscoverDefaultPanel';
 import { TodaysReadingBanner } from '@/components/ReadingPlans';
@@ -49,7 +49,6 @@ import { checkForUpdateIfDue, fetchWhatsNew, fetchWhatsNewForced } from '@/lib/u
 import { isCapacitor, isTauri } from '@/lib/platform';
 import { UpdateBanner, WhatsNewModal, ModesBanner } from '@/components/shared';
 import { usePreferencesStore } from '@/stores/preferencesStore';
-import { useReviewPromptStore } from '@/stores/reviewPromptStore';
 import { seedAppMode } from '@/lib/modeSeed';
 import { useAppModeStore, APP_MODES } from '@/stores/appModeStore';
 import { switchMode } from '@/lib/appMode';
@@ -155,8 +154,7 @@ export default function App() {
   useDiscoverDefaultPanel();
 
   // The review prompt waits until the app has been used on enough days.
-  const today = useTodayLocal();
-  useEffect(() => useReviewPromptStore.getState().recordUse(today), [today]);
+  useCountDaysUsed();
 
   // Critical path: DB init + preferences + active view (needed for first render)
   useEffect(() => {

@@ -20,17 +20,18 @@ vi.mock('@/lib/reviewPrompt', () => ({ offerReviewSoon }));
 import { ApplicationWorksheet } from './ApplicationWorksheet';
 import { saveApplication } from '@/lib/database';
 
-const renderForm = () =>
+const renderForm = (isCreating = true) =>
   render(
     <ApplicationWorksheet
       verseRef={{ book: 'John', chapter: 3, verse: 16 }}
-      isCreating
+      isCreating={isCreating}
       setIsCreating={() => {}}
     />
   );
 
 describe('ApplicationWorksheet review prompt', () => {
   beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
     vi.clearAllMocks();
     db.entries = [];
     db.fail = false;
@@ -52,6 +53,19 @@ describe('ApplicationWorksheet review prompt', () => {
     await userEvent.type(screen.getByLabelText('Teaching'), 'God gives.');
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(saveApplication).toHaveBeenCalled());
+    expect(offerReviewSoon).not.toHaveBeenCalled();
+  });
+
+  it('does not offer one after editing an entry', async () => {
+    const now = new Date();
+    db.entries = [
+      { id: 'a1', verseRef: { book: 'John', chapter: 3, verse: 16 }, teaching: 'God gives.', createdAt: now, updatedAt: now },
+    ];
+    renderForm(false);
+    await userEvent.click(await screen.findByTitle('Edit entry'));
+    await userEvent.type(screen.getByLabelText('Teaching'), ' Freely.');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(db.entries[0].teaching).toBe('God gives. Freely.'));
     expect(offerReviewSoon).not.toHaveBeenCalled();
   });
 });

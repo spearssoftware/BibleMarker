@@ -262,11 +262,11 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
           linkedPresetIds: formLinkedPresetIds.length > 0 ? formLinkedPresetIds : undefined,
           studyId: activeStudyId ?? undefined,
         });
-        offerReviewSoon();
       }
       
       resetForm();
       await loadApplications();
+      if (!editingId) offerReviewSoon();
     } catch (error) {
       console.error('Error saving application entry:', error);
       toast.error('Failed to save entry. Please try again.');

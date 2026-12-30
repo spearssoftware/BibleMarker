@@ -15,7 +15,8 @@ interface ReviewPromptState {
   lastUsedOn: string | null;
   lastAskedOn: string | null;
   recordUse: (today: string) => void;
-  recordAsk: (today: string) => void;
+  /** The date of the latest request; null when there has been none. */
+  recordAsk: (date: string | null) => void;
 }
 
 export const useReviewPromptStore = create<ReviewPromptState>()(
@@ -27,7 +28,7 @@ export const useReviewPromptStore = create<ReviewPromptState>()(
       recordUse: (today) => {
         if (get().lastUsedOn !== today) set({ daysUsed: get().daysUsed + 1, lastUsedOn: today });
       },
-      recordAsk: (today) => set({ lastAskedOn: today }),
+      recordAsk: (lastAskedOn) => set({ lastAskedOn }),
     }),
     { name: 'review-prompt' }
   )
