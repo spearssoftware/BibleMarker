@@ -259,6 +259,7 @@ name = "biblemarker"
 version = "4.0.0-beta.1"
 dependencies = [
  "base64 0.23.1",
+ "biblemarker-app-review",
  "hmac",
  "reqwest 0.12.28",
  "rusqlite",
@@ -273,6 +274,15 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-sql",
  "tauri-plugin-updater",
+]
+
+[[package]]
+name = "biblemarker-app-review"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

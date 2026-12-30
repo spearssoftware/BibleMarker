@@ -21,6 +21,7 @@ import type { VerseRef } from '@/types';
 import { Button, Textarea, ConfirmationDialog } from '@/components/shared';
 import { getChapterAnnotations } from '@/lib/database';
 import { toast } from '@/stores/toastStore';
+import { offerReviewSoon } from '@/lib/reviewPrompt';
 
 interface ApplicationWorksheetProps {
   selectedText?: string;
@@ -265,6 +266,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
       
       resetForm();
       await loadApplications();
+      if (!editingId) offerReviewSoon();
     } catch (error) {
       console.error('Error saving application entry:', error);
       toast.error('Failed to save entry. Please try again.');

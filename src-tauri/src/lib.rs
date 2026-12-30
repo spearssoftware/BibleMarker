@@ -5,6 +5,9 @@ mod mobile;
 #[cfg(mobile)]
 pub use mobile::*;
 
+// App Store / Google Play in-app review prompt
+mod app_review;
+
 // Database maintenance (corruption recovery)
 mod db_maintenance;
 
@@ -58,8 +61,14 @@ impl AppBuilder {
             }
         }
 
+        #[cfg(mobile)]
+        {
+            builder = builder.plugin(biblemarker_app_review::init());
+        }
+
         builder
             .invoke_handler(tauri::generate_handler![
+                app_review::request_app_review,
                 db_maintenance::delete_local_database,
                 db_maintenance::delete_gnosis_database,
                 download::download_file,

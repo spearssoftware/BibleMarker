@@ -5,6 +5,7 @@ import { useReadingPlanStore } from '@/stores/readingPlanStore';
 import { useBibleStore } from '@/stores/bibleStore';
 import { toast } from '@/stores/toastStore';
 import { track } from '@/lib/telemetry';
+import { offerReviewSoon } from '@/lib/reviewPrompt';
 import { confirmDialog } from '@/stores/confirmDialogStore';
 
 export const SAVE_ERROR = "Couldn't save your reading plan. Try again.";
@@ -27,13 +28,18 @@ export const startPlan = async (scope: ReadingPlanScope, days: number) => {
   return ok;
 };
 
+function dayCompleted(): void {
+  track('plan_day_completed');
+  offerReviewSoon();
+}
+
 /** Resolves true when the day is saved as complete; the event is counted only for the call that wrote it. */
 export const markDayComplete = async (planId: string, day: number) => {
   let wrote = false;
   const ok = await runPlanAction(async () => {
     wrote = await useReadingPlanStore.getState().completeDay(planId, day);
   });
-  if (ok && wrote) track('plan_day_completed');
+  if (ok && wrote) dayCompleted();
   return ok;
 };
 
@@ -46,7 +52,7 @@ export const setChapterRead = async (planId: string, day: number, ref: ChapterRe
   const ok = await runPlanAction(async () => {
     completed = await useReadingPlanStore.getState().setChapterRead(planId, day, ref, read);
   });
-  if (ok && completed) track('plan_day_completed');
+  if (ok && completed) dayCompleted();
   return ok;
 };
 
