@@ -338,6 +338,18 @@ describe('useRestoreReadingPosition', () => {
     expect(useSavedPositionStore.getState().saved).toEqual(position(18));
   });
 
+  it('keeps the saved verse when nobody scrolled, even if the tracker names the one before it', () => {
+    setPending(16);
+    const { container, content } = makeContainer();
+    renderRestore(container, content);
+    flushFrames();
+    useReadingPositionStore.getState().setCurrentVerse(15);
+
+    vi.advanceTimersByTime(2000);
+    expect(useSavedPositionStore.getState().pendingRestore).toBeNull();
+    expect(useSavedPositionStore.getState().saved).toEqual(position(16));
+  });
+
   it('does not save a verse reported while the restore is pending', () => {
     setPending(16);
     const { container, content } = makeContainer();

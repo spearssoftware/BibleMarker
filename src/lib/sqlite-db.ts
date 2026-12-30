@@ -25,7 +25,7 @@ import type { InterpretationEntry } from '@/types';
 import type { ApplicationEntry } from '@/types';
 import type { EntityNote } from '@/types';
 import type { KeywordExclusion } from '@/types';
-import type { ReadingPlan, ReadingPlanDay } from '@/types';
+import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types';
 import type { UserPreferences } from '@/types';
 import {
   VALID_TABLE_NAMES,
@@ -127,7 +127,7 @@ export async function closeSqliteDb(): Promise<void> {
 // Schema Initialization
 // ============================================================================
 
-const SCHEMA_VERSION = 12;
+const SCHEMA_VERSION = 13;
 
 const READING_PLANS_TABLE_SQL = `
     CREATE TABLE IF NOT EXISTS reading_plans (
@@ -142,6 +142,17 @@ const READING_PLANS_TABLE_SQL = `
 
 const READING_PLAN_DAYS_TABLE_SQL = `
     CREATE TABLE IF NOT EXISTS reading_plan_days (
+      id TEXT PRIMARY KEY,
+      data TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      sync_status TEXT DEFAULT 'pending',
+      device_id TEXT
+    )
+  `;
+
+const READING_PLAN_CHAPTERS_TABLE_SQL = `
+    CREATE TABLE IF NOT EXISTS reading_plan_chapters (
       id TEXT PRIMARY KEY,
       data TEXT NOT NULL,
       created_at TEXT NOT NULL,
@@ -179,6 +190,7 @@ async function ensureTablesExist(db: Database): Promise<void> {
   `);
   await db.execute(READING_PLANS_TABLE_SQL);
   await db.execute(READING_PLAN_DAYS_TABLE_SQL);
+  await db.execute(READING_PLAN_CHAPTERS_TABLE_SQL);
   // Auto-backup metadata tables (v2). Some DBs are missing these — the v2
   // migration only runs when upgrading from < 2 — which silently broke all
   // auto-backup metadata persistence (files were written to disk but never
@@ -496,6 +508,13 @@ async function migrateSchema(
       [CAUGHT_UP_TABLES_CONFIG_KEY, JSON.stringify(caughtUp)]
     );
     console.log('[SQLite] v12 migration: added reading_plans and reading_plan_days tables');
+  }
+
+  // Version 13: Add finished chapters of reading plans. The table is missing from
+  // a v12 device's caught-up set, so the sync engine replays it once.
+  if (fromVersion < 13) {
+    await db.execute(READING_PLAN_CHAPTERS_TABLE_SQL);
+    console.log('[SQLite] v13 migration: added reading_plan_chapters table');
   }
 
   // Update schema version
@@ -1567,6 +1586,7 @@ export interface SqliteExportData {
   keywordExclusions: KeywordExclusion[];
   readingPlans: ReadingPlan[];
   readingPlanDays: ReadingPlanDay[];
+  readingPlanChapters: ReadingPlanChapter[];
   preferences: UserPreferences | null;
 }
 
@@ -1600,6 +1620,7 @@ export async function sqliteExportAll(): Promise<SqliteExportData> {
   const keywordExclusions = await sqliteGetAllFromTable<KeywordExclusion>('keyword_exclusions');
   const readingPlans = await sqliteGetAllFromTable<ReadingPlan>('reading_plans');
   const readingPlanDays = await sqliteGetAllFromTable<ReadingPlanDay>('reading_plan_days');
+  const readingPlanChapters = await sqliteGetAllFromTable<ReadingPlanChapter>('reading_plan_chapters');
 
   // Get headings and titles
   const headingRows = await db.select<
@@ -1690,6 +1711,7 @@ export async function sqliteExportAll(): Promise<SqliteExportData> {
     keywordExclusions,
     readingPlans,
     readingPlanDays,
+    readingPlanChapters,
     preferences,
   };
 }
@@ -1768,6 +1790,9 @@ export async function sqliteImportAll(data: SqliteExportData): Promise<void> {
   }
   for (const item of data.readingPlanDays ?? []) {
     await sqliteSaveToTable('reading_plan_days', item);
+  }
+  for (const item of data.readingPlanChapters ?? []) {
+    await sqliteSaveToTable('reading_plan_chapters', item);
   }
 
   // Import preferences

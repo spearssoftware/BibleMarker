@@ -9,6 +9,9 @@ const db = vi.hoisted(() => {
     plans,
     days,
     getAllReadingPlans: vi.fn(async () => [...plans.values()]),
+    getAllReadingPlanChapters: vi.fn(async () => []),
+    saveReadingPlanChapter: vi.fn(async () => 'id'),
+    deleteReadingPlanChapter: vi.fn(async () => {}),
     getAllReadingPlanDays: vi.fn(async () => [...days.values()]),
     saveReadingPlan: vi.fn(async (plan: { id: string }) => {
       plans.set(plan.id, plan);
@@ -162,14 +165,16 @@ describe('ReadingPlansPanel', () => {
     db.plans.set('p1', makePlan('p1'));
     const first = await mountPanel();
     fireEvent.click(screen.getByRole('button', { name: 'John in 21 days' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Day 2: John 2' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Day 2,/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Day 2 complete' }));
     await waitFor(() => expect(db.days.has('p1:2')).toBe(true));
     first.unmount();
 
     useReadingPlanStore.setState({ plans: [], dayRows: [], loaded: false });
     await mountPanel();
     fireEvent.click(screen.getByRole('button', { name: 'John in 21 days' }));
-    const box = screen.getByRole('checkbox', { name: 'Day 2: John 2' }) as HTMLInputElement;
+    fireEvent.click(screen.getByRole('button', { name: /^Day 2,/ }));
+    const box = screen.getByRole('checkbox', { name: 'Day 2 complete' }) as HTMLInputElement;
     expect(box.checked).toBe(true);
 
     fireEvent.click(box);
@@ -181,7 +186,7 @@ describe('ReadingPlansPanel', () => {
     db.plans.set('p1', makePlan('p1'));
     await mountPanel();
     fireEvent.click(screen.getByRole('button', { name: 'John in 21 days' }));
-    expect(screen.getAllByRole('checkbox')).toHaveLength(21);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);

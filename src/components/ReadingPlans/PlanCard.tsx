@@ -1,8 +1,8 @@
 import type { ReadingPlan } from '@/types';
 import type { PlanProgress } from '@/lib/readingPlans';
-import { planName, readingLabel } from '@/lib/readingPlans';
+import { daysBehindLabel, planName, readingLabel } from '@/lib/readingPlans';
 import { Button } from '@/components/shared';
-import { confirmAndRemovePlan, goToChapter, shiftPlanDates } from './planActions';
+import { confirmAndRemovePlan, goToReading, shiftPlanDates } from './planActions';
 
 const CARD_CLASSES = 'p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm space-y-3';
 
@@ -10,7 +10,7 @@ interface PlanCardProps {
   plan: ReadingPlan;
   progress: PlanProgress;
   onOpen: () => void;
-  /** Called after "Read" has moved the reader to the day's first chapter. */
+  /** Called after "Read" has moved the reader to the day's first unread chapter. */
   onNavigate: () => void;
 }
 
@@ -48,7 +48,7 @@ export function PlanCard({ plan, progress, onOpen, onNavigate }: PlanCardProps) 
           {progress.daysBehind > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-scripture-muted">
-                {progress.daysBehind === 1 ? '1 day behind' : `${progress.daysBehind} days behind`}
+                {daysBehindLabel(progress.daysBehind)}
               </span>
               <Button variant="secondary" size="sm" onClick={() => shiftPlanDates(plan.id)}>
                 Shift my dates
@@ -59,7 +59,7 @@ export function PlanCard({ plan, progress, onOpen, onNavigate }: PlanCardProps) 
             variant="primary"
             size="sm"
             onClick={() => {
-              goToChapter(progress.reading.chapters[0]);
+              goToReading(plan.id, progress.reading);
               onNavigate();
             }}
           >

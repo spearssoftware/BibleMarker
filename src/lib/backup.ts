@@ -25,7 +25,7 @@ import type { InterpretationEntry } from '@/types';
 import type { ApplicationEntry } from '@/types';
 import type { EntityNote } from '@/types';
 import type { KeywordExclusion } from '@/types';
-import type { ReadingPlan, ReadingPlanDay } from '@/types';
+import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types';
 import {
   validateAnnotation,
   validateSectionHeading,
@@ -45,6 +45,7 @@ import {
   validateKeywordExclusion,
   validateReadingPlan,
   validateReadingPlanDay,
+  validateReadingPlanChapter,
   validateArray,
   ValidationError,
 } from './validation';
@@ -73,6 +74,7 @@ export interface BackupData {
     keywordExclusions?: KeywordExclusion[];
     readingPlans?: ReadingPlan[];
     readingPlanDays?: ReadingPlanDay[];
+    readingPlanChapters?: ReadingPlanChapter[];
     cachedChapters?: Array<{
       id: string;
       moduleId: string;
@@ -170,6 +172,7 @@ export async function assembleBackupData(): Promise<BackupData> {
       keywordExclusions: allData.keywordExclusions,
       readingPlans: allData.readingPlans,
       readingPlanDays: allData.readingPlanDays,
+      readingPlanChapters: allData.readingPlanChapters,
     },
   };
 }
@@ -367,6 +370,7 @@ export function validateBackup(data: unknown): { valid: boolean; errors: string[
     { label: 'Applications', data: d.data.applications as unknown[] ?? [], validator: validateApplication },
     { label: 'Reading plans', data: d.data.readingPlans as unknown[] ?? [], validator: validateReadingPlan },
     { label: 'Reading plan days', data: d.data.readingPlanDays as unknown[] ?? [], validator: validateReadingPlanDay },
+    { label: 'Reading plan chapters', data: d.data.readingPlanChapters as unknown[] ?? [], validator: validateReadingPlanChapter },
   ];
 
   for (const { label, data, validator } of recordValidations) {
@@ -675,6 +679,12 @@ export async function restoreBackup(backup: BackupData): Promise<void> {
       validatedReadingPlanDays = valid;
     }
 
+    let validatedReadingPlanChapters: ReadingPlanChapter[] = [];
+    if (backup.data.readingPlanChapters && backup.data.readingPlanChapters.length > 0) {
+      const { valid } = validateArray(backup.data.readingPlanChapters, validateReadingPlanChapter, 'reading plan chapter');
+      validatedReadingPlanChapters = valid;
+    }
+
     // --- Create safety backup before clearing database ---
     try {
       const { performBackup } = await import('./autoBackup');
@@ -707,6 +717,7 @@ export async function restoreBackup(backup: BackupData): Promise<void> {
       keywordExclusions: validatedKeywordExclusions,
       readingPlans: validatedReadingPlans,
       readingPlanDays: validatedReadingPlanDays,
+      readingPlanChapters: validatedReadingPlanChapters,
       preferences: backup.data.preferences || null,
     });
 

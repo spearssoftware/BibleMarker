@@ -3,7 +3,8 @@ import { getBookById } from '@/types/bible';
 import type { ChapterPlanEntry } from '@/lib/readingPlans';
 import { readingLabel } from '@/lib/readingPlans';
 import { Button } from '@/components/shared';
-import { goToChapter } from './planActions';
+import { useBibleStore } from '@/stores/bibleStore';
+import { goToPlanChapter, goToReading, setChapterRead } from './planActions';
 
 interface ReaderPlanEndActionsProps {
   entries: ChapterPlanEntry[];
@@ -37,7 +38,7 @@ function EntryActions({ entry, onComplete, pending }: EntryActionsProps) {
       return next ? (
         <>
           <p className="text-sm text-scripture-muted">Next: {readingLabel(next)}</p>
-          <Button variant="secondary" onClick={() => goToChapter(next.chapters[0])}>
+          <Button variant="secondary" onClick={() => goToReading(entry.planId, next)}>
             Read on
           </Button>
         </>
@@ -48,7 +49,12 @@ function EntryActions({ entry, onComplete, pending }: EntryActionsProps) {
     if (nextInDay) {
       const bookName = getBookById(nextInDay.bookId)?.name ?? nextInDay.bookId;
       return (
-        <Button variant="primary" onClick={() => goToChapter(nextInDay)}>
+        <Button variant="primary" onClick={() => {
+            // Moving on finishes this chapter, so "Start reading" can pick up from the next one.
+            const { currentBook: bookId, currentChapter: chapter } = useBibleStore.getState();
+            goToPlanChapter(entry.planId, entry.day, nextInDay);
+            void setChapterRead(entry.planId, entry.day, { bookId, chapter }, true);
+          }}>
           Continue to {bookName} {nextInDay.chapter}
         </Button>
       );

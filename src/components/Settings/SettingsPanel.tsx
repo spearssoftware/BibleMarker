@@ -12,13 +12,14 @@ import { AboutSection } from './AboutSection';
 import { AppearanceSection } from './AppearanceSection';
 import { BibleSection } from './BibleSection';
 import { DataSection } from './DataSection';
+import { ReadingPlansSection } from './ReadingPlansSection';
 import { StudiesSection } from './StudiesSection';
 import { GettingStartedSection } from './GettingStartedSection';
 import { useIsStudyMode } from '@/lib/appMode';
 import { Button } from '@/components/shared';
 import { LOCKMAN_URL } from '@/lib/bible-api';
 
-export type SettingsTab = 'appearance' | 'bible' | 'data' | 'studies' | 'help';
+export type SettingsTab = 'appearance' | 'bible' | 'plans' | 'data' | 'studies' | 'help';
 
 interface SettingsPanelProps {
   onClose: () => void;
@@ -67,6 +68,7 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
   const allTabs: { id: SettingsTab; label: string; icon: string }[] = [
     { id: 'appearance', label: 'Appearance', icon: '🎨' },
     { id: 'bible', label: 'Bible', icon: '📖' },
+    { id: 'plans', label: 'Reading plans', icon: '📅' },
     { id: 'data', label: 'Backup & Sync', icon: '💾' },
     { id: 'studies', label: 'Studies', icon: '📝' },
     { id: 'help', label: 'Help', icon: '❓' },
@@ -137,6 +139,9 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
 
           {/* Bible Tab */}
           {effectiveTab === 'bible' && <BibleSection />}
+
+          {/* Reading Plans Tab */}
+          {effectiveTab === 'plans' && <ReadingPlansSection />}
 
           {/* Data Tab */}
           {effectiveTab === 'data' && <DataSection />}

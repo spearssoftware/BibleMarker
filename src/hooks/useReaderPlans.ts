@@ -23,6 +23,8 @@ const chapterKey = (book: string, chapter: number) => `${book}:${chapter}`;
 export function useReaderPlans(book: string, chapter: number) {
   const plans = useReadingPlanStore((s) => s.plans);
   const dayRows = useReadingPlanStore((s) => s.dayRows);
+  const chapterRows = useReadingPlanStore((s) => s.chapterRows);
+  const picked = useReadingPlanStore((s) => s.pickedDay);
   const key = chapterKey(book, chapter);
   const [completed, setCompleted] = useState<JustCompleted>({ key, byPlan: {} });
   const [seen, setSeen] = useState<JustCompleted>({ key, byPlan: {} });
@@ -46,12 +48,14 @@ export function useReaderPlans(book: string, chapter: number) {
       chapterPlanEntries({
         plans,
         dayRows,
+        chapterRows,
         book,
         chapter,
         today,
         justCompleted: { ...seenByPlan, ...justCompleted },
+        picked,
       }),
-    [plans, dayRows, book, chapter, today, seenByPlan, justCompleted]
+    [plans, dayRows, chapterRows, book, chapter, today, seenByPlan, justCompleted, picked]
   );
 
   // Days shown here are held as if completed here: once one is done, its entry stays as "completed".

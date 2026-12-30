@@ -4,6 +4,9 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 
 const db = vi.hoisted(() => ({
   getAllReadingPlans: vi.fn(async (): Promise<unknown[]> => []),
+  getAllReadingPlanChapters: vi.fn(async (): Promise<unknown[]> => []),
+  saveReadingPlanChapter: vi.fn(async (_row: unknown) => 'id'),
+  deleteReadingPlanChapter: vi.fn(async (_id: string) => {}),
   getAllReadingPlanDays: vi.fn(async (): Promise<unknown[]> => []),
   saveReadingPlan: vi.fn(async (_plan: unknown) => 'id'),
   saveReadingPlanDay: vi.fn(async (_row: unknown) => 'id'),
@@ -50,7 +53,7 @@ const stripText = (text: string) =>
   screen.queryByText((_, el) => el?.tagName === 'P' && el.textContent === text);
 
 const setPlans = (...plans: ReadingPlan[]) =>
-  useReadingPlanStore.setState({ plans, dayRows: [], loaded: true });
+  useReadingPlanStore.setState({ plans, dayRows: [], chapterRows: [], loaded: true });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -84,6 +87,28 @@ describe('reader plan strip and end actions', () => {
     expect(useBibleStore.getState().currentChapter).toBe(2);
     await waitFor(() => expect(stripText('John in 21 days · Day 2 · John 2')).toBeTruthy());
     expect(screen.queryByText('Day 1 complete.')).toBeNull();
+  });
+
+  it('ticks the chapter when continuing to the next one of the day', async () => {
+    setPlans(makePlan({ scope: { kind: 'book', bookId: 'Hag' }, days: 1 }));
+    useBibleStore.setState({ currentBook: 'Hag', currentChapter: 1 });
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to Haggai 2' }));
+
+    expect(useBibleStore.getState().currentChapter).toBe(2);
+    await waitFor(() => expect(useReadingPlanStore.getState().chapterRows.map((r) => r.id)).toEqual(['p1:Hag:1']));
+    expect(screen.getByRole('button', { name: 'Mark day 1 complete' })).toBeTruthy();
+    expect(db.saveReadingPlanDay).not.toHaveBeenCalled();
+  });
+
+  it('offers to complete the day on an earlier chapter when the later ones are read', () => {
+    setPlans(makePlan({ scope: { kind: 'book', bookId: 'Hag' }, days: 1 }));
+    useReadingPlanStore.setState({
+      chapterRows: [{ id: 'p1:Hag:2', planId: 'p1', bookId: 'Hag', chapter: 2, completedAt: new Date(0), updatedAt: new Date(0) }],
+    });
+    useBibleStore.setState({ currentBook: 'Hag', currentChapter: 1 });
+    render(<Harness />);
+    expect(screen.getByRole('button', { name: 'Mark day 1 complete' })).toBeTruthy();
   });
 
   it('announces the confirmation in a live region that was already on the page and focuses "Read on"', async () => {

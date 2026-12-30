@@ -252,7 +252,7 @@ describe('initSyncEngine', () => {
         observationLists: [], timeExpressions: [],
         places: [], people: [], conclusions: [], interpretations: [],
         applications: [], preferences: null, entityNotes: [], keywordExclusions: [],
-        readingPlans: [], readingPlanDays: [],
+        readingPlans: [], readingPlanDays: [], readingPlanChapters: [],
       }),
       SYNCED_TABLES: new Set(['annotations']),
     }))
@@ -652,6 +652,24 @@ describe('catch-up on newly known synced tables', () => {
     expect(local.applied).toEqual([])
     expect(remote.listed).not.toContain('snapshots')
     expect(remote.reads.filter((key) => !key.endsWith('meta.json'))).toEqual([])
+  })
+
+  it('gives a device that already had plans the chapters it skipped, replaying nothing else', async () => {
+    const PLANS_KNOWN = FULL
+    const chapter = { id: 'plan-1:John:2', planId: 'plan-1', bookId: 'John', chapter: 2, completedAt: day.completedAt, updatedAt: day.updatedAt }
+    local.config.set('caught_up_tables', JSON.stringify([...PLANS_KNOWN].sort()))
+    remote.files.set(`${PEER}/0000000004.json`, journal(PEER, [entry(4, chapter.updatedAt, 'reading_plan_chapters', chapter)]))
+    const old = await launch(PLANS_KNOWN)
+    await old.disableSync()
+    expect(local.watermarks.get(PEER)).toBe(4)
+    expect(local.rows.has('reading_plan_chapters:plan-1:John:2')).toBe(false)
+    local.applied = []
+
+    const engine = await launch([...PLANS_KNOWN, 'reading_plan_chapters'])
+    await engine.disableSync()
+
+    expect(local.applied).toEqual(['reading_plan_chapters:plan-1:John:2'])
+    expect(caughtUp()).toEqual([...PLANS_KNOWN, 'reading_plan_chapters'].sort())
   })
 
   it.each([

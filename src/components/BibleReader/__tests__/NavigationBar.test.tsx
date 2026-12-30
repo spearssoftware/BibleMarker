@@ -13,6 +13,7 @@ import { useBibleStore } from '@/stores/bibleStore';
 import { useAppModeStore } from '@/stores/appModeStore';
 import { usePanelStore } from '@/stores/panelStore';
 import { useChromeStore } from '@/stores/chromeStore';
+import { useReadingPlanStore } from '@/stores/readingPlanStore';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/bible-api', () => ({
@@ -362,3 +363,32 @@ describe('NavigationBar hiding', () => {
 function rootVar(name: string): string {
   return document.documentElement.style.getPropertyValue(name);
 }
+
+describe('Reading prompt menu item', () => {
+  const openMenu = () => fireEvent.click(document.querySelector('button[aria-haspopup="menu"][aria-label="More actions"]')!);
+  const item = () => screen.queryByRole('menuitemcheckbox', { name: 'Reading prompt' });
+  const plan = { id: 'p1' } as ReturnType<typeof useReadingPlanStore.getState>['plans'][number];
+
+  afterEach(() => useReadingPlanStore.setState({ plans: [], promptEnabled: true, promptDismissedOn: null }));
+
+  it('turns the prompt off and back on, one tap each once the menu is open', async () => {
+    useReadingPlanStore.setState({ plans: [plan], promptEnabled: true, promptDismissedOn: '2026-12-30' });
+    await act(async () => { render(<NavigationBar />); });
+    openMenu();
+    expect(item()!.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(item()!);
+    expect(useReadingPlanStore.getState().promptEnabled).toBe(false);
+    expect(item()).toBeNull();
+    openMenu();
+    expect(item()!.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(item()!);
+    expect(useReadingPlanStore.getState()).toMatchObject({ promptEnabled: true, promptDismissedOn: null });
+  });
+
+  it('is left out when there is no plan', async () => {
+    await act(async () => { render(<NavigationBar />); });
+    openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Reading plans' })).toBeTruthy();
+    expect(item()).toBeNull();
+  });
+});

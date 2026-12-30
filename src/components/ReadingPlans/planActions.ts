@@ -1,5 +1,6 @@
 import type { ReadingPlanScope } from '@/types';
-import type { ChapterRef } from '@/lib/readingPlans';
+import { completedDays, hasChapterRow } from '@/lib/readingPlans';
+import type { ChapterRef, ScheduleDay } from '@/lib/readingPlans';
 import { useReadingPlanStore } from '@/stores/readingPlanStore';
 import { useBibleStore } from '@/stores/bibleStore';
 import { toast } from '@/stores/toastStore';
@@ -39,6 +40,16 @@ export const markDayComplete = async (planId: string, day: number) => {
 export const unmarkDay = (planId: string, day: number) =>
   runPlanAction(() => useReadingPlanStore.getState().uncompleteDay(planId, day));
 
+/** Ticking a day's last chapter completes the day, which counts like completing it directly. */
+export const setChapterRead = async (planId: string, day: number, ref: ChapterRef, read: boolean) => {
+  let completed = false;
+  const ok = await runPlanAction(async () => {
+    completed = await useReadingPlanStore.getState().setChapterRead(planId, day, ref, read);
+  });
+  if (ok && completed) track('plan_day_completed');
+  return ok;
+};
+
 export const shiftPlanDates = (planId: string) =>
   runPlanAction(() => useReadingPlanStore.getState().shiftDates(planId));
 
@@ -47,6 +58,21 @@ export const removePlan = (planId: string) =>
 
 export function goToChapter(ref: ChapterRef): void {
   useBibleStore.getState().setLocation(ref.bookId, ref.chapter);
+}
+
+/** Opens a day at its first unread chapter; a day already read opens at its start. */
+export function goToReading(planId: string, { day, chapters }: ScheduleDay): void {
+  const { plans, dayRows, chapterRows } = useReadingPlanStore.getState();
+  const plan = plans.find((p) => p.id === planId);
+  const complete = plan !== undefined && completedDays(plan, dayRows).has(day);
+  const unread = complete ? undefined : chapters.find((c) => !hasChapterRow(chapterRows, planId, c));
+  goToPlanChapter(planId, day, unread ?? chapters[0]);
+}
+
+/** Opens a chapter of the day the reader picked, so the chapter's end can complete that day. */
+export function goToPlanChapter(planId: string, day: number, ref: ChapterRef): void {
+  useReadingPlanStore.getState().pickDay({ planId, day });
+  goToChapter(ref);
 }
 
 /** Asks first; resolves true only when the plan was confirmed and deleted. */

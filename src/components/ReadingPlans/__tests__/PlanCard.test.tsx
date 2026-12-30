@@ -4,6 +4,9 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 
 const db = vi.hoisted(() => ({
   getAllReadingPlans: vi.fn(async (): Promise<unknown[]> => []),
+  getAllReadingPlanChapters: vi.fn(async (): Promise<unknown[]> => []),
+  saveReadingPlanChapter: vi.fn(async (_row: unknown) => 'id'),
+  deleteReadingPlanChapter: vi.fn(async (_id: string) => {}),
   getAllReadingPlanDays: vi.fn(async (): Promise<unknown[]> => []),
   saveReadingPlan: vi.fn(async (_plan: unknown) => 'id'),
   saveReadingPlanDay: vi.fn(async (_row: unknown) => 'id'),
