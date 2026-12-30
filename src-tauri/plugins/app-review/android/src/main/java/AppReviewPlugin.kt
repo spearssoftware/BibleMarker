@@ -20,7 +20,7 @@ class AppReviewPlugin(private val activity: Activity) : Plugin(activity) {
         val manager = ReviewManagerFactory.create(activity)
         manager.requestReviewFlow().addOnCompleteListener { request ->
             val inTime = SystemClock.elapsedRealtime() - startedAt <= MAX_WAIT_MS
-            // The request fails without the Play Store, or for a copy it did not install.
+            // The request fails without the Play Store. Play can also accept it and show nothing.
             val requested = request.isSuccessful && inTime && activity.hasWindowFocus() &&
                 runCatching { manager.launchReviewFlow(activity, request.result) }.isSuccess
             invoke.resolve(JSObject().put("requested", requested))
