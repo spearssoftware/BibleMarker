@@ -21,6 +21,7 @@ import type { VerseRef } from '@/types';
 import { Button, Textarea, ConfirmationDialog } from '@/components/shared';
 import { getChapterAnnotations } from '@/lib/database';
 import { toast } from '@/stores/toastStore';
+import { offerReviewSoon } from '@/lib/reviewPrompt';
 
 interface ApplicationWorksheetProps {
   selectedText?: string;
@@ -261,6 +262,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
           linkedPresetIds: formLinkedPresetIds.length > 0 ? formLinkedPresetIds : undefined,
           studyId: activeStudyId ?? undefined,
         });
+        offerReviewSoon();
       }
       
       resetForm();

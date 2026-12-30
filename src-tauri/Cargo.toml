@@ -35,6 +35,10 @@ base64 = "0.23"
 tauri-plugin-updater = { version = "2", features = [] }
 tauri-plugin-process = { version = "2", features = [] }
 
+# Mobile-only: the stores' in-app review prompt
+[target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
+biblemarker-app-review = { path = "plugins/app-review" }
+
 [features]
 # This feature is used for production builds or when `devPath` points to the filesystem
 # DO NOT REMOVE!!
