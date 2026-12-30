@@ -10,7 +10,7 @@ import app.tauri.plugin.Plugin
 import com.google.android.play.core.review.ReviewManagerFactory
 
 /** A slower answer than this would put the card up after the reader has moved on. */
-private const val MAX_WAIT_MS = 2000L
+private const val MAX_WAIT_MS = 1000L
 
 @TauriPlugin
 class AppReviewPlugin(private val activity: Activity) : Plugin(activity) {
@@ -21,7 +21,7 @@ class AppReviewPlugin(private val activity: Activity) : Plugin(activity) {
         manager.requestReviewFlow().addOnCompleteListener { request ->
             val inTime = SystemClock.elapsedRealtime() - startedAt <= MAX_WAIT_MS
             // The request fails without the Play Store, or for a copy it did not install.
-            val requested = request.isSuccessful && inTime && !activity.isFinishing && !activity.isDestroyed &&
+            val requested = request.isSuccessful && inTime && activity.hasWindowFocus() &&
                 runCatching { manager.launchReviewFlow(activity, request.result) }.isSuccess
             invoke.resolve(JSObject().put("requested", requested))
         }
