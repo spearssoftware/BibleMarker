@@ -145,7 +145,7 @@ select:focus-visible {
     /* Backdrop/overlay opacity */
     --scripture-backdrop-opacity: 0.4;
     /* Opacity of symbol marks rendered behind annotated words. User-tunable in Appearance settings. */
-    --symbol-opacity: 0.45;
+    --symbol-opacity: 0.85;
     /* Size of symbol marks as an em multiplier of the verse text. User-tunable in Appearance settings. */
     --symbol-size: 1.8em;
     /* Opacity of dimmed text while the Connector Lens is active. */
@@ -486,10 +486,6 @@ select:focus-visible {
      furigana-style above each marked word instead of as a watermark
      behind it. Verse line-height grows with --symbol-size so the symbol
      "tower" always has room. */
-  html.symbol-position-above {
-    --symbol-opacity: 0.85;
-  }
-
   html.symbol-position-above .verse-content {
     line-height: calc(1em + var(--symbol-size, 1.8em) + 0.3em);
   }

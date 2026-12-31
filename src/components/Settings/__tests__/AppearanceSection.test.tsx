@@ -4,7 +4,6 @@ import { render, screen, cleanup, act, fireEvent } from '@testing-library/react'
 import { AppearanceSection } from '../AppearanceSection';
 import { useAppModeStore, type AppMode } from '@/stores/appModeStore';
 import { useAnnotationStore } from '@/stores/annotationStore';
-import { updatePreferences } from '@/lib/database';
 import { changeTheme } from '@/lib/textSettings';
 
 vi.mock('@/lib/database', () => ({
@@ -56,23 +55,6 @@ describe('AppearanceSection modes', () => {
     }
     expect(container.querySelectorAll('hr')).toHaveLength(EVERY_MODE.length - 1);
     expect(container.querySelector('.space-y-0')?.firstElementChild?.tagName).not.toBe('HR');
-  });
-});
-
-describe('AppearanceSection symbol visibility', () => {
-  const slider = () => screen.getByRole('slider', { name: 'Symbol mark opacity' });
-
-  it('keeps following the position until the slider moves', () => {
-    vi.mocked(updatePreferences).mockClear();
-    useAnnotationStore.setState({ symbolOpacity: null });
-    renderIn('study');
-
-    fireEvent.keyUp(slider(), { key: 'Tab' });
-    expect(updatePreferences).not.toHaveBeenCalled();
-
-    fireEvent.change(slider(), { target: { value: '0.6' } });
-    fireEvent.keyUp(slider(), { key: 'ArrowRight' });
-    expect(updatePreferences).toHaveBeenCalledWith({ symbolOpacity: 0.6 });
   });
 });
 

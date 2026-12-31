@@ -10,7 +10,6 @@ import {
   applySymbolOpacity,
   applySymbolSize,
   applySymbolPosition,
-  defaultSymbolOpacity,
   SYMBOL_OPACITY_MIN,
   SYMBOL_OPACITY_MAX,
   SYMBOL_SIZE_MIN,
@@ -35,7 +34,7 @@ export function AppearanceSection() {
     highContrast,
     symbolPosition,
     setSymbolPosition,
-    symbolOpacity: chosenSymbolOpacity,
+    symbolOpacity,
     setSymbolOpacity,
     symbolSize,
     setSymbolSize,
@@ -43,17 +42,12 @@ export function AppearanceSection() {
     setDefaultMultiWordMarking,
   } = useAnnotationStore();
 
-  const symbolOpacity = chosenSymbolOpacity ?? defaultSymbolOpacity(symbolPosition);
-
   const handleSymbolOpacityChange = (next: number) => {
     setSymbolOpacity(next);
     applySymbolOpacity(next);
   };
 
-  // Tabbing onto the slider also lands here. Until it moves, the default keeps following the position.
-  const handleSymbolOpacityCommit = (next: number) => {
-    if (chosenSymbolOpacity !== null) void savePreference({ symbolOpacity: next }, 'symbol opacity');
-  };
+  const handleSymbolOpacityCommit = (next: number) => savePreference({ symbolOpacity: next }, 'symbol opacity');
 
   const handleSymbolSizeChange = (next: number) => {
     setSymbolSize(next);

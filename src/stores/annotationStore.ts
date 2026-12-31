@@ -66,8 +66,7 @@ interface AnnotationState {
   highContrast: boolean;
   /** Read-only preference: Study always shows verse numbers. */
   showVerseNumbers: boolean;
-  /** null until the user picks one; the default then depends on the position. */
-  symbolOpacity: number | null;
+  symbolOpacity: number;
   symbolSize: number;
   symbolPosition: 'above' | 'behind';
   /** Default marking pre-selected for new multi-word keywords. */
@@ -124,7 +123,7 @@ export const useAnnotationStore = create<AnnotationState>((set, get) => ({
   theme: 'auto',
   highContrast: false,
   showVerseNumbers: true,
-  symbolOpacity: null,
+  symbolOpacity: 0.85,
   symbolSize: 1.8,
   symbolPosition: 'behind',
   defaultMultiWordMarking: 'underline',

@@ -25,14 +25,7 @@ export function applyScriptureFont(font: ScriptureFont): void {
 
 export const SYMBOL_OPACITY_MIN = 0.3;
 export const SYMBOL_OPACITY_MAX = 1;
-export const SYMBOL_OPACITY_DEFAULT = 0.45;
-/** A symbol above the word covers nothing, so it can be stronger. */
-export const SYMBOL_OPACITY_DEFAULT_ABOVE = 0.85;
-
-/** The strength in use while the user has not picked one. */
-export function defaultSymbolOpacity(position: SymbolPosition): number {
-  return position === 'above' ? SYMBOL_OPACITY_DEFAULT_ABOVE : SYMBOL_OPACITY_DEFAULT;
-}
+export const SYMBOL_OPACITY_DEFAULT = 0.85;
 
 export function applySymbolOpacity(opacity: number): void {
   const clamped = Math.min(SYMBOL_OPACITY_MAX, Math.max(SYMBOL_OPACITY_MIN, opacity));
