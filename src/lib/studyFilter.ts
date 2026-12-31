@@ -3,6 +3,9 @@
  *
  * Keywords: global always; when null show global-only; when study show global+study
  * Annotations: when null show default bucket; when study show global+study (hide manual/freeform)
+ *
+ * Read and Plan are stricter: key words belong to Study, so those modes show only
+ * the marks they can make themselves (see `isReadingMark`).
  */
 
 import type { MarkingPreset } from '@/types';
@@ -61,5 +64,50 @@ export function filterAnnotationsByStudy(
     if (!preset) return !activeStudyId;
 
     return !preset.studyId || preset.studyId === activeStudyId;
+  });
+}
+
+/**
+ * True for a word mark of the kind Read and Plan make ("every one in this
+ * chapter"): no study, no symbol, no category, pinned to a single chapter.
+ * Marks carry no record of the mode that made them, so this goes by shape. A
+ * mark given a symbol, category, study or wider scope in Study is a key word.
+ */
+export function isReadingMark(preset: MarkingPreset): boolean {
+  return (
+    !preset.studyId &&
+    !preset.symbol &&
+    (preset.category ?? 'custom') === 'custom' &&
+    preset.scopes?.length === 1 &&
+    preset.scopes[0].chapter !== undefined
+  );
+}
+
+/** The presets that mark text in the current mode. */
+export function filterPresetsForMode(
+  presets: MarkingPreset[],
+  activeStudyId: string | null,
+  isStudyMode: boolean
+): MarkingPreset[] {
+  return isStudyMode ? filterPresetsByStudy(presets, activeStudyId) : presets.filter(isReadingMark);
+}
+
+/**
+ * The saved annotations to draw in the current mode. Outside Study that leaves
+ * out symbols and anything applied from a key word, including one since deleted.
+ */
+export function filterAnnotationsForMode(
+  annotations: Annotation[],
+  presetMap: Map<string, MarkingPreset>,
+  activeStudyId: string | null,
+  isStudyMode: boolean
+): Annotation[] {
+  const visible = filterAnnotationsByStudy(annotations, presetMap, activeStudyId);
+  if (isStudyMode) return visible;
+  return visible.filter((ann) => {
+    if (ann.type === 'symbol') return false;
+    if (!ann.presetId) return true;
+    const preset = presetMap.get(ann.presetId);
+    return !!preset && isReadingMark(preset);
   });
 }

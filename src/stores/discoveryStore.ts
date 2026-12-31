@@ -15,9 +15,10 @@ import type { ChapterAnalysis, ConnectorHit } from '@/lib/chapterAnalysis';
 import type { CrossRefPassageRow } from '@/hooks/useCrossRefPassages';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
+import { useIsStudyMode } from '@/lib/effectiveMode';
 import { singularize } from '@/lib/chapterAnalysis';
 import { normalizeForMatching, presetAppliesToChapter, variantAppliesToChapter } from '@/lib/keywordMatching';
-import { filterPresetsByStudy } from '@/lib/studyFilter';
+import { filterPresetsForMode } from '@/lib/studyFilter';
 import type { MarkingPreset } from '@/types';
 import { track } from '@/lib/telemetry';
 import { trackChip } from '@/lib/discoveryTelemetry';
@@ -139,8 +140,9 @@ export function useRepetitionKeyword(
 ): MarkingPreset | undefined {
   const presets = useMarkingPresetStore(s => s.presets);
   const activeStudyId = useEffectiveStudyId();
+  const isStudyMode = useIsStudyMode();
   return useMemo(
-    () => filterPresetsByStudy(presets, activeStudyId).find(p => presetMarksToken(p, token, book, chapter, translationId)),
-    [presets, activeStudyId, token, book, chapter, translationId]
+    () => filterPresetsForMode(presets, activeStudyId, isStudyMode).find(p => presetMarksToken(p, token, book, chapter, translationId)),
+    [presets, activeStudyId, isStudyMode, token, book, chapter, translationId]
   );
 }

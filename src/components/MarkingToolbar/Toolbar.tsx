@@ -32,7 +32,7 @@ import { getChapterWordMatch, type ChapterWordMatch } from '@/lib/keywordMatchin
 import type { MarkingStyleChoice } from '@/stores/discoveryPrefsStore';
 import { getRandomHighlightColor, presetHasDecoration, normalizeVariants } from '@/types';
 import { createBookScopedKeywordPreset } from '@/lib/discoveryActions';
-import { filterPresetsByStudy } from '@/lib/studyFilter';
+import { filterPresetsForMode } from '@/lib/studyFilter';
 import { stripSymbols } from '@/lib/textUtils';
 import { usePeopleStore } from '@/stores/peopleStore';
 import { usePlaceStore } from '@/stores/placeStore';
@@ -436,7 +436,7 @@ export function Toolbar() {
         {selection && (
           <SelectionMenu
             selection={selection}
-            presets={filterPresetsByStudy(presets, activeStudyId)}
+            presets={filterPresetsForMode(presets, activeStudyId, isStudyMode)}
             canPropagate={installedTranslationCount > 1}
             advanced={isStudyMode}
             onApplyPreset={applyPresetToSelection}
