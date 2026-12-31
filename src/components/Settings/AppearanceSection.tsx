@@ -10,6 +10,7 @@ import {
   applySymbolOpacity,
   applySymbolSize,
   applySymbolPosition,
+  defaultSymbolOpacity,
   SYMBOL_OPACITY_MIN,
   SYMBOL_OPACITY_MAX,
   SYMBOL_SIZE_MIN,
@@ -34,13 +35,15 @@ export function AppearanceSection() {
     highContrast,
     symbolPosition,
     setSymbolPosition,
-    symbolOpacity,
+    symbolOpacity: chosenSymbolOpacity,
     setSymbolOpacity,
     symbolSize,
     setSymbolSize,
     defaultMultiWordMarking,
     setDefaultMultiWordMarking,
   } = useAnnotationStore();
+
+  const symbolOpacity = chosenSymbolOpacity ?? defaultSymbolOpacity(symbolPosition);
 
   const handleSymbolOpacityChange = (next: number) => {
     setSymbolOpacity(next);

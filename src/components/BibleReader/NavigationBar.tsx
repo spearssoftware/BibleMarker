@@ -5,6 +5,7 @@
  */
 
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { ArrowUUpLeftIcon, CaretDownIcon, DotsThreeIcon, ExportIcon, GearSixIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useBibleStore } from '@/stores/bibleStore';
 import { getBookById } from '@/types';
 import { getAllTranslations, type ApiTranslation } from '@/lib/bible-api';
@@ -278,11 +279,11 @@ export function NavigationBar({ banners }: NavigationBarProps) {
       {/* Focus outlines on nav buttons are suppressed while a picker/search is
           open via the [data-modal-open] rule in index.css (kept out of a runtime
           <style> so it carries the CSP nonce). */}
-      <nav className="navigation-bar bg-scripture-surface/80 backdrop-blur-md shadow-sm sticky top-0 z-[45]
+      <nav className="navigation-bar bg-scripture-bg/90 backdrop-blur-md border-b border-scripture-border/40 sticky top-0 z-[45]
                       pt-safe-top pl-safe-left pr-safe-right" data-nav-bar
            data-modal-open={anyPickerOpen || showSearch ? '' : undefined}
            role="navigation" aria-label="Bible navigation">
-        <div className="max-w-4xl mx-auto px-2 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+        <div className="px-2 sm:px-4 py-1.5 flex items-center justify-between gap-2">
         {/* Left: prev chapter, sync status, back, and the location + translation chips */}
         <div className="flex items-center gap-1 sm:gap-2 min-w-0">
 
@@ -298,16 +299,14 @@ export function NavigationBar({ banners }: NavigationBarProps) {
               e.preventDefault();
               e.stopPropagation();
             }}
-            className={`p-2 rounded-lg transition-all duration-200 touch-target select-none flex-shrink-0
+            className={`p-2 rounded-full transition-all duration-200 touch-target select-none flex-shrink-0
                        ${showSearch
-                         ? 'bg-scripture-accent text-scripture-bg shadow-md'
+                         ? 'bg-scripture-accent text-scripture-onAccent'
                          : 'hover:bg-scripture-elevated'}`}
             aria-label="Search (Cmd/Ctrl+F)"
             title="Search (Cmd/Ctrl+F)"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+            <MagnifyingGlassIcon size={20} weight="bold" aria-hidden />
           </button>
 
           {/* Back button (visible when there's navigation history) */}
@@ -322,14 +321,12 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                 e.preventDefault();
                 e.stopPropagation();
               }}
-              className="p-2 rounded-lg hover:bg-scripture-elevated transition-all duration-200 touch-target
+              className="p-2 rounded-full hover:bg-scripture-elevated transition-all duration-200 touch-target
                          select-none text-scripture-accent flex-shrink-0"
               aria-label="Go back"
               title="Go back"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-              </svg>
+              <ArrowUUpLeftIcon size={20} weight="bold" aria-hidden />
             </button>
           )}
 
@@ -351,12 +348,12 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                   e.preventDefault();
                   e.stopPropagation();
                 }}
-                className={`px-2 sm:px-3 py-2 rounded-lg font-ui font-semibold text-sm transition-all duration-200
-                           border border-scripture-border/30 touch-target h-[36px] flex items-center justify-center gap-1.5
+                className={`px-3 py-2 rounded-full font-ui font-semibold text-sm transition-all duration-200
+                           touch-target h-[36px] flex items-center justify-center gap-1.5
                            select-none min-w-0 max-w-[24vw] sm:max-w-[10rem]
                            ${showTranslationPicker
-                             ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                             : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
+                             ? 'bg-scripture-accent text-scripture-onAccent'
+                             : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                 aria-label={activeView && activeView.translationIds.length > 0
                   ? `${activeView.translationIds.length} translation${activeView.translationIds.length !== 1 ? 's' : ''} selected. Click to change translations.`
                   : 'Select translation'}
@@ -378,20 +375,18 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                   e.preventDefault();
                   e.stopPropagation();
                 }}
-                className={`px-2 sm:px-4 py-2 rounded-lg font-ui font-semibold text-sm transition-all duration-200
-                           border border-scripture-border/30 touch-target h-[36px] flex items-center justify-center gap-1
+                className={`px-3 sm:px-4 py-2 rounded-full font-ui font-semibold text-sm transition-all duration-200
+                           touch-target h-[36px] flex items-center justify-center gap-1
                            select-none min-w-0
                            ${showUnifiedPicker
-                             ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                             : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
+                             ? 'bg-scripture-accent text-scripture-onAccent'
+                             : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                 aria-label={`Current location: ${bookInfo?.name || currentBook} ${currentChapter}:${currentVerse || 1}. Click to navigate.`}
                 aria-expanded={showUnifiedPicker}
                 aria-haspopup="dialog"
               >
                 <span className="truncate">{bookInfo?.name || currentBook} {currentChapter}</span>
-                <svg className="w-3.5 h-3.5 flex-shrink-0 opacity-60" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
+                <CaretDownIcon size={14} weight="bold" className="flex-shrink-0 text-scripture-muted" aria-hidden />
               </button>
             </>
           )}
@@ -411,12 +406,12 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                 e.preventDefault();
                 e.stopPropagation();
               }}
-              className={`px-3 py-2 rounded-lg font-ui font-semibold text-lg transition-all duration-200
-                         border border-scripture-border/30 touch-target h-[36px] flex items-center justify-center
+              className={`px-3 py-2 rounded-full font-ui font-semibold text-lg transition-all duration-200
+                         touch-target h-[36px] flex items-center justify-center
                          select-none mr-2
                          ${showTextOptions
-                           ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                           : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
+                           ? 'bg-scripture-accent text-scripture-onAccent'
+                           : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
               aria-label="Text options"
               aria-haspopup="dialog"
               aria-expanded={showTextOptions}
@@ -445,19 +440,15 @@ export function NavigationBar({ banners }: NavigationBarProps) {
               e.preventDefault();
               e.stopPropagation();
             }}
-            className={`p-2 rounded-lg transition-all duration-200 touch-target select-none
+            className={`p-2 rounded-full transition-all duration-200 touch-target select-none
                        ${showOverflowMenu
-                         ? 'bg-scripture-accent text-scripture-bg shadow-md'
+                         ? 'bg-scripture-accent text-scripture-onAccent'
                          : 'hover:bg-scripture-elevated'}`}
             aria-label="More actions"
             aria-haspopup="menu"
             aria-expanded={showOverflowMenu}
           >
-            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <circle cx="5" cy="12" r="2" />
-              <circle cx="12" cy="12" r="2" />
-              <circle cx="19" cy="12" r="2" />
-            </svg>
+            <DotsThreeIcon size={24} weight="bold" aria-hidden />
           </button>
 
         </div>
@@ -602,9 +593,7 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                            disabled:opacity-40 disabled:cursor-not-allowed"
                 title="Export this page (print, save as PDF, or copy)"
               >
-                <svg className="w-5 h-5 flex-shrink-0 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4" />
-                </svg>
+                <ExportIcon size={20} className="flex-shrink-0 text-scripture-muted" aria-hidden />
                 Export page…
               </button>
             )}
@@ -625,10 +614,7 @@ export function NavigationBar({ banners }: NavigationBarProps) {
               className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left
                          text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
             >
-              <svg className="w-5 h-5 flex-shrink-0 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
+              <GearSixIcon size={20} className="flex-shrink-0 text-scripture-muted" aria-hidden />
               Settings
             </button>
           </div>

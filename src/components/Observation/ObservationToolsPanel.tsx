@@ -482,7 +482,7 @@ export function ObservationToolsPanel({
                   px-2 sm:px-3 py-1.5 rounded-lg text-sm font-ui font-medium transition-all whitespace-nowrap
                   flex items-center justify-center gap-1
                   ${activeTab === tab.id
-                    ? 'bg-scripture-accent text-scripture-bg shadow-md'
+                    ? 'bg-scripture-accent text-scripture-onAccent shadow-md'
                     : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'
                   }
                 `}
@@ -549,7 +549,7 @@ export function ObservationToolsPanel({
                 <p className="text-scripture-muted text-xs mb-4">Create a list to record observations about a specific keyword found in scripture.</p>
                 <button
                   onClick={() => setIsCreating(true)}
-                  className="px-4 py-2 bg-scripture-accent text-scripture-bg rounded-lg hover:bg-scripture-accent/90 transition-colors"
+                  className="px-4 py-2 bg-scripture-accent text-scripture-onAccent rounded-lg hover:bg-scripture-accent/90 transition-colors"
                 >
                   Create Your First List
                 </button>
@@ -628,7 +628,7 @@ export function ObservationToolsPanel({
                             </button>
                             <button
                               onClick={() => handleDeleteClick(list.id)}
-                              className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors"
+                              className="px-2 py-1 text-xs text-scripture-error hover:text-scripture-error/80 transition-colors"
                               title="Delete list"
                             >
                               🗑️
@@ -802,7 +802,7 @@ export function ObservationToolsPanel({
                                                   </button>
                                                   <button
                                                     onClick={() => handleDeleteObservationClick(list.id, item.id)}
-                                                    className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated"
+                                                    className="px-2 py-1 text-xs text-scripture-error hover:text-scripture-error/80 transition-colors rounded hover:bg-scripture-elevated"
                                                     title="Delete"
                                                   >
                                                     🗑️
@@ -824,7 +824,7 @@ export function ObservationToolsPanel({
                                                     </button>
                                                     <button
                                                       onClick={() => handleDeleteObservationClick(list.id, item.id)}
-                                                      className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated"
+                                                      className="px-2 py-1 text-xs text-scripture-error hover:text-scripture-error/80 transition-colors rounded hover:bg-scripture-elevated"
                                                       title="Delete observation"
                                                     >
                                                       🗑️

@@ -261,7 +261,7 @@ export function UnifiedPicker({
                         onClick={() => handleBookSelect(bookId)}
                         className={`px-3 py-1.5 text-sm font-ui rounded-lg transition-all duration-200
                                   ${bookId === currentBook
-                                    ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                                    ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                                     : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                       >
                         {book.name}
@@ -285,7 +285,7 @@ export function UnifiedPicker({
                       onClick={() => handleBookSelect(book.id)}
                       className={`px-3 py-2 text-sm font-ui rounded-lg transition-all duration-200 text-left truncate
                                 ${book.id === currentBook
-                                  ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                                  ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                                   : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                       aria-label={`Select ${book.name}`}
                     >
@@ -309,7 +309,7 @@ export function UnifiedPicker({
                       onClick={() => handleBookSelect(book.id)}
                       className={`px-3 py-2 text-sm font-ui rounded-lg transition-all duration-200 text-left truncate
                                 ${book.id === currentBook
-                                  ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                                  ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                                   : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                       aria-label={`Select ${book.name}`}
                     >
@@ -337,7 +337,7 @@ export function UnifiedPicker({
                   onClick={() => handleChapterSelect(chapter)}
                   className={`px-2 py-3 text-sm font-ui font-medium rounded-lg transition-all duration-200
                             ${chapter === currentChapter && selectedBook === currentBook
-                              ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                              ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                               : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                   aria-label={`Chapter ${chapter}`}
                 >
@@ -362,7 +362,7 @@ export function UnifiedPicker({
                   onClick={() => handleVerseSelect(verse)}
                   className={`w-9 h-9 text-xs font-ui font-medium rounded-lg transition-all duration-200
                             ${isCurrentVerse
-                              ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                              ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                               : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                   aria-label={`Verse ${verse}`}
                 >

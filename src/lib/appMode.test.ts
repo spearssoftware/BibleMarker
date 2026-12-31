@@ -395,16 +395,14 @@ describe('verseNumbersVisible', () => {
 });
 
 describe('translationBandVisible', () => {
-  it.each<[AppMode, number, boolean, boolean]>([
-    ['read', 0, false, false],
-    ['read', 1, false, false],
-    ['read', 1, true, true],
-    ['read', 2, false, true],
-    ['read', 3, false, true],
-    ['read', 2, true, true],
-    ['study', 1, false, true],
-    ['study', 2, false, true],
-  ])('mode %s with %s translation(s), error %s is %s', (mode, count, hasError, expected) => {
-    expect(translationBandVisible(mode, count, hasError)).toBe(expected);
+  it.each<[number, boolean, boolean]>([
+    [0, false, false],
+    [1, false, false],
+    [1, true, true],
+    [2, false, true],
+    [3, false, true],
+    [2, true, true],
+  ])('%s translation(s), error %s is %s', (count, hasError, expected) => {
+    expect(translationBandVisible(count, hasError)).toBe(expected);
   });
 });

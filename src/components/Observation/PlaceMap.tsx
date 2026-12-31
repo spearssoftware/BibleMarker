@@ -164,7 +164,7 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
                     disabled={!hasCoordsMap}
                     className={`w-full text-left px-2.5 pt-2 pb-1 text-sm font-medium transition-colors rounded-lg ${
                       isSelected
-                        ? 'text-scripture-bg'
+                        ? 'text-scripture-onAccent'
                         : hasCoordsMap
                         ? 'hover:bg-scripture-elevated text-scripture-text'
                         : 'text-scripture-muted cursor-default'
@@ -180,14 +180,14 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
                           onClick={() => onNavigate(place.verseRef)}
                           className={`block text-xs transition-colors ${
                             isSelected
-                              ? 'text-scripture-bg/80 hover:text-scripture-bg'
+                              ? 'text-scripture-onAccent/80 hover:text-scripture-onAccent'
                               : 'text-scripture-accent hover:text-scripture-accent/70'
                           }`}
                         >
                           {formatVerseRef(place.verseRef.book, place.verseRef.chapter, place.verseRef.verse)}
                         </button>
                       ) : (
-                        <span key={place.id} className={`block text-xs ${isSelected ? 'text-scripture-bg/70' : 'text-scripture-muted'}`}>
+                        <span key={place.id} className={`block text-xs ${isSelected ? 'text-scripture-onAccent/70' : 'text-scripture-muted'}`}>
                           {formatVerseRef(place.verseRef.book, place.verseRef.chapter, place.verseRef.verse)}
                         </span>
                       )
@@ -214,7 +214,7 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
                     onClick={() => setSelectedName(place.name)}
                     className={`w-full text-left px-2.5 py-2 text-sm transition-colors rounded-lg ${
                       isSelected
-                        ? 'text-scripture-bg'
+                        ? 'text-scripture-onAccent'
                         : 'hover:bg-scripture-elevated text-scripture-muted italic'
                     }`}
                   >

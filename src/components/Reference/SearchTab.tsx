@@ -104,7 +104,7 @@ export function SearchTab({ navigateToDetail, initialQuery }: SearchTabProps) {
               onClick={() => setActiveFilter(filter.id)}
               className={`px-2.5 py-1 rounded-full text-xs font-ui font-medium transition-all
                 ${isActive
-                  ? 'bg-scripture-accent text-scripture-bg'
+                  ? 'bg-scripture-accent text-scripture-onAccent'
                   : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border/50 hover:text-scripture-text'
                 }`}
             >

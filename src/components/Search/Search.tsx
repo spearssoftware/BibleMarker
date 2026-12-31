@@ -230,7 +230,7 @@ export function Search({ onClose, onNavigate }: SearchProps) {
                 onClick={() => setScope(s)}
                 className={`px-3 py-1.5 text-xs font-ui rounded-lg transition-colors leading-none
                           ${scope === s
-                            ? 'bg-scripture-accent text-scripture-bg'
+                            ? 'bg-scripture-accent text-scripture-onAccent'
                             : 'bg-scripture-surface/80 text-scripture-text hover:bg-scripture-surface border border-scripture-border/50'}`}
                 aria-label={`Search in ${s === 'all' ? 'all' : s === 'chapter' ? `${bookInfo?.name || currentBook} ${currentChapter}` : s}`}
                 aria-pressed={scope === s}

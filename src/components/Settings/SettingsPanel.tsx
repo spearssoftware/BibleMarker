@@ -107,7 +107,7 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                   px-2 sm:px-3 py-1.5 rounded-lg text-sm font-ui font-medium transition-all
                   flex items-center justify-center gap-1
                   ${effectiveTab === tab.id
-                    ? 'bg-scripture-accent text-scripture-bg shadow-md'
+                    ? 'bg-scripture-accent text-scripture-onAccent shadow-md'
                     : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'
                   }
                 `}

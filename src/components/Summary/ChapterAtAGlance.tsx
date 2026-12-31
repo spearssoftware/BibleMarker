@@ -20,6 +20,7 @@ import type { ChapterTitle, SectionHeading } from '@/types';
 import { SymbolIcon } from '@/lib/symbolDisplay';
 import type { MarkingPreset } from '@/types';
 import type { ObservationList } from '@/types';
+import { markInk } from '@/lib/markInk';
 import { getBookById, getHighlightColorHex, presetMatchesVerse } from '@/types';
 import { findKeywordMatches } from '@/lib/keywordMatching';
 import { filterPresetsByStudy } from '@/lib/studyFilter';
@@ -258,7 +259,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
             <button
               onClick={() => saveTitle(draftTitle.trim())}
               disabled={!draftTitle.trim()}
-              className="px-2 py-1 text-xs bg-scripture-accent text-scripture-bg rounded disabled:opacity-50"
+              className="px-2 py-1 text-xs bg-scripture-accent text-scripture-onAccent rounded disabled:opacity-50"
             >
               Save
             </button>
@@ -307,7 +308,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
               <div className="flex gap-2">
                 <button
                   onClick={() => saveTheme(draftTheme.trim())}
-                  className="px-2 py-1 text-xs bg-scripture-accent text-scripture-bg rounded"
+                  className="px-2 py-1 text-xs bg-scripture-accent text-scripture-onAccent rounded"
                 >
                   Save
                 </button>
@@ -341,7 +342,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
                         className="inline-flex items-center gap-1.5 px-2 py-1 bg-scripture-elevated rounded text-xs"
                       >
                         {preset.symbol ? (
-                          <span className="text-sm"><SymbolIcon symbol={preset.symbol} size={14} color={preset.highlight ? getHighlightColorHex(preset.highlight.color) : undefined} /></span>
+                          <span className="text-sm"><SymbolIcon symbol={preset.symbol} size={14} color={preset.highlight ? markInk(preset.highlight.color) : undefined} /></span>
                         ) : preset.highlight && (
                           <span
                             className="w-2.5 h-2.5 rounded"
@@ -408,7 +409,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
                 className="inline-flex items-center gap-1.5 px-2 py-1 bg-scripture-elevated rounded text-sm"
               >
                 {preset.symbol ? (
-                  <span className="text-base"><SymbolIcon symbol={preset.symbol} size={16} color={preset.highlight ? getHighlightColorHex(preset.highlight.color) : undefined} /></span>
+                  <span className="text-base"><SymbolIcon symbol={preset.symbol} size={16} color={preset.highlight ? markInk(preset.highlight.color) : undefined} /></span>
                 ) : preset.highlight && (
                   <span
                     className="w-3 h-3 rounded"

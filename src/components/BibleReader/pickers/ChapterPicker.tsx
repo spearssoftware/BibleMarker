@@ -90,7 +90,7 @@ export function ChapterPicker({
                 }}
                 className={`w-10 h-10 text-sm font-ui rounded-lg transition-all duration-200
                           ${num === currentChapter 
-                            ? 'bg-scripture-accent text-scripture-bg shadow-sm' 
+                            ? 'bg-scripture-accent text-scripture-onAccent shadow-sm' 
                             : 'hover:bg-scripture-elevated hover:shadow-sm'}`}
                 aria-label={`Select chapter ${num}`}
               >

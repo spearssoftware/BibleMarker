@@ -85,7 +85,7 @@ export function CrossRefsTab({ initialVerse }: CrossRefsTabProps) {
                 onClick={() => setShowAll(false)}
                 className={`px-2 py-0.5 rounded text-xs font-ui font-medium transition-all ${
                   !showAll
-                    ? 'bg-scripture-accent text-scripture-bg'
+                    ? 'bg-scripture-accent text-scripture-onAccent'
                     : 'bg-scripture-elevated text-scripture-muted hover:text-scripture-text'
                 }`}
               >
@@ -95,7 +95,7 @@ export function CrossRefsTab({ initialVerse }: CrossRefsTabProps) {
                 onClick={() => setShowAll(true)}
                 className={`px-2 py-0.5 rounded text-xs font-ui font-medium transition-all ${
                   showAll
-                    ? 'bg-scripture-accent text-scripture-bg'
+                    ? 'bg-scripture-accent text-scripture-onAccent'
                     : 'bg-scripture-elevated text-scripture-muted hover:text-scripture-text'
                 }`}
               >

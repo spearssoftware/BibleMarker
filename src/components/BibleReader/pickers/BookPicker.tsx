@@ -89,7 +89,7 @@ export function BookPicker({ currentBook, onSelect, onClose, triggerRef }: BookP
                 }}
                 className={`px-2 py-1.5 text-xs font-ui rounded-lg transition-all duration-200
                           ${book.id === currentBook 
-                            ? 'bg-scripture-accent text-scripture-bg shadow-sm' 
+                            ? 'bg-scripture-accent text-scripture-onAccent shadow-sm' 
                             : 'hover:bg-scripture-elevated hover:shadow-sm'}`}
                 aria-label={`Select ${book.name}`}
               >
@@ -112,7 +112,7 @@ export function BookPicker({ currentBook, onSelect, onClose, triggerRef }: BookP
                 }}
                 className={`px-2 py-1.5 text-xs font-ui rounded-lg transition-all duration-200
                           ${book.id === currentBook 
-                            ? 'bg-scripture-accent text-scripture-bg shadow-sm' 
+                            ? 'bg-scripture-accent text-scripture-onAccent shadow-sm' 
                             : 'hover:bg-scripture-elevated hover:shadow-sm'}`}
                 aria-label={`Select ${book.name}`}
               >

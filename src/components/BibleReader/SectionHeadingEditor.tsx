@@ -4,6 +4,7 @@
  * Displays and allows editing of user-created section headings.
  */
 
+import { CheckIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
 import type { SectionHeading } from '@/types';
 
@@ -95,9 +96,10 @@ export function SectionHeadingEditor({
         />
         <button
           onClick={handleSave}
-          className="p-2 text-scripture-accent hover:bg-scripture-elevated rounded"
+          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-scripture-accent hover:bg-scripture-elevated"
+          aria-label="Save section heading"
         >
-          ✓
+          <CheckIcon size={20} weight="bold" aria-hidden />
         </button>
         {onDelete && (
           <button
@@ -106,9 +108,10 @@ export function SectionHeadingEditor({
               // Prevent input blur from firing before delete
               e.preventDefault();
             }}
-            className="p-2 text-highlight-red hover:bg-scripture-elevated rounded"
+            className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-scripture-error hover:bg-scripture-elevated"
+            aria-label="Delete section heading"
           >
-            ✗
+            <TrashIcon size={20} aria-hidden />
           </button>
         )}
       </div>

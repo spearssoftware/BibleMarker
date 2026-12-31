@@ -14,6 +14,7 @@ import { getBookById, presetMatchesBook } from '@/types';
 import { findKeywordMatches } from '@/lib/keywordMatching';
 import { filterPresetsByStudy } from '@/lib/studyFilter';
 import { getHighlightColorHex } from '@/types';
+import { markInk } from '@/lib/markInk';
 import { SymbolIcon } from '@/lib/symbolDisplay';
 // Helper to extract plain text from HTML (removes tags but keeps text)
 function extractPlainText(html: string): string {
@@ -200,7 +201,7 @@ export function ThemeTracker({ initialSearchTerm }: ThemeTrackerProps = {}) {
               return (
                 <div key={keywordId} className="h-7 flex items-center gap-1.5 min-w-0">
                   {keyword.symbol && (
-                    <span className="text-sm shrink-0"><SymbolIcon symbol={keyword.symbol} size={14} color={highlightColor ?? undefined} /></span>
+                    <span className="text-sm shrink-0"><SymbolIcon symbol={keyword.symbol} size={14} color={keyword.highlight ? markInk(keyword.highlight.color) : undefined} /></span>
                   )}
                   {keyword.highlight && !keyword.symbol && (
                     <span
@@ -220,7 +221,7 @@ export function ThemeTracker({ initialSearchTerm }: ThemeTrackerProps = {}) {
           <div className="flex-1 overflow-x-auto min-w-0">
             {filteredKeywords.map(({ keywordId, keyword, chapters, totalCount }) => {
               const isSelected = selectedKeyword === keywordId;
-              const highlightColor = keyword.highlight ? getHighlightColorHex(keyword.highlight.color) : null;
+              const cellColor = keyword.highlight ? markInk(keyword.highlight.color) : 'var(--scripture-accent)';
 
               return (
                 <div
@@ -238,13 +239,10 @@ export function ThemeTracker({ initialSearchTerm }: ThemeTrackerProps = {}) {
                         }}
                         className={`w-6 h-6 shrink-0 rounded-sm text-[9px] font-medium leading-none flex items-center justify-center transition-all ${
                           present
-                            ? 'text-white/90 hover:scale-110'
+                            ? 'text-scripture-onAccent hover:scale-110'
                             : 'text-scripture-muted/30 hover:bg-scripture-elevated hover:text-scripture-muted/60'
                         }`}
-                        style={present ? {
-                          backgroundColor: highlightColor || 'var(--scripture-accent)',
-                          opacity: 0.85,
-                        } : undefined}
+                        style={present ? { backgroundColor: cellColor } : undefined}
                         title={`${keyword.word} — ${bookInfo.name} ${ch}${present ? ` (found)` : ''}`}
                         aria-label={`${keyword.word} in chapter ${ch}${present ? ' — present' : ''}`}
                       >

@@ -178,7 +178,7 @@ export function StudyManager({ onClose }: StudyManagerProps = {}) {
                             <div className="flex items-center gap-2">
                               <div className="font-medium text-scripture-text">{study.name}</div>
                               {activeStudyId === study.id && (
-                                <span className="px-2 py-0.5 text-xs bg-scripture-accent text-scripture-bg rounded">Active</span>
+                                <span className="px-2 py-0.5 text-xs bg-scripture-accent text-scripture-onAccent rounded">Active</span>
                               )}
                             </div>
                             <div className="text-sm text-scripture-muted">

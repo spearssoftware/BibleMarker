@@ -121,7 +121,7 @@ export function StudiesSection() {
                 });
               }}
               disabled={!newStudyName.trim()}
-              className="w-full px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
+              className="w-full px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
                        hover:bg-scripture-accent/90 disabled:opacity-50 disabled:cursor-not-allowed
                        transition-all duration-200 shadow-md"
             >
@@ -142,7 +142,7 @@ export function StudiesSection() {
               <div className="flex items-center gap-2">
                 <div className="font-medium text-scripture-text break-words">My Bible</div>
                 {activeStudyId === null && (
-                  <span className="px-2 py-0.5 text-xs bg-scripture-accent text-scripture-bg rounded">Active</span>
+                  <span className="px-2 py-0.5 text-xs bg-scripture-accent text-scripture-onAccent rounded">Active</span>
                 )}
               </div>
               <div className="text-sm text-scripture-muted">Marks you make in Read go here.</div>
@@ -196,7 +196,7 @@ export function StudiesSection() {
                         <div className="flex items-center gap-2">
                           <div className="font-medium text-scripture-text break-words">{study.name}</div>
                           {activeStudyId === study.id && (
-                            <span className="px-2 py-0.5 text-xs bg-scripture-accent text-scripture-bg rounded">Active</span>
+                            <span className="px-2 py-0.5 text-xs bg-scripture-accent text-scripture-onAccent rounded">Active</span>
                           )}
                         </div>
                         <div className="text-sm text-scripture-muted">
@@ -208,7 +208,7 @@ export function StudiesSection() {
                           <button
                             onClick={() => setActiveStudy(study.id)}
                             aria-label={`Set ${study.name} active`}
-                            className="px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
+                            className="px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
                                      hover:bg-scripture-accent/90 transition-all duration-200 shadow-md"
                           >
                             Set Active
@@ -258,7 +258,7 @@ export function StudiesSection() {
           <button
             onClick={handleExportStudy}
             disabled={isExportingStudy}
-            className="w-full px-3 py-2 bg-scripture-accent text-scripture-bg rounded-lg hover:bg-scripture-accent/90
+            className="w-full px-3 py-2 bg-scripture-accent text-scripture-onAccent rounded-lg hover:bg-scripture-accent/90
                      disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
                      font-ui text-sm shadow-md flex items-center justify-center gap-2"
           >

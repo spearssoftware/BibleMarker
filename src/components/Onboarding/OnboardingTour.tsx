@@ -369,7 +369,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
                 <button
                   onClick={handleCreateStudy}
                   disabled={!newStudyName.trim()}
-                  className="px-3 py-2 text-sm bg-scripture-accent text-scripture-bg rounded-lg disabled:opacity-40 hover:bg-scripture-accent/90 transition-colors"
+                  className="px-3 py-2 text-sm bg-scripture-accent text-scripture-onAccent rounded-lg disabled:opacity-40 hover:bg-scripture-accent/90 transition-colors"
                 >
                   Create
                 </button>
@@ -401,7 +401,7 @@ export function OnboardingTour({ onComplete }: OnboardingTourProps) {
         </button>
         <button
           onClick={handleNext}
-          className="flex-1 px-3 py-2 text-xs font-ui bg-scripture-accent text-scripture-bg rounded-lg
+          className="flex-1 px-3 py-2 text-xs font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
                    hover:bg-scripture-accent/90 transition-colors"
         >
           {currentStep === steps.length - 1 ? 'Finish' : 'Next'}

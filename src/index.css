@@ -115,70 +115,70 @@ select:focus-visible {
 }
 
 @layer base {
-  /* iOS-inspired Light theme colors - Clean, crisp, high contrast */
+  /* Navy and cream, from the app icon. lib/theme.ts sets the same values inline. */
   :root {
-    --scripture-bg: #ffffff;
+    --scripture-bg: #fbfaf7;
     --scripture-surface: #ffffff;
-    --scripture-elevated: #f2f2f7;
-    --scripture-border: 198 198 200; /* #c6c6c8 in RGB format for opacity support */
-    --scripture-separator: 198 198 200;
-    --scripture-overlay-border: 198 198 200;
+    --scripture-elevated: #f1efe9;
+    --scripture-border: 214 209 199;
+    --scripture-separator: 214 209 199;
+    --scripture-overlay-border: 214 209 199;
     --scripture-scrim: 0 0 0; /* backdrop scrim behind menus/modals, in RGB format for opacity support */
-    --scripture-text: #000000;
-    --scripture-muted: #8e8e93;
-    --scripture-accent: #007aff;
-    --scripture-accent-muted: #0051d5;
-    --scripture-on-accent: #ffffff; /* text/icon color on filled accent/error/warning backgrounds */
-    /* Theme-aware semantic colors - iOS style */
-    --scripture-error: #ff3b30;
-    --scripture-error-bg: #ffe5e3;
-    --scripture-error-text: #d70015;
-    --scripture-warning: #ff9500;
-    --scripture-warning-bg: #fff4e5;
-    --scripture-warning-text: #d68910;
-    --scripture-success: #34c759;
-    --scripture-success-bg: #e5f9ed;
-    --scripture-success-text: #248a3d;
-    --scripture-info: #007aff;
-    --scripture-info-bg: #e5f2ff;
-    --scripture-info-text: #0051d5;
+    --scripture-text: #1c1b19;
+    --scripture-muted: #69655d;
+    --scripture-accent: #1f3f77;
+    --scripture-accent-muted: #16305c;
+    --scripture-on-accent: #ffffff;
+    /* Theme-aware semantic colors */
+    --scripture-error: #c4281c;
+    --scripture-error-bg: #fbe6e3;
+    --scripture-error-text: #a31515;
+    --scripture-warning: #9a5700;
+    --scripture-warning-bg: #faeeda;
+    --scripture-warning-text: #7f4700;
+    --scripture-success: #20763a;
+    --scripture-success-bg: #e3f3e6;
+    --scripture-success-text: #1b6331;
+    --scripture-info: #1f3f77;
+    --scripture-info-bg: #e4eaf6;
+    --scripture-info-text: #1f3f77;
     /* Backdrop/overlay opacity */
     --scripture-backdrop-opacity: 0.4;
     /* Opacity of symbol marks rendered behind annotated words. User-tunable in Appearance settings. */
-    --symbol-opacity: 0.85;
+    --symbol-opacity: 0.45;
     /* Size of symbol marks as an em multiplier of the verse text. User-tunable in Appearance settings. */
     --symbol-size: 1.8em;
     /* Opacity of dimmed text while the Connector Lens is active. */
     --lens-dim-opacity: 0.28;
   }
 
-  /* iOS-inspired Dark theme colors - True black with high contrast */
+  /* The same pair at night: near-black navy, warm text. */
   html.dark {
-    --scripture-bg: #000000;
-    --scripture-surface: #1c1c1e;
-    --scripture-elevated: #2c2c2e;
-    --scripture-border: 100 100 100; /* #646464 in RGB format for opacity support - lighter grey for better visibility */
-    --scripture-separator: 100 100 100;
-    --scripture-overlay-border: 100 100 100;
+    --scripture-bg: #11131a;
+    --scripture-surface: #1a1d26;
+    --scripture-elevated: #262a35;
+    --scripture-border: 74 80 96;
+    --scripture-separator: 74 80 96;
+    --scripture-overlay-border: 74 80 96;
     --scripture-scrim: 0 0 0;
-    --scripture-text: #ffffff;
-    --scripture-muted: #98989d;
-    --scripture-accent: #0a84ff;
-    --scripture-accent-muted: #409cff;
-    --scripture-on-accent: #ffffff;
-    /* Theme-aware semantic colors - iOS dark mode */
-    --scripture-error: #ff453a;
-    --scripture-error-bg: #3d1f1f;
-    --scripture-error-text: #ff6961;
-    --scripture-warning: #ff9f0a;
-    --scripture-warning-bg: #3d2f1f;
-    --scripture-warning-text: #ffb340;
-    --scripture-success: #30d158;
-    --scripture-success-bg: #1f3d2f;
-    --scripture-success-text: #66d98f;
-    --scripture-info: #0a84ff;
-    --scripture-info-bg: #1f2f3d;
-    --scripture-info-text: #64b5ff;
+    --scripture-text: #eceae4;
+    --scripture-muted: #a6a8b2;
+    --scripture-accent: #9ab8f2;
+    --scripture-accent-muted: #b9cdf6;
+    --scripture-on-accent: #11131a;
+    /* Theme-aware semantic colors */
+    --scripture-error: #ff7a70;
+    --scripture-error-bg: #3f1f20;
+    --scripture-error-text: #ffb0a8;
+    --scripture-warning: #ffb340;
+    --scripture-warning-bg: #3b2d18;
+    --scripture-warning-text: #ffcf85;
+    --scripture-success: #5fd68a;
+    --scripture-success-bg: #183526;
+    --scripture-success-text: #9be8b6;
+    --scripture-info: #9ab8f2;
+    --scripture-info-bg: #1f2b47;
+    --scripture-info-text: #b9cdf6;
     /* Backdrop/overlay opacity - darker theme needs more opacity */
     --scripture-backdrop-opacity: 0.6;
     /* Dimmed text needs a touch more opacity in dark mode to stay legible. */
@@ -235,7 +235,7 @@ select:focus-visible {
   /* Verse content styling */
   .verse-content {
     color: var(--scripture-text);
-    line-height: 2.2;
+    line-height: 2;
     -webkit-touch-callout: none;
   }
 
@@ -244,18 +244,18 @@ select:focus-visible {
     color: var(--scripture-text);
   }
 
-  /* Verse number styling - iOS blue accent */
+  /* Verse numbers stay quiet beside the text */
   .verse-number {
-    @apply text-scripture-accent font-ui text-sm mr-1.5 select-none;
+    @apply text-scripture-muted font-ui text-sm mr-1.5 select-none;
     vertical-align: baseline;
     display: inline-block;
-    font-size: 0.875em;
+    font-size: 0.72em;
     line-height: inherit;
     font-weight: 600;
     opacity: 1;
   }
 
-  /* Cross-reference styling - iOS blue accent */
+  /* Cross-reference styling */
   .cross-ref {
     @apply text-scripture-accent cursor-pointer hover:text-scripture-accent transition-colors;
     font-size: 0.85em;
@@ -270,21 +270,8 @@ select:focus-visible {
     text-decoration: underline;
   }
 
-  /* Selection styling - iOS blue */
   ::selection {
-    background-color: rgba(0, 122, 255, 0.3);
-    color: var(--scripture-text);
-  }
-
-  /* Light theme selection */
-  .light ::selection {
-    background-color: rgba(0, 122, 255, 0.25);
-    color: var(--scripture-text);
-  }
-
-  /* Dark theme selection */
-  .dark ::selection {
-    background-color: rgba(10, 132, 255, 0.4);
+    background-color: color-mix(in srgb, var(--scripture-accent) 28%, transparent);
     color: var(--scripture-text);
   }
 }
@@ -499,6 +486,10 @@ select:focus-visible {
      furigana-style above each marked word instead of as a watermark
      behind it. Verse line-height grows with --symbol-size so the symbol
      "tower" always has room. */
+  html.symbol-position-above {
+    --symbol-opacity: 0.85;
+  }
+
   html.symbol-position-above .verse-content {
     line-height: calc(1em + var(--symbol-size, 1.8em) + 0.3em);
   }
@@ -581,6 +572,14 @@ select:focus-visible {
   details[open] > summary .details-open\:rotate-90 {
     transform: rotate(90deg);
   }
+}
+
+/* Tab strips and other sideways scrollers hide their scrollbar. */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* ── Active selection highlight (shown while bottom sheet is open) ───── */

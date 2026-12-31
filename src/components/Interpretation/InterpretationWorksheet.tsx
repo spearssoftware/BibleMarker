@@ -697,7 +697,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               </button>
                               <button
                                 onClick={() => handleDeleteClick(entry.id)}
-                                className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated"
+                                className="px-2 py-1 text-xs text-scripture-error hover:text-scripture-error/80 transition-colors rounded hover:bg-scripture-elevated"
                                 title="Delete entry"
                               >
                                 🗑️

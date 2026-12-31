@@ -4,6 +4,7 @@
  * Inline form for creating a new note.
  */
 
+import { NoteIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Button, Textarea } from '@/components/shared';
 
@@ -38,9 +39,9 @@ export function NoteCreator({
   };
 
   return (
-    <div className="note-creator my-3 p-3 rounded-xl bg-scripture-elevated/50 border border-scripture-border/50 animate-scale-in" role="dialog" aria-label={`Create note for verse ${verseNum}${range ? ` (verses ${range.startVerse}-${range.endVerse})` : ''}`}>
+    <div className="note-creator my-3 p-3 rounded-2xl bg-scripture-elevated/60 animate-scale-in" role="dialog" aria-label={`Create note for verse ${verseNum}${range ? ` (verses ${range.startVerse}-${range.endVerse})` : ''}`}>
       <div className="flex items-start gap-2">
-        <span className="text-scripture-accent text-sm font-ui font-semibold mt-1" aria-hidden="true">📝</span>
+        <NoteIcon size={18} className="mt-1 flex-shrink-0 text-scripture-accent" aria-hidden />
         <div className="flex-1 min-w-0">
           <Textarea
             id={`note-textarea-${verseNum}`}

@@ -448,7 +448,7 @@ export function PeopleTracker({
                                           </div>
                                           <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover/person:opacity-100 transition-opacity">
                                             <button onClick={() => handleStartEdit(person)} className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors rounded hover:bg-scripture-elevated" title="Edit person">✏️</button>
-                                            <button onClick={() => handleDeleteClick(person.id)} className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated" title="Delete person">🗑️</button>
+                                            <button onClick={() => handleDeleteClick(person.id)} className="px-2 py-1 text-xs text-scripture-error hover:text-scripture-error/80 transition-colors rounded hover:bg-scripture-elevated" title="Delete person">🗑️</button>
                                           </div>
                                         </div>
                                         {person.notes && <div className="mt-1 text-sm text-scripture-text">{person.notes}</div>}

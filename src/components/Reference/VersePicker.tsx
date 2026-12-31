@@ -43,7 +43,7 @@ export function VersePicker({ selectedVerse, onSelect }: VersePickerProps) {
             }}
             className={`flex-shrink-0 w-8 h-8 rounded-full text-xs font-ui font-medium transition-all
               ${isSelected
-                ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                 : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border/50 hover:text-scripture-text'
               }`}
           >

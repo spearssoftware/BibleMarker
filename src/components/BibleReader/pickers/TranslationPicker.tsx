@@ -102,7 +102,7 @@ export function TranslationPicker({
                       await useMultiTranslationStore.getState().clearView();
                     }
                   }}
-                  className="text-xs text-highlight-red hover:text-highlight-red/80 transition-colors"
+                  className="text-xs text-scripture-error hover:text-scripture-error/80 transition-colors"
                   aria-label="Clear all selected translations"
                 >
                   Clear All
@@ -117,7 +117,7 @@ export function TranslationPicker({
                       <span className="text-sm font-medium text-scripture-text truncate">{translation.name}</span>
                       <button
                         onClick={() => onSelect(id)}
-                        className="text-xs px-2 py-1 text-highlight-red hover:text-highlight-red/80 transition-colors flex-shrink-0"
+                        className="text-xs px-2 py-1 text-scripture-error hover:text-scripture-error/80 transition-colors flex-shrink-0"
                         aria-label={`Remove ${translation.name}`}
                       >
                         Remove
@@ -213,7 +213,7 @@ function TranslationButton({
     <div
       className={`w-full px-3 py-2 rounded-lg transition-all duration-200 group
                 ${isSelected
-                  ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                  ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                   : 'hover:bg-scripture-elevated hover:shadow-sm'}
                 ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
@@ -240,13 +240,13 @@ function TranslationButton({
           {hasModuleStrongs(translation.id) && (
             <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${
               isSelected
-                ? 'bg-scripture-bg/20 text-scripture-bg border-scripture-bg/30'
+                ? 'bg-scripture-bg/20 text-scripture-onAccent border-scripture-bg/30'
                 : 'bg-scripture-info/15 text-scripture-info border-scripture-info/30'
             }`}>
               Strong's
             </span>
           )}
-          <div className={`text-xs font-mono ${isSelected ? 'text-scripture-bg/80' : 'text-scripture-muted'}`}>
+          <div className={`text-xs font-mono ${isSelected ? 'text-scripture-onAccent/80' : 'text-scripture-muted'}`}>
             {translation.abbreviation}
           </div>
           <button
@@ -255,7 +255,7 @@ function TranslationButton({
               isFavorite
                 ? 'text-scripture-warning'
                 : isSelected
-                  ? 'text-scripture-bg/60 opacity-100'
+                  ? 'text-scripture-onAccent/60 opacity-100'
                   : 'text-scripture-muted opacity-0 group-hover:opacity-100'
             }`}
             title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}

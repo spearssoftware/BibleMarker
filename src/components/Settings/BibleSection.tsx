@@ -308,7 +308,7 @@ export function BibleSection() {
                       {status === 'not-installed' && (
                         <button
                           onClick={() => handleDownloadModule(mod.id)}
-                          className="text-xs px-3 py-1 bg-scripture-accent text-scripture-bg rounded hover:bg-scripture-accent/90"
+                          className="text-xs px-3 py-1 bg-scripture-accent text-scripture-onAccent rounded hover:bg-scripture-accent/90"
                         >
                           Download
                         </button>
@@ -381,7 +381,7 @@ export function BibleSection() {
                       {status === 'not-installed' && (
                         <button
                           onClick={() => handleDownloadModule(mod.id)}
-                          className="text-xs px-3 py-1 bg-scripture-accent text-scripture-bg rounded hover:bg-scripture-accent/90"
+                          className="text-xs px-3 py-1 bg-scripture-accent text-scripture-onAccent rounded hover:bg-scripture-accent/90"
                         >
                           Download
                         </button>
@@ -419,7 +419,7 @@ export function BibleSection() {
             href="https://api.esv.org/docs/"
             target="_blank"
             rel="noopener noreferrer"
-            className="block px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
+            className="block px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
                      hover:bg-scripture-accent/90 transition-all duration-200 shadow-md text-center"
           >
             View ESV API Documentation
@@ -451,7 +451,7 @@ export function BibleSection() {
           <button
             onClick={() => saveEsvConfig(esvApiKey)}
             disabled={savingApi}
-            className="px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
+            className="px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
                      hover:bg-scripture-accent/90 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {savingApi ? 'Saving...' : esvClient.isConfigured() ? 'Update' : 'Save'}

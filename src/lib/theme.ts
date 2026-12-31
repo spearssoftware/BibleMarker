@@ -4,6 +4,8 @@
  * Handles light/dark theme switching with OS preference support.
  */
 
+import { markInkVariables } from '@/lib/markInk';
+
 export type Theme = 'light' | 'dark' | 'auto';
 export type ScriptureFont = 'crimson-pro' | 'lora' | 'merriweather' | 'literata';
 
@@ -23,7 +25,14 @@ export function applyScriptureFont(font: ScriptureFont): void {
 
 export const SYMBOL_OPACITY_MIN = 0.3;
 export const SYMBOL_OPACITY_MAX = 1;
-export const SYMBOL_OPACITY_DEFAULT = 0.85;
+export const SYMBOL_OPACITY_DEFAULT = 0.45;
+/** A symbol above the word covers nothing, so it can be stronger. */
+export const SYMBOL_OPACITY_DEFAULT_ABOVE = 0.85;
+
+/** The strength in use while the user has not picked one. */
+export function defaultSymbolOpacity(position: SymbolPosition): number {
+  return position === 'above' ? SYMBOL_OPACITY_DEFAULT_ABOVE : SYMBOL_OPACITY_DEFAULT;
+}
 
 export function applySymbolOpacity(opacity: number): void {
   const clamped = Math.min(SYMBOL_OPACITY_MAX, Math.max(SYMBOL_OPACITY_MIN, opacity));
@@ -93,7 +102,7 @@ export function applyTheme(theme: Theme, highContrast: boolean = false): void {
   
   // Always set CSS variables directly on the HTML element to ensure they're applied
   // This works around any CSS cascade or caching issues
-  // iOS-inspired color palette for better readability
+  // Navy and cream, from the app icon. Keep in step with index.css and index.html.
   // High contrast mode uses stronger colors and higher contrast ratios
   const themeColors = effectiveTheme === 'dark' 
     ? (highContrast ? {
@@ -106,8 +115,9 @@ export function applyTheme(theme: Theme, highContrast: boolean = false): void {
         '--scripture-overlay-border': '255 255 255',
         '--scripture-text': '#ffffff',
         '--scripture-muted': '#ffffff',
-        '--scripture-accent': '#00aaff',
-        '--scripture-accent-muted': '#00ccff',
+        '--scripture-accent': '#a9c6ff',
+        '--scripture-accent-muted': '#cfe0ff',
+        '--scripture-on-accent': '#000000',
         '--scripture-error': '#ff5555',
         '--scripture-error-bg': '#4d1f1f',
         '--scripture-error-text': '#ffaaaa',
@@ -117,35 +127,36 @@ export function applyTheme(theme: Theme, highContrast: boolean = false): void {
         '--scripture-success': '#55ff55',
         '--scripture-success-bg': '#1f4d2f',
         '--scripture-success-text': '#aaffaa',
-        '--scripture-info': '#00aaff',
+        '--scripture-info': '#a9c6ff',
         '--scripture-info-bg': '#1f2f4d',
-        '--scripture-info-text': '#66ccff',
+        '--scripture-info-text': '#cfe0ff',
         '--scripture-backdrop-opacity': '0.8',
       } : {
         // Standard dark theme - borders (works well with opacity variants)
         // Using RGB format (space-separated) for opacity modifier support
-        '--scripture-bg': '#000000',
-        '--scripture-surface': '#1c1c1e',
-        '--scripture-elevated': '#2c2c2e',
-        '--scripture-border': '100 100 100', // #646464 in RGB format - lighter grey for better visibility
-        '--scripture-separator': '100 100 100',
-        '--scripture-overlay-border': '100 100 100',
-        '--scripture-text': '#ffffff',
-        '--scripture-muted': '#98989d',
-        '--scripture-accent': '#0a84ff',
-        '--scripture-accent-muted': '#409cff',
-        '--scripture-error': '#ff453a',
-        '--scripture-error-bg': '#3d1f1f',
-        '--scripture-error-text': '#ff6961',
-        '--scripture-warning': '#ff9f0a',
-        '--scripture-warning-bg': '#3d2f1f',
-        '--scripture-warning-text': '#ffb340',
-        '--scripture-success': '#30d158',
-        '--scripture-success-bg': '#1f3d2f',
-        '--scripture-success-text': '#66d98f',
-        '--scripture-info': '#0a84ff',
-        '--scripture-info-bg': '#1f2f3d',
-        '--scripture-info-text': '#64b5ff',
+        '--scripture-bg': '#11131a',
+        '--scripture-surface': '#1a1d26',
+        '--scripture-elevated': '#262a35',
+        '--scripture-border': '74 80 96',
+        '--scripture-separator': '74 80 96',
+        '--scripture-overlay-border': '74 80 96',
+        '--scripture-text': '#eceae4',
+        '--scripture-muted': '#a6a8b2',
+        '--scripture-accent': '#9ab8f2',
+        '--scripture-accent-muted': '#b9cdf6',
+        '--scripture-on-accent': '#11131a',
+        '--scripture-error': '#ff7a70',
+        '--scripture-error-bg': '#3f1f20',
+        '--scripture-error-text': '#ffb0a8',
+        '--scripture-warning': '#ffb340',
+        '--scripture-warning-bg': '#3b2d18',
+        '--scripture-warning-text': '#ffcf85',
+        '--scripture-success': '#5fd68a',
+        '--scripture-success-bg': '#183526',
+        '--scripture-success-text': '#9be8b6',
+        '--scripture-info': '#9ab8f2',
+        '--scripture-info-bg': '#1f2b47',
+        '--scripture-info-text': '#b9cdf6',
         '--scripture-backdrop-opacity': '0.6',
       })
     : (highContrast ? {
@@ -158,46 +169,48 @@ export function applyTheme(theme: Theme, highContrast: boolean = false): void {
         '--scripture-overlay-border': '0 0 0',
         '--scripture-text': '#000000',
         '--scripture-muted': '#000000',
-        '--scripture-accent': '#0066cc',
-        '--scripture-accent-muted': '#004499',
-        '--scripture-error': '#cc0000',
+        '--scripture-accent': '#0b2a5c',
+        '--scripture-accent-muted': '#061a3b',
+        '--scripture-on-accent': '#ffffff',
+        '--scripture-error': '#a80000',
         '--scripture-error-bg': '#ffe5e5',
-        '--scripture-error-text': '#990000',
-        '--scripture-warning': '#cc6600',
+        '--scripture-error-text': '#8a0000',
+        '--scripture-warning': '#7a3d00',
         '--scripture-warning-bg': '#fff4e5',
-        '--scripture-warning-text': '#994400',
-        '--scripture-success': '#009900',
+        '--scripture-warning-text': '#6b3500',
+        '--scripture-success': '#005f00',
         '--scripture-success-bg': '#e5f9e5',
-        '--scripture-success-text': '#006600',
-        '--scripture-info': '#0066cc',
+        '--scripture-success-text': '#005200',
+        '--scripture-info': '#0b2a5c',
         '--scripture-info-bg': '#e5f2ff',
-        '--scripture-info-text': '#004499',
+        '--scripture-info-text': '#061a3b',
         '--scripture-backdrop-opacity': '0.6',
       } : {
         // Standard light theme
         // Using RGB format (space-separated) for opacity modifier support
-        '--scripture-bg': '#ffffff',
+        '--scripture-bg': '#fbfaf7',
         '--scripture-surface': '#ffffff',
-        '--scripture-elevated': '#f2f2f7',
-        '--scripture-border': '198 198 200', // #c6c6c8 in RGB format
-        '--scripture-separator': '198 198 200',
-        '--scripture-overlay-border': '198 198 200',
-        '--scripture-text': '#000000',
-        '--scripture-muted': '#8e8e93',
-        '--scripture-accent': '#007aff',
-        '--scripture-accent-muted': '#0051d5',
-        '--scripture-error': '#ff3b30',
-        '--scripture-error-bg': '#ffe5e3',
-        '--scripture-error-text': '#d70015',
-        '--scripture-warning': '#ff9500',
-        '--scripture-warning-bg': '#fff4e5',
-        '--scripture-warning-text': '#d68910',
-        '--scripture-success': '#34c759',
-        '--scripture-success-bg': '#e5f9ed',
-        '--scripture-success-text': '#248a3d',
-        '--scripture-info': '#007aff',
-        '--scripture-info-bg': '#e5f2ff',
-        '--scripture-info-text': '#0051d5',
+        '--scripture-elevated': '#f1efe9',
+        '--scripture-border': '214 209 199',
+        '--scripture-separator': '214 209 199',
+        '--scripture-overlay-border': '214 209 199',
+        '--scripture-text': '#1c1b19',
+        '--scripture-muted': '#69655d',
+        '--scripture-accent': '#1f3f77',
+        '--scripture-accent-muted': '#16305c',
+        '--scripture-on-accent': '#ffffff',
+        '--scripture-error': '#c4281c',
+        '--scripture-error-bg': '#fbe6e3',
+        '--scripture-error-text': '#a31515',
+        '--scripture-warning': '#9a5700',
+        '--scripture-warning-bg': '#faeeda',
+        '--scripture-warning-text': '#7f4700',
+        '--scripture-success': '#20763a',
+        '--scripture-success-bg': '#e3f3e6',
+        '--scripture-success-text': '#1b6331',
+        '--scripture-info': '#1f3f77',
+        '--scripture-info-bg': '#e4eaf6',
+        '--scripture-info-text': '#1f3f77',
         '--scripture-backdrop-opacity': '0.4',
       });
   
@@ -207,13 +220,13 @@ export function applyTheme(theme: Theme, highContrast: boolean = false): void {
     document.documentElement.style.setProperty(key, value);
   });
   
+  for (const [name, value] of Object.entries(markInkVariables(themeColors['--scripture-elevated'], highContrast ? 7 : 4.5))) {
+    document.documentElement.style.setProperty(name, value);
+  }
+  
   // Force a repaint to ensure CSS variables update
   void html.offsetHeight;
   
-  // Debug: Log border color for verification
-  if (import.meta.env.DEV) {
-    console.log('[Theme] Applied border color:', themeColors['--scripture-border']);
-  }
 }
 
 /**

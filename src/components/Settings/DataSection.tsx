@@ -689,7 +689,7 @@ export function DataSection() {
                 <button
                   onClick={handleExport}
                   disabled={isExporting}
-                  className="flex-1 px-3 py-2 bg-scripture-accent text-scripture-bg rounded-lg hover:bg-scripture-accent/90
+                  className="flex-1 px-3 py-2 bg-scripture-accent text-scripture-onAccent rounded-lg hover:bg-scripture-accent/90
                            disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
                            font-ui text-sm shadow-md flex items-center justify-center gap-2"
                 >
@@ -709,7 +709,7 @@ export function DataSection() {
                 <button
                   onClick={handleImportSelect}
                   disabled={isImporting}
-                  className="flex-1 px-3 py-2 bg-scripture-accent text-scripture-bg rounded-lg hover:bg-scripture-accent/90
+                  className="flex-1 px-3 py-2 bg-scripture-accent text-scripture-onAccent rounded-lg hover:bg-scripture-accent/90
                            disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
                            font-ui text-sm shadow-md flex items-center justify-center gap-2"
                 >
@@ -1030,7 +1030,7 @@ export function DataSection() {
                     }
                   }}
                   disabled={isCreatingBackup || savingAutoBackup}
-                  className="w-full px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
+                  className="w-full px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
                            hover:bg-scripture-accent/90 disabled:opacity-50 disabled:cursor-not-allowed
                            transition-all duration-200 shadow-md flex items-center justify-center gap-2"
                 >

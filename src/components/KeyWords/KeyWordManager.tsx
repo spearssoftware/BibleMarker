@@ -356,7 +356,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
                 onClick={() => setFilterCategory('all')}
                 className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
                             ${filterCategory === 'all'
-                              ? 'bg-scripture-accent text-scripture-bg'
+                              ? 'bg-scripture-accent text-scripture-onAccent'
                               : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
               >
                 All
@@ -367,7 +367,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
                   onClick={() => setFilterCategory(cat as KeyWordCategory)}
                   className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors flex items-center gap-1.5
                               ${filterCategory === cat
-                                ? 'bg-scripture-accent text-scripture-bg'
+                                ? 'bg-scripture-accent text-scripture-onAccent'
                                 : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
                 >
                   <span>{info.icon}</span>
@@ -382,7 +382,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
                 onClick={() => setFilterScope('all')}
                 className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
                             ${filterScope === 'all'
-                              ? 'bg-scripture-accent text-scripture-bg'
+                              ? 'bg-scripture-accent text-scripture-onAccent'
                               : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
               >
                 All
@@ -391,7 +391,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
                 onClick={() => setFilterScope('global')}
                 className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
                             ${filterScope === 'global'
-                              ? 'bg-scripture-accent text-scripture-bg'
+                              ? 'bg-scripture-accent text-scripture-onAccent'
                               : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
               >
                 🌍 All Books
@@ -400,7 +400,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
                 onClick={() => setFilterScope('book')}
                 className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
                             ${filterScope === 'book'
-                              ? 'bg-scripture-accent text-scripture-bg'
+                              ? 'bg-scripture-accent text-scripture-onAccent'
                               : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
               >
                 📖 Book
@@ -409,7 +409,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
                 onClick={() => setFilterScope('chapter')}
                 className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
                             ${filterScope === 'chapter'
-                              ? 'bg-scripture-accent text-scripture-bg'
+                              ? 'bg-scripture-accent text-scripture-onAccent'
                               : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
               >
                 📄 Chapter
@@ -1011,7 +1011,7 @@ function KeyWordEditor({
                       if (!color) setColor(getRandomHighlightColor());
                     }}
                     className={`w-9 h-9 rounded-lg text-lg flex items-center justify-center transition-all
-                      ${symbol === key ? 'bg-scripture-accent text-scripture-bg ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
+                      ${symbol === key ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
                     title={key}
                   >
                     <SymbolIcon symbol={key} size={18} color={color ? getHighlightColorHex(color) : undefined} />
@@ -1379,7 +1379,7 @@ function SymbolGrid({ symbol, previewColor, onSelect }: { symbol: SymbolKey | un
         type="button"
         onClick={() => onSelect(key)}
         className={`${isLetterOrNumber ? 'w-9 h-9' : 'w-20 h-11 px-1.5 flex-col gap-0'} rounded-lg flex items-center justify-center transition-all
-          ${symbol === key ? 'bg-scripture-accent text-scripture-bg ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
+          ${symbol === key ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
         title={SYMBOL_LABELS[key]}
       >
         <SymbolIcon symbol={key} size={isLetterOrNumber ? 18 : 20} color={symbol === key ? undefined : previewColor} />
@@ -1412,7 +1412,7 @@ function SymbolGrid({ symbol, previewColor, onSelect }: { symbol: SymbolKey | un
                 type="button"
                 onClick={() => onSelect(undefined)}
                 className={`w-20 h-11 px-1.5 rounded-lg flex flex-col items-center justify-center gap-0 transition-all
-                  ${!symbol ? 'bg-scripture-accent text-scripture-bg ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border'}`}
+                  ${!symbol ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border'}`}
                 title="None"
               >
                 <span className="text-lg leading-none">—</span>
@@ -1482,7 +1482,7 @@ function ColorAccordion({ color, onSelect, allowNone = true }: { color: Highligh
             type="button"
             onClick={() => onSelect(undefined)}
             className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-medium transition-all border border-scripture-border/50
-              ${!color ? 'bg-scripture-accent text-scripture-bg ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border'}`}
+              ${!color ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border'}`}
             title="No color"
           >
             —

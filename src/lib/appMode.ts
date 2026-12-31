@@ -75,13 +75,13 @@ export function verseNumbersVisible(mode: AppMode, showVerseNumbers: boolean): b
 }
 
 /**
- * `mode` is the effective mode. Read or Plan with one translation (or none resolved
- * yet) drops the band, unless it shows an error or the fallback notice. Loading does
+ * The band names the columns, so one translation (or none resolved yet) goes
+ * without it, unless it shows an error or the fallback notice. Loading does
  * not bring the band back: every uncached chapter loads, so it would flash in
  * and out on each chapter turn and shift the text.
  */
-export function translationBandVisible(mode: AppMode, translationCount: number, hasError: boolean): boolean {
-  return mode === 'study' || translationCount > 1 || hasError;
+export function translationBandVisible(translationCount: number, hasError: boolean): boolean {
+  return translationCount > 1 || hasError;
 }
 
 /** `mode` is the effective mode. Study's top bar stays, for its tools. */

@@ -9,6 +9,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useAnnotationStore, type TextSelection } from '@/stores/annotationStore';
 import type { MarkingPreset, HighlightColor } from '@/types';
 import { getHighlightColorHex, HIGHLIGHT_COLORS, QUICK_HIGHLIGHT_DEFAULTS } from '@/types';
+import { markInk } from '@/lib/markInk';
 import { SymbolIcon } from '@/lib/symbolDisplay';
 import { isCommonPronoun } from '@/types';
 import { scopeLabel } from '@/types';
@@ -200,7 +201,7 @@ export function SelectionMenu({
         <span
           className="text-base flex-shrink-0"
           style={{
-            color: p.highlight?.color ? getHighlightColorHex(p.highlight.color) : undefined,
+            color: p.highlight?.color ? markInk(p.highlight.color) : undefined,
           }}
         >
           <SymbolIcon symbol={p.symbol} size="1em" />

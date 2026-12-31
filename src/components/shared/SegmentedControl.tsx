@@ -29,22 +29,22 @@ const GRID_COLS_CLASSES: Record<SegmentedColumns, string> = {
 };
 
 const SIZE_CLASSES: Record<SegmentedSize, string> = {
-  sm: 'px-2 py-1 text-xs leading-tight',
-  md: 'px-2 py-2 text-sm leading-tight',
+  sm: 'px-2 py-2.5 text-xs leading-tight',
+  md: 'px-2 py-3 text-sm leading-tight',
   bar: 'group h-full px-[3px] text-sm font-semibold select-none',
 };
 
 // min-w-0 lets each grid cell shrink below its content, and break-words wraps a
 // long single-word label onto a second line instead of overflowing into the
 // neighbouring chip on narrow panels (e.g. "Underline" / "Extra Large").
-const BASE_BUTTON_CLASSES = 'font-ui rounded-lg transition-colors text-center min-w-0 break-words';
-const SELECTED_CLASSES = 'bg-scripture-accent text-scripture-bg';
+const BASE_BUTTON_CLASSES = 'font-ui rounded-xl transition-colors text-center min-w-0 break-words';
+const SELECTED_CLASSES = 'bg-scripture-accent text-scripture-onAccent';
 const UNSELECTED_CLASSES = 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50';
 // Each half is a full-height tap target. The highlight is a smaller pill inside it.
-const BAR_CONTAINER_CLASSES = 'flex h-11 rounded-lg border border-scripture-border/50';
-const BAR_PILL_CLASSES = 'flex h-9 items-center rounded-md px-3 transition-colors';
-const BAR_SELECTED_CLASSES = 'bg-scripture-accent/20 text-scripture-text';
-const BAR_UNSELECTED_CLASSES = 'text-scripture-text/70 group-hover:text-scripture-text';
+const BAR_CONTAINER_CLASSES = 'flex h-11 rounded-full bg-scripture-elevated';
+const BAR_PILL_CLASSES = 'flex h-9 items-center rounded-full px-4 transition-colors';
+const BAR_SELECTED_CLASSES = 'bg-scripture-surface text-scripture-text shadow-sm dark:bg-scripture-border/70';
+const BAR_UNSELECTED_CLASSES = 'text-scripture-muted group-hover:text-scripture-text';
 
 export function SegmentedControl<T extends string>({
   options,

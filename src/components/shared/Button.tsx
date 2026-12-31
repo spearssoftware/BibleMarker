@@ -22,15 +22,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-scripture-accent text-scripture-bg hover:bg-scripture-accent/90 active:bg-scripture-accent/80',
-  secondary: 'bg-scripture-elevated text-scripture-text border border-scripture-border/50 hover:bg-scripture-border/50 active:bg-scripture-border',
+  primary: 'bg-scripture-accent text-scripture-onAccent hover:bg-scripture-accent/90 active:bg-scripture-accent/80',
+  secondary: 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50 active:bg-scripture-border',
   destructive: 'bg-scripture-error text-scripture-onAccent hover:bg-scripture-error/90 active:bg-scripture-error/80',
-  ghost: 'bg-scripture-muted/20 text-scripture-text hover:bg-scripture-muted/30 active:bg-scripture-muted/40',
+  ghost: 'text-scripture-accent hover:bg-scripture-elevated active:bg-scripture-border/50',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-sm',
-  md: 'px-4 py-2 text-sm',
+  sm: 'px-4 py-2 text-sm',
+  md: 'px-5 py-2.5 text-sm',
   lg: 'px-6 py-3 text-base',
 };
 
@@ -43,7 +43,7 @@ export function Button({
   children,
   ...props
 }: ButtonProps) {
-  const baseClasses = 'font-ui rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-scripture-accent focus:ring-offset-2 focus:ring-offset-scripture-surface';
+  const baseClasses = 'font-ui font-medium rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-scripture-accent focus:ring-offset-2 focus:ring-offset-scripture-surface';
   const variantClasses = VARIANT_CLASSES[variant];
   const sizeClasses = SIZE_CLASSES[size];
   const widthClasses = fullWidth ? 'w-full' : '';
