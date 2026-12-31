@@ -1,7 +1,7 @@
 /**
  * Mode Switch
  *
- * Picks between Read and Study from the top bar. Wide layouts show a
+ * Picks between Read, Plan and Study from the top bar. Wide layouts show a
  * segmented control; narrow ones show a chip that opens a menu. The menu's open
  * state is owned by NavigationBar so its panel bookkeeping covers it.
  */

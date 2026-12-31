@@ -16,7 +16,7 @@ describe('ModesBanner', () => {
 
     expect(
       screen.getByText(
-        "BibleMarker now has two modes, Read and Study. You're in Study. Switch any time from the top bar."
+        "BibleMarker now has three modes: Read, Plan and Study. You're in Study. Switch any time from the top bar."
       )
     ).toBeTruthy();
   });

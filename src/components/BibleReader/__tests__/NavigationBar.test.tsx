@@ -13,7 +13,7 @@ import { useBibleStore } from '@/stores/bibleStore';
 import { useAppModeStore } from '@/stores/appModeStore';
 import { usePanelStore } from '@/stores/panelStore';
 import { useChromeStore } from '@/stores/chromeStore';
-import { useReadingPlanStore } from '@/stores/readingPlanStore';
+import { usePlanPageStore } from '@/stores/planPageStore';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/bible-api', () => ({
@@ -129,38 +129,6 @@ describe('NavigationBar', () => {
     fireEvent.click(more);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }));
     expect(usePanelStore.getState().activePanel).toBe('settings');
-    expect(screen.queryByRole('menu')).toBeNull();
-  });
-});
-
-describe('NavigationBar Reading plans item', () => {
-  const menuItems = () =>
-    screen.getAllByRole('menuitem').map(item => item.textContent?.replace('Aa', '').trim());
-
-  it.each([
-    ['read', 'vertical', 'Text options'],
-    ['study', 'vertical', 'Text options'],
-    ['read', 'horizontal', 'Settings'],
-    ['study', 'horizontal', 'Settings'],
-  ] as const)('sits directly after Export page in %s on a %s layout, before %s', async (mode, orientation, next) => {
-    useAppModeStore.setState({ mode });
-    usePanelStore.setState({ orientation });
-    await act(async () => { render(<NavigationBar />); });
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-
-    const items = menuItems();
-    const at = items.indexOf('Reading plans');
-    expect(at).toBeGreaterThan(0);
-    expect(items[at - 1]).toBe('Export page…');
-    expect(items[at + 1]).toBe(next);
-  });
-
-  it.each(['read', 'study'] as const)('opens the panel from the menu in %s', async mode => {
-    useAppModeStore.setState({ mode });
-    await act(async () => { render(<NavigationBar />); });
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Reading plans' }));
-    expect(usePanelStore.getState().activePanel).toBe('plans');
     expect(screen.queryByRole('menu')).toBeNull();
   });
 });
@@ -364,31 +332,40 @@ function rootVar(name: string): string {
   return document.documentElement.style.getPropertyValue(name);
 }
 
-describe('Reading prompt menu item', () => {
-  const openMenu = () => fireEvent.click(document.querySelector('button[aria-haspopup="menu"][aria-label="More actions"]')!);
-  const item = () => screen.queryByRole('menuitemcheckbox', { name: 'Reading prompt' });
-  const plan = { id: 'p1' } as ReturnType<typeof useReadingPlanStore.getState>['plans'][number];
+describe('NavigationBar on the plan page', () => {
+  const menuItems = () => screen.getAllByRole('menuitem').map((item) => item.textContent?.replace('Aa', '').trim());
 
-  afterEach(() => useReadingPlanStore.setState({ plans: [], promptEnabled: true, promptDismissedOn: null }));
-
-  it('turns the prompt off and back on, one tap each once the menu is open', async () => {
-    useReadingPlanStore.setState({ plans: [plan], promptEnabled: true, promptDismissedOn: '2026-12-30' });
-    await act(async () => { render(<NavigationBar />); });
-    openMenu();
-    expect(item()!.getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(item()!);
-    expect(useReadingPlanStore.getState().promptEnabled).toBe(false);
-    expect(item()).toBeNull();
-    openMenu();
-    expect(item()!.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(item()!);
-    expect(useReadingPlanStore.getState()).toMatchObject({ promptEnabled: true, promptDismissedOn: null });
+  beforeEach(() => {
+    useAppModeStore.setState({ mode: 'plan' });
+    usePlanPageStore.setState({ open: true });
   });
 
-  it('is left out when there is no plan', async () => {
+  it('drops the controls that act on the text, keeping search, the mode switch and Settings', async () => {
     await act(async () => { render(<NavigationBar />); });
-    openMenu();
-    expect(screen.getByRole('menuitem', { name: 'Reading plans' })).toBeTruthy();
-    expect(item()).toBeNull();
+    expect(screen.queryByRole('button', { name: /Current location/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /translation/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Text options' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Search/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Plan' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(menuItems()).toEqual(['Settings']);
+  });
+
+  it('closes a picker left open when the page comes up', async () => {
+    useAppModeStore.setState({ mode: 'read' });
+    await act(async () => { render(<NavigationBar />); });
+    fireEvent.click(locationButton());
+    expect(screen.getByTestId('unified-picker')).toBeTruthy();
+    act(() => useAppModeStore.setState({ mode: 'plan' }));
+    expect(screen.queryByTestId('unified-picker')).toBeNull();
+  });
+
+  it('brings them back while reading from the plan', async () => {
+    usePlanPageStore.setState({ open: false });
+    usePanelStore.setState({ orientation: 'vertical' });
+    await act(async () => { render(<NavigationBar />); });
+    expect(locationButton()).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(menuItems()).toEqual(['Export page…', 'Text options', 'Settings']);
   });
 });

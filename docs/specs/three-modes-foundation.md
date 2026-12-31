@@ -18,6 +18,16 @@ Decided by Kevin before 4.0.0 shipped. Where this section and the rest of the sp
 - `mode_chosen` sends `mode_read` or `mode_study`. Opening Discover from the handle or the tool bar sends `discovery_chip_tapped` with no feature.
 - Shortcuts are ⌘1 for Read and ⌘2 for Study.
 
+## Amendment, 2026-12-31: Plan mode
+
+Decided by Kevin before 4.0.0 shipped. It builds on the amendment above and wins where they differ.
+
+- There are three modes, in this order: Read, Plan and Study. Read and Study show nothing about reading plans.
+- Plan opens on the plan page and shows the text once a reading is started. `docs/specs/reading-plans.md` describes both. Its text behaves like Read's and offers the same panels.
+- `mode_chosen` can also send `mode_plan`.
+- Shortcuts are ⌘1 for Read, ⌘2 for Plan and ⌘3 for Study.
+- The upgrade rule is unchanged; it never seeds Plan.
+
 ## Problem and goals
 
 The app has one boolean, `inductiveToolsEnabled`, and a Discover panel added to a study-tool shell. Nothing tells a reader which parts belong together, and study controls show in every view. The owner wants three modes:

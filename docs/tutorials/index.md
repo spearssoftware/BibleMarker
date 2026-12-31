@@ -49,10 +49,13 @@ Recommended viewing order. Status: `scripted` → `recorded` → `published`.
 
 ## Navigation reference (for scripting)
 
-The app has two modes, chosen from the top bar: **Read** and **Study**.
+The app has three modes, chosen from the top bar: **Read**, **Plan** and **Study**.
 
 **Read** has no bottom toolbar. A handle at the edge of the page opens **Discover** (bottom edge on
 phones and upright tablets, right edge on wide screens). Selecting a word shows the simple marking sheet.
+
+**Plan** opens on the reading plan's own page: today's chapters, **Start reading**, **My plans** and **New plan**.
+Once a reading is started it looks like Read, with **Mark day … complete** at the end of the day's last chapter.
 
 **Study** has a bottom toolbar with five tabs — use these exact names in scripts:
 
@@ -62,9 +65,9 @@ phones and upright tablets, right edge on wide screens). Selecting a word shows 
 - **Analyze** (📊) — Chapter · Overview · Timeline · Places · Themes · Interpret · Apply
 - **Study Tools** (📖) — Chapter · Search · Strong's · Hebrew/Greek · Cross-Refs
 
-The **⋯** menu at the top right holds **Export page…**, **Reading plans**, a **Reading prompt** on/off switch (once there is a plan), **Text options** (an **Aa**
-button in the top bar on wide screens) and **Settings** — Appearance · Bible · Reading plans · Backup & Sync · Studies
-(Study only) · Help.
+The **⋯** menu at the top right holds **Export page…**, **Text options** (an **Aa**
+button in the top bar on wide screens) and **Settings** — Appearance · Bible · Backup & Sync · Studies
+(Study only) · Help. On the plan page it holds only **Settings**.
 
 **Export page…** opens the "Save as PDF" popover.
 

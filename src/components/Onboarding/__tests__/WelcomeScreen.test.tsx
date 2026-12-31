@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 describe('WelcomeScreen', () => {
-  it('asks how to start with the two modes, the helper line and an accessible dialog', () => {
+  it('asks how to start with the three modes, the helper line and an accessible dialog', () => {
     renderWelcome();
 
     expect(screen.getByRole('dialog', { name: 'Welcome to BibleMarker' }).getAttribute('aria-modal')).toBe('true');
@@ -52,6 +52,7 @@ describe('WelcomeScreen', () => {
     expect(screen.getByText('How do you want to start?')).toBeTruthy();
     expect(screen.getAllByRole('radio').map(radio => radio.textContent)).toEqual([
       'ReadRead and mark the text. Open Discover for the setting, people, places and commentary.',
+      "PlanYour reading plan: today's chapters, and what comes next.",
       'StudyThe full inductive toolset: key words, observation lists, chapter titles and analysis.',
     ]);
     expect(screen.getByText('You can switch any time from the top bar.')).toBeTruthy();
@@ -75,6 +76,7 @@ describe('WelcomeScreen', () => {
 
   it.each([
     ['Read', 'read'],
+    ['Plan', 'plan'],
     ['Study', 'study'],
   ] as const)('choosing %s then Get Started sets the mode and completes', async (label, mode) => {
     const { onComplete, onStartTour } = renderWelcome();
@@ -131,7 +133,7 @@ describe('WelcomeScreen', () => {
     const radios = screen.getAllByRole('radio');
 
     expect(document.activeElement).toBe(radios[0]);
-    expect(radios.map(radio => radio.tabIndex)).toEqual([0, -1]);
+    expect(radios.map(radio => radio.tabIndex)).toEqual([0, -1, -1]);
   });
 
   it('focuses the preselected card on open', () => {
@@ -139,19 +141,22 @@ describe('WelcomeScreen', () => {
     renderWelcome();
     const radios = screen.getAllByRole('radio');
 
-    expect(document.activeElement).toBe(radios[1]);
-    expect(radios.map(radio => radio.tabIndex)).toEqual([-1, 0]);
+    expect(document.activeElement).toBe(radios[2]);
+    expect(radios.map(radio => radio.tabIndex)).toEqual([-1, -1, 0]);
   });
 
   it('moves selection and focus with the arrow keys, wrapping at the ends', () => {
     renderWelcome();
-    const [read, study] = screen.getAllByRole('radio');
+    const [read, plan, study] = screen.getAllByRole('radio');
 
     fireEvent.keyDown(read, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(study);
-    expect(study.getAttribute('aria-checked')).toBe('true');
-    expect(study.tabIndex).toBe(0);
+    expect(document.activeElement).toBe(plan);
+    expect(plan.getAttribute('aria-checked')).toBe('true');
+    expect(plan.tabIndex).toBe(0);
     expect(read.tabIndex).toBe(-1);
+
+    fireEvent.keyDown(plan, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(study);
 
     fireEvent.keyDown(study, { key: 'ArrowRight' });
     expect(document.activeElement).toBe(read);
@@ -161,7 +166,7 @@ describe('WelcomeScreen', () => {
     expect(document.activeElement).toBe(study);
 
     fireEvent.keyDown(study, { key: 'ArrowLeft' });
-    expect(document.activeElement).toBe(read);
+    expect(document.activeElement).toBe(plan);
   });
 
   it('keeps Tab inside the dialog', () => {
@@ -197,13 +202,13 @@ describe('WelcomeScreen', () => {
     expect(document.getElementById('welcome-hint')?.textContent).toBe('Choose a mode to continue');
   });
 
-  it('offers Read and Study, naming Discover only while the kill switch is on', () => {
+  it('offers all three, naming Discover only while the kill switch is on', () => {
     renderWelcome();
-    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(screen.getByRole('radio', { name: /^Read/ }).textContent).toContain('Open Discover');
 
     act(() => setDiscoveryFlag(false));
-    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(screen.getByRole('radio', { name: /^Read/ }).textContent).not.toContain('Discover');
   });
 

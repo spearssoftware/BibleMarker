@@ -31,12 +31,12 @@ BibleMarker is a local-first Bible app for reading and inductive study: mark key
 
 ## Features
 
-BibleMarker has two modes, chosen from the top bar. **Read** keeps the page simple. **Study** adds the full inductive toolset.
+BibleMarker has three modes, chosen from the top bar. **Read** keeps the page simple. **Plan** has your reading plan. **Study** adds the full inductive toolset.
 
 ### 🧭 Discover the chapter
 - **Discover panel**: See where and when a chapter happens, who is in it, and which passages connect to it. In Read, pull the handle at the edge of the page. In Study, use the toolbar
 - **Commentary beside the text**: Matthew Henry's Concise Commentary follows along as you read, offline
-- **Reading plans**: Read the whole Bible, a testament, or one book in the number of days you choose
+- **Reading plans**: In Plan, read the whole Bible, a testament, or one book in the number of days you choose, with each day's chapters waiting for you
 
 ### 📖 Read and compare Scripture
 - **Ready to read offline**: The American Standard Version is included, and NASB 2020 and NASB 1995 are free downloads

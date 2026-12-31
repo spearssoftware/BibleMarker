@@ -1,7 +1,7 @@
 /**
  * App Mode Store
  *
- * Device-local choice between Read and Study. `mode` is null until
+ * Device-local choice between Read, Plan and Study. `mode` is null until
  * it is seeded (Welcome choice or the upgrade rule in `modeSeed.ts`) and is
  * never synced between devices. `modesBannerPending` drives the one-time
  * modes banner shown to existing users after updating.
@@ -10,9 +10,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export type AppMode = 'read' | 'study';
+export type AppMode = 'read' | 'plan' | 'study';
 
-export const APP_MODES: readonly AppMode[] = ['read', 'study'];
+export const APP_MODES: readonly AppMode[] = ['read', 'plan', 'study'];
 
 function parseMode(value: unknown): AppMode | null {
   // Pre-release builds had a separate Discover mode, since folded into Read.

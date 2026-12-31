@@ -27,9 +27,8 @@ import { Toolbar } from '@/components/MarkingToolbar';
 import { SplitLayout, PanelContainer } from '@/components/SplitLayout';
 import { useLayoutOrientation } from '@/hooks/useLayoutOrientation';
 import { useCountDaysUsed } from '@/hooks/useCountDaysUsed';
-import { useTodaysReadingPrompt } from '@/hooks/useTodaysReadingPrompt';
 import { useDiscoverDefaultPanel } from '@/hooks/useDiscoverDefaultPanel';
-import { TodaysReadingBanner } from '@/components/ReadingPlans';
+import { PlanPage } from '@/components/ReadingPlans';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
 import { WelcomeScreen, TranslationLibrary, OnboardingTour } from '@/components/Onboarding';
 import { loadSampleData } from '@/lib/sampleData';
@@ -51,7 +50,8 @@ import { UpdateBanner, WhatsNewModal, ModesBanner } from '@/components/shared';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { seedAppMode } from '@/lib/modeSeed';
 import { useAppModeStore, APP_MODES } from '@/stores/appModeStore';
-import { switchMode } from '@/lib/appMode';
+import { switchMode, usePlanPageShowing } from '@/lib/appMode';
+import { usePlanPageStore } from '@/stores/planPageStore';
 import { useChromeHold } from '@/stores/chromeStore';
 import { initTelemetry, shutdownTelemetry } from '@/lib/telemetry';
 
@@ -130,8 +130,8 @@ export default function App() {
   ) : null;
   const onboardingShowing = showWelcome || showTranslationLibrary || showTour;
   const modesBannerShowing = modesBannerPending && !onboardingShowing;
-  // Not a hold: in Read it scrolls away with the bar.
-  const todaysReading = useTodaysReadingPrompt(!isCheckingOnboarding && !onboardingShowing && !modesBannerShowing);
+  const onPlanPage = usePlanPageShowing();
+  const planPageVisit = usePlanPageStore(state => state.visit);
   useChromeHold('banner', updateBanner !== null || modesBannerShowing);
   useChromeHold('onboarding', onboardingShowing);
 
@@ -144,6 +144,7 @@ export default function App() {
   useKeyboardShortcuts({
     enabled: !isCheckingOnboarding && !onboardingShowing,
     onModeShortcut: handleModeShortcut,
+    chapterKeys: !onPlanPage,
   });
 
   // Handle iOS virtual keyboard avoidance
@@ -400,8 +401,6 @@ export default function App() {
 
             {/* Modes banner: one-shot, shown once onboarding overlays resolve */}
             {modesBannerShowing && <ModesBanner onDismiss={dismissModesBanner} />}
-
-            {todaysReading && <TodaysReadingBanner {...todaysReading} />}
           </>
         }
       />
@@ -410,7 +409,11 @@ export default function App() {
 
       {/* Main reading area with split panel */}
       <SplitLayout panel={<PanelContainer />}>
-        <MultiTranslationView />
+        {/* The text stays laid out under the plan page, so its scroll position survives the visit. */}
+        <div className={`flex-1 min-h-0 flex flex-col ${onPlanPage ? 'invisible' : ''}`} inert={onPlanPage}>
+          <MultiTranslationView />
+        </div>
+        {onPlanPage && <PlanPage key={planPageVisit} />}
       </SplitLayout>
 
       {/* Bottom tab bar */}

@@ -8,7 +8,6 @@ import { AnalyzeToolsPanel } from '@/components/Analyze';
 import { ReferenceToolsPanel } from '@/components/Reference';
 import { SettingsPanel } from '@/components/Settings';
 import { DiscoveryPanel } from '@/components/Discovery';
-import { ReadingPlansPanel } from '@/components/ReadingPlans';
 import type { VerseRef } from '@/types';
 
 const PANEL_TITLES: Record<PanelType, string> = {
@@ -18,7 +17,6 @@ const PANEL_TITLES: Record<PanelType, string> = {
   reference: 'Study Tools',
   settings: 'Settings',
   discovery: 'Discover',
-  plans: 'Reading plans',
 };
 
 const HEADER_BUTTON_CLASSES =
@@ -62,7 +60,6 @@ export function PanelContainer() {
     panelVerseRef,
     setPinned,
     setCollapsed,
-    plansInitialPlanId,
   } = usePanelStore();
 
   const { selection, clearSelection } = useAnnotationStore();
@@ -101,13 +98,6 @@ export function PanelContainer() {
   const handleKeywordPresetCreated = async () => {
     clearSelection();
     if (isPinned) return;
-    closePanelFromUser();
-  };
-
-  // On a phone the split covers the text, so "Read" closes the panel; a pinned or side-by-side panel stays.
-  const handlePlanNavigate = () => {
-    if (isPinned || isHorizontal) return;
-    clearSelection();
     closePanelFromUser();
   };
 
@@ -209,14 +199,6 @@ export function PanelContainer() {
           <SettingsPanel onClose={handleClose} initialTab={settingsInitialTab} />
         )}
         {activePanel === 'discovery' && <DiscoveryPanel />}
-        {activePanel === 'plans' && (
-          <ReadingPlansPanel
-            // A request for a plan opens it even when the panel was left on another view.
-            key={plansInitialPlanId ? `${plansInitialPlanId}:${keywordRequestId}` : 'list'}
-            initialPlanId={plansInitialPlanId}
-            onNavigate={handlePlanNavigate}
-          />
-        )}
       </div>
     </div>
   );

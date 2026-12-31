@@ -27,14 +27,18 @@ const SUGGESTED_DAYS: Record<Kind, number[]> = {
 };
 
 interface NewPlanFormProps {
+  initialScope?: ReadingPlanScope;
+  initialDays?: number;
   onCancel: () => void;
   onCreated: () => void;
 }
 
-export function NewPlanForm({ onCancel, onCreated }: NewPlanFormProps) {
-  const [kind, setKind] = useState<Kind>('bible');
-  const [bookId, setBookId] = useState(() => useBibleStore.getState().currentBook);
-  const [daysText, setDaysText] = useState('');
+export function NewPlanForm({ initialScope, initialDays, onCancel, onCreated }: NewPlanFormProps) {
+  const [kind, setKind] = useState<Kind>(initialScope?.kind ?? 'bible');
+  const [bookId, setBookId] = useState(() =>
+    initialScope?.kind === 'book' ? initialScope.bookId : useBibleStore.getState().currentBook
+  );
+  const [daysText, setDaysText] = useState(initialDays ? String(initialDays) : '');
   const [saving, setSaving] = useState(false);
   const submittingRef = useRef(false);
 
@@ -57,7 +61,7 @@ export function NewPlanForm({ onCancel, onCreated }: NewPlanFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className={`p-4 ${FORM_GROUP_SPACING}`}>
+    <form onSubmit={handleSubmit} className={FORM_GROUP_SPACING}>
       <div className="space-y-1">
         <Label>What to read</Label>
         <SegmentedControl

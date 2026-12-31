@@ -3,6 +3,7 @@ import { completedDays, hasChapterRow } from '@/lib/readingPlans';
 import type { ChapterRef, ScheduleDay } from '@/lib/readingPlans';
 import { useReadingPlanStore } from '@/stores/readingPlanStore';
 import { useBibleStore } from '@/stores/bibleStore';
+import { usePlanPageStore } from '@/stores/planPageStore';
 import { toast } from '@/stores/toastStore';
 import { track } from '@/lib/telemetry';
 import { offerReviewSoon } from '@/lib/reviewPrompt';
@@ -75,9 +76,10 @@ export function goToReading(planId: string, { day, chapters }: ScheduleDay): voi
   goToPlanChapter(planId, day, unread ?? chapters[0]);
 }
 
-/** Opens a chapter of the day the reader picked, so the chapter's end can complete that day. */
+/** Leaves the plan page for a chapter of the day the reader picked, so the chapter's end can complete that day. */
 export function goToPlanChapter(planId: string, day: number, ref: ChapterRef): void {
   useReadingPlanStore.getState().pickDay({ planId, day });
+  usePlanPageStore.getState().hide();
   goToChapter(ref);
 }
 

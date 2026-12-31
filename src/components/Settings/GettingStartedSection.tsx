@@ -57,7 +57,7 @@ export function GettingStartedSection() {
           <div>
             <div className="font-medium text-scripture-text mb-2">📅 Reading plans</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-              <li>Open the ⋯ menu and choose Reading plans to start one</li>
+              <li>Choose Plan at the top of the page to start one, and to find each day&rsquo;s chapters</li>
               <li>Read the whole Bible, a testament or one book in the number of days you choose</li>
               <li>Behind? Shift my dates moves the plan so today&rsquo;s reading is the next one you haven&rsquo;t finished</li>
             </ul>
