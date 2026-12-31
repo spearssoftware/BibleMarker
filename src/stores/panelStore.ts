@@ -30,7 +30,6 @@ interface PanelOpenOptions {
   referenceSearchQuery?: string;
   referenceStrongsNumber?: string;
   referenceVerse?: number;
-  // Reading plans
   // Settings
   settingsInitialTab?: SettingsTab;
   // Shared
@@ -65,7 +64,6 @@ interface PanelState {
   referenceEntityType: ReferenceEntityType | undefined;
   referenceSearchQuery: string | undefined;
   referenceStrongsNumber: string | undefined;
-  /** The plan the Reading plans panel opens on; its list when undefined. */
   referenceVerse: number | undefined;
   settingsInitialTab: SettingsTab;
   panelSelectedText: string | undefined;

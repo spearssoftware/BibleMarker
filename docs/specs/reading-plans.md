@@ -60,7 +60,7 @@ The plan page:
 Reading from a plan:
 
 - "Start reading", "Read ahead" or a chapter's name opens the text, still in Plan. It behaves like Read, including the Discover handle.
-- The end of the chapter shows "Continue to {Book} {chapter}" or "Mark day {d} complete". Completing the day returns to the plan page.
+- The end of the chapter shows "Continue to {Book} {chapter}" or "Mark day {d} complete". Completing the day returns to the plan page, unless another plan still has that chapter to finish.
 - Choosing Plan again returns to the plan page. Choosing Read or Study keeps the chapter and drops everything about plans.
 
 ### Starting a plan

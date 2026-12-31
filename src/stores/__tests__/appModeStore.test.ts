@@ -44,15 +44,15 @@ describe('appModeStore', () => {
     expect(useAppModeStore.getState().mode).toBe('read');
   });
 
-  it('loads a valid stored mode', async () => {
+  it.each(['read', 'plan', 'study'] as const)('loads a stored %s', async (mode) => {
     localStorage.setItem(
       'app-mode',
-      JSON.stringify({ state: { mode: 'study', modesBannerPending: true }, version: 0 })
+      JSON.stringify({ state: { mode, modesBannerPending: true }, version: 0 })
     );
 
     await useAppModeStore.persist.rehydrate();
 
-    expect(useAppModeStore.getState().mode).toBe('study');
+    expect(useAppModeStore.getState().mode).toBe(mode);
     expect(useAppModeStore.getState().modesBannerPending).toBe(true);
   });
 

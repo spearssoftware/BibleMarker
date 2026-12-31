@@ -56,6 +56,15 @@ describe('useKeyboardShortcuts mode shortcuts', () => {
     expect(onModeShortcut).not.toHaveBeenCalled();
   });
 
+  it('works while a checkbox is focused', () => {
+    const { onModeShortcut } = setup();
+    const box = document.body.appendChild(document.createElement('input'));
+    box.type = 'checkbox';
+    fireEvent.keyDown(box, { key: '1', code: 'Digit1', metaKey: true });
+    box.remove();
+    expect(onModeShortcut).toHaveBeenCalledWith(0);
+  });
+
   it('does nothing while an input is focused', () => {
     const { onModeShortcut, onToolbarTool } = setup();
     const input = document.createElement('input');

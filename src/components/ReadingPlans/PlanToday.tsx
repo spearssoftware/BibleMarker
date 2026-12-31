@@ -30,10 +30,11 @@ export function PlanToday({ plan, progress, onOpenDay }: PlanTodayProps) {
   const dayRows = useReadingPlanStore((s) => s.dayRows);
   const today = useTodayLocal();
   const done = completedDays(plan, dayRows);
-  const todaysDay = Math.min(plan.days, Math.max(1, daysBetween(plan.startDate, today) + 1));
+  // Past the last day once the plan's dates have run out.
+  const todaysDay = Math.max(1, daysBetween(plan.startDate, today) + 1);
   const daysAway = daysBetween(today, dueDate(plan.startDate, progress.day));
   const due = daysAway <= 0;
-  const day = due ? progress.day : todaysDay;
+  const day = due ? progress.day : Math.min(todaysDay, plan.days);
   const firstShown = Math.max(1, Math.min(day - 3, plan.days - DAYS_SHOWN + 1));
   const shown = Array.from({ length: Math.min(DAYS_SHOWN, plan.days) }, (_, i) => firstShown + i);
 

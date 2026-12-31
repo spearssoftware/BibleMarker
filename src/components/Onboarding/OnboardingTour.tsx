@@ -8,7 +8,7 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { updatePreferences, getPreferences } from '@/lib/database';
 import { useStudyStore } from '@/stores/studyStore';
-import { useEffectiveMode } from '@/lib/appMode';
+import { useEffectiveMode, showPlanPage } from '@/lib/appMode';
 import { useDiscoveryEnabled } from '@/lib/discovery-config';
 import type { AppMode } from '@/stores/appModeStore';
 
@@ -150,6 +150,8 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
     title: 'Your reading plan',
     description: "Each day's chapters wait here. Tap Start reading, and mark the day complete at the end of its last chapter.",
     target: '[data-plan-page]',
+    // A restarted tour can begin with a reading open.
+    action: showPlanPage,
   },
   modes: {
     id: 'modes',

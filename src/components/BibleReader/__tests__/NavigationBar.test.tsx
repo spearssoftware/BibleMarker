@@ -351,6 +351,15 @@ describe('NavigationBar on the plan page', () => {
     expect(menuItems()).toEqual(['Settings']);
   });
 
+  it('closes a picker left open when the page comes up', async () => {
+    useAppModeStore.setState({ mode: 'read' });
+    await act(async () => { render(<NavigationBar />); });
+    fireEvent.click(locationButton());
+    expect(screen.getByTestId('unified-picker')).toBeTruthy();
+    act(() => useAppModeStore.setState({ mode: 'plan' }));
+    expect(screen.queryByTestId('unified-picker')).toBeNull();
+  });
+
   it('brings them back while reading from the plan', async () => {
     usePlanPageStore.setState({ open: false });
     usePanelStore.setState({ orientation: 'vertical' });

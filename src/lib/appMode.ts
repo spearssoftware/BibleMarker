@@ -109,9 +109,17 @@ export function usePlanPageShowing(): boolean {
   return usePlanPageStore(s => s.open) && inPlanMode;
 }
 
+/** Drops the lens and the selected words, whose menu would otherwise stay up over whatever comes next. */
+function clearTextTools(): void {
+  useDiscoveryStore.getState().setLens(null);
+  useAnnotationStore.getState().clearSelection();
+  window.getSelection()?.removeAllRanges();
+}
+
 /** Brings up the plan page in Plan mode, on today's reading. Panels belong to the text it covers. */
 export function showPlanPage(): void {
   usePanelStore.getState().closePanel();
+  clearTextTools();
   usePlanPageStore.getState().show();
 }
 
@@ -139,10 +147,7 @@ export function switchMode(mode: AppMode): void {
     closePanel();
   }
 
-  useDiscoveryStore.getState().setLens(null);
-  useAnnotationStore.getState().clearSelection();
-  window.getSelection()?.removeAllRanges();
-
+  clearTextTools();
   commitMode(mode);
 }
 

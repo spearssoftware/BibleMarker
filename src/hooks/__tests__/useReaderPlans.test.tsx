@@ -36,8 +36,8 @@ const row: ReadingPlanDay = {
 
 /** Reading the store like the app does: a successful mark adds the day row. */
 function markSucceeds() {
-  markDayComplete.mockImplementation(async () => {
-    useReadingPlanStore.setState({ dayRows: [row] });
+  markDayComplete.mockImplementation(async (planId: string) => {
+    useReadingPlanStore.setState((s) => ({ dayRows: [...s.dayRows, { ...row, id: `${planId}:1`, planId }] }));
     return true;
   });
 }
@@ -69,6 +69,25 @@ describe('useReaderPlans', () => {
     expect(markDayComplete).toHaveBeenCalledWith('p1', 1);
     expect(result.current.entries).toEqual([]);
     expect(usePlanPageStore.getState().open).toBe(true);
+  });
+
+  it('stays while another plan has the chapter to finish', async () => {
+    useReadingPlanStore.setState((s) => ({ plans: [...s.plans, { ...s.plans[0], id: 'p2' }] }));
+    markSucceeds();
+    const { result } = renderHook(() => useReaderPlans('John', 1));
+    await act(async () => { await result.current.complete('p1', 1); });
+    expect(usePlanPageStore.getState().open).toBe(false);
+    await act(async () => { await result.current.complete('p2', 1); });
+    expect(usePlanPageStore.getState().open).toBe(true);
+  });
+
+  it('leaves a reader who has switched to Read alone', async () => {
+    markSucceeds();
+    const { result } = renderHook(() => useReaderPlans('John', 1));
+    let done: Promise<void> = Promise.resolve();
+    act(() => { done = result.current.complete('p1', 1); useAppModeStore.setState({ mode: 'read' }); });
+    await act(async () => { await done; });
+    expect(usePlanPageStore.getState().open).toBe(false);
   });
 
   it('stays on the chapter after a failed mark', async () => {

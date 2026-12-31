@@ -78,7 +78,7 @@ describe('chooseInitialMode', () => {
     usePreferencesStore.setState({ telemetryEnabled: false });
   });
 
-  it.each(['read', 'study'] as const)(
+  it.each(['read', 'plan', 'study'] as const)(
     'sets %s from an unset mode, clears the banner and sends one event',
     async mode => {
       chooseInitialMode(mode);
@@ -186,6 +186,18 @@ describe('switchMode', () => {
 
     expect(usePlanPageStore.getState().open).toBe(true);
     expect(usePanelStore.getState().activePanel).toBeNull();
+  });
+
+  it('clears the selected words when Plan is chosen again while reading', () => {
+    useAppModeStore.setState({ mode: 'plan' });
+    usePlanPageStore.setState({ open: false });
+    const clearSelection = vi.spyOn(useAnnotationStore.getState(), 'clearSelection');
+
+    switchMode('plan');
+
+    expect(usePlanPageStore.getState().open).toBe(true);
+    expect(clearSelection).toHaveBeenCalled();
+    clearSelection.mockRestore();
   });
 
   it('closes a panel the new mode does not offer', () => {

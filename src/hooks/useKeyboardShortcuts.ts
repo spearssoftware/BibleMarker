@@ -44,12 +44,12 @@ export function useKeyboardShortcuts({
       // - User is typing in a select dropdown
       // - Modals with input focus are open
       const target = e.target as HTMLElement;
+      const isCheckbox = target instanceof HTMLInputElement && target.type === 'checkbox';
       const isInputFocused =
-        target.tagName === 'INPUT' ||
+        (target.tagName === 'INPUT' && !isCheckbox) ||
         target.tagName === 'TEXTAREA' ||
         target.isContentEditable ||
         target.closest('[contenteditable="true"]') ||
-        target.closest('input') ||
         target.closest('textarea') ||
         target.closest('[role="textbox"]');
 

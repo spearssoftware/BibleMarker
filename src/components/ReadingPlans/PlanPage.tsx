@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/shared';
 import { useChromeStore } from '@/stores/chromeStore';
 import { useReadingPlanStore } from '@/stores/readingPlanStore';
@@ -6,6 +6,7 @@ import { isReadingDue, planName, planProgress, sortPlans } from '@/lib/readingPl
 import { useTodayLocal } from '@/hooks/useTodayLocal';
 import type { ReadingPlan, ReadingPlanScope } from '@/types';
 import { NewPlanForm } from './NewPlanForm';
+import { PageHeading } from './PageHeading';
 import { PlanCard } from './PlanCard';
 import { PlanDetail } from './PlanDetail';
 import { PlanToday } from './PlanToday';
@@ -21,17 +22,6 @@ const STARTERS: { label: string; scope: ReadingPlanScope; days: number }[] = [
   { label: 'New Testament', scope: { kind: 'nt' }, days: 90 },
   { label: 'John', scope: { kind: 'book', bookId: 'John' }, days: 21 },
 ];
-
-/** Moves focus to the heading of the view that just opened, which also reads it out. */
-function PageHeading({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
-  return (
-    <h2 ref={ref} tabIndex={-1} className="text-2xl font-semibold text-scripture-text outline-none!">
-      {children}
-    </h2>
-  );
-}
 
 const Scroller = ({ children }: { children: ReactNode }) => (
   <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">

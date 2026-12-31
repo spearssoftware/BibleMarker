@@ -244,6 +244,13 @@ export function NavigationBar({ banners }: NavigationBarProps) {
     setShowSearch(false);
   };
 
+  // Whatever was open belonged to the text the plan page now covers.
+  const [wasOnPlanPage, setWasOnPlanPage] = useState(onPlanPage);
+  if (onPlanPage !== wasOnPlanPage) {
+    setWasOnPlanPage(onPlanPage);
+    if (onPlanPage) closeAllPanels();
+  }
+
   const openSearch = () => { closeAllPanels(); setShowSearch(true); };
   const openExport = () => { closeAllPanels(); setShowExportPopover(true); };
   // Toggle one panel closed/open, closing every other panel first.

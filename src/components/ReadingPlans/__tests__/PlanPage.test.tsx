@@ -167,6 +167,25 @@ describe('PlanPage', () => {
     expect(screen.getAllByRole('region').map((el) => el.getAttribute('aria-label'))).toEqual(['John in 21 days', 'John in 14 days']);
   });
 
+  it('labels no day "Today" once the dates have run out', async () => {
+    db.plans.set('p1', makePlan('p1', { startDate: addDays(todayLocal(), -60) }));
+    for (let day = 1; day < 20; day++) done('p1', day);
+    await mountPage();
+    expect(screen.getByRole('button', { name: 'Day 21' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /, today/ })).toBeNull();
+  });
+
+  it('leaves focus with a reader who is typing elsewhere', async () => {
+    db.plans.set('p1', makePlan('p1'));
+    await mountPage();
+    const field = document.body.appendChild(document.createElement('input'));
+    field.focus();
+    await act(async () => { await useReadingPlanStore.getState().completeDay('p1', 1); });
+    expect(heading()).toBe('Done for today');
+    expect(document.activeElement).toBe(field);
+    field.remove();
+  });
+
   it('says when the only plan is finished and offers a new one', async () => {
     db.plans.set('p1', makePlan('p1', { days: 1, scope: { kind: 'book', bookId: 'Obad' } }));
     done('p1', 1);
@@ -189,6 +208,7 @@ describe('PlanPage', () => {
     await mountPage();
     click('Day 3');
     expect(screen.getByRole('list', { name: 'Day 3 chapters' })).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe('John in 21 days');
     click('Back');
     expect(heading()).toBe("Today's reading");
   });

@@ -13,6 +13,7 @@ import {
   planProgress,
 } from '@/lib/readingPlans';
 import { confirmAndRemovePlan, goToReading, markDayComplete, shiftPlanDates, unmarkDay } from './planActions';
+import { PageHeading } from './PageHeading';
 import { PlanChapterList } from './PlanChapterList';
 
 interface PlanDetailProps {
@@ -79,9 +80,7 @@ export function PlanDetail({ planId, initialDay, onBack }: PlanDetailProps) {
         <Button variant="ghost" size="sm" onClick={onBack}>
           Back
         </Button>
-        <h3 className="flex-1 min-w-0 text-base font-ui font-semibold text-scripture-text break-words">
-          {planName(plan)}
-        </h3>
+        <PageHeading className="flex-1 min-w-0 text-base font-ui break-words">{planName(plan)}</PageHeading>
       </div>
 
       <ol
