@@ -4,6 +4,7 @@
  * Component for recording and displaying chronological sequences and time references.
  */
 
+import { CalendarBlankIcon } from '@phosphor-icons/react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTimeStore } from '@/stores/timeStore';
 import { useBibleStore } from '@/stores/bibleStore';
@@ -14,7 +15,7 @@ import { fetchChapter } from '@/lib/bible-api';
 import type { TimeExpression } from '@/types';
 import type { VerseRef } from '@/types';
 import { formatVerseRef, getBookById } from '@/types';
-import { Button, ConfirmationDialog, Input, Textarea } from '@/components/shared';
+import { Button, ConfirmationDialog, Input, Textarea, DisclosureCaret, EditDeleteMenu, IconButton } from '@/components/shared';
 import { toast } from '@/stores/toastStore';
 import { getVerseKey, highlightWords, groupByVerse, groupByKeyword, sortKeywordGroups, sortVerseGroups } from './trackerHelpers';
 
@@ -421,12 +422,12 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
       <div>
       {/* Create form */}
       {isCreating && (
-        <div className="mb-4 p-4 bg-scripture-surface rounded-xl border border-scripture-border/50">
+        <div className="mb-4 rounded-2xl bg-scripture-elevated/50 p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-medium text-scripture-text">New Time Expression</h3>
             {getCurrentVerseRef() && (
-              <span className="text-xs text-scripture-accent font-medium bg-scripture-accent/10 px-2 py-0.5 rounded">
-                📍 {formatVerseRef(getCurrentVerseRef()!.book, getCurrentVerseRef()!.chapter, getCurrentVerseRef()!.verse)}
+              <span className="text-xs text-scripture-accent font-medium bg-scripture-accent/10 px-2 py-0.5 rounded-full">
+                {formatVerseRef(getCurrentVerseRef()!.book, getCurrentVerseRef()!.chapter, getCurrentVerseRef()!.verse)}
               </span>
             )}
           </div>
@@ -446,12 +447,12 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
                 value={newYear}
                 onChange={(e) => setNewYear(e.target.value)}
                 placeholder="e.g. 588"
-                className="w-20 px-2 py-1 text-xs bg-scripture-bg border border-scripture-border rounded text-scripture-text"
+                className="w-20 h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
               />
               <select
                 value={newYearEra}
                 onChange={(e) => setNewYearEra(e.target.value as 'BC' | 'AD')}
-                className="px-1.5 py-1 text-xs bg-scripture-bg border border-scripture-border rounded text-scripture-text"
+                className="h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
               >
                 <option value="BC">BC</option>
                 <option value="AD">AD</option>
@@ -482,7 +483,7 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
         <div className="text-center py-12">
           <p className="text-scripture-muted text-sm mb-4">No time expressions recorded yet.</p>
           <p className="text-scripture-muted text-xs mb-4">
-            Record time expressions and chronological sequences you observe in the text. Use the 🕐, 📅, or ⏳ symbols to mark time references, then add details here.
+            Record time expressions and chronological sequences you observe in the text. Use the clock, calendar or hourglass symbols to mark time references, then add details here.
           </p>
           <Button onClick={() => setIsCreating(true)}>
             Create Your First Time Expression
@@ -492,28 +493,27 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
 
       {/* Time expressions list - grouped by keyword then chapter */}
       {filteredTimeExpressions.length > 0 && (
-        <div className="space-y-4">
+        <div className="divide-y divide-scripture-border/40">
           {keywordGroups.map(({ key, label, items: keywordItems }) => {
             const isExpanded = expandedKeywords.has(key);
             const chapterGroups = groupByChapter(keywordItems);
             return (
-              <div key={key} className="bg-scripture-surface rounded-xl border border-scripture-border/50 overflow-hidden">
-                <div className="flex items-center gap-2 p-4 hover:bg-scripture-elevated/50 transition-colors">
+              <div key={key}>
+                <div className="flex min-h-[52px] items-center gap-2">
                   <button
                     onClick={() => toggleKeyword(key)}
+                      aria-expanded={isExpanded}
                     className="flex-1 text-left flex items-center gap-2"
                   >
-                    <span className="text-xs text-scripture-muted shrink-0" aria-hidden="true">
-                      {isExpanded ? '▼' : '▶'}
-                    </span>
+                    <DisclosureCaret open={isExpanded} />
                     <h3 className="font-medium text-scripture-text">{label}</h3>
-                    <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded">
+                    <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded-full">
                       {keywordItems.length} {keywordItems.length === 1 ? 'entry' : 'entries'}
                     </span>
                   </button>
                 </div>
                 {isExpanded && (
-                  <div className="border-t border-scripture-border/30 p-3 space-y-2">
+                  <div className="pb-4 pl-[22px] space-y-2">
                     {chapterGroups.map((chGroup) => {
                       const chapterExpanded = expandedChapters.has(`${key}::${chGroup.key}`);
                       const bookInfo = getBookById(chGroup.book);
@@ -525,18 +525,17 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
                       const isEditingChapterYear = editingGroupYear === chapterCompositeKey;
 
                       return (
-                        <div key={chGroup.key} className="bg-scripture-bg/30 rounded-lg border border-scripture-border/20 overflow-hidden">
+                        <div key={chGroup.key}>
                           <div className="flex items-center">
                             <button
                               onClick={() => toggleChapter(key, chGroup.key)}
-                              className="flex-1 px-3 py-2 text-left flex items-center gap-2 hover:bg-scripture-elevated/30 transition-colors"
+                              aria-expanded={chapterExpanded}
+                              className="flex min-h-[44px] flex-1 items-center gap-2 text-left"
                             >
-                              <span className="text-xs text-scripture-muted shrink-0" aria-hidden="true">
-                                {chapterExpanded ? '▼' : '▶'}
-                              </span>
+                              <DisclosureCaret open={chapterExpanded} />
                               <span className="text-sm font-medium text-scripture-text">{chapterLabel}</span>
                               {yearLabel && (
-                                <span className="text-xs text-scripture-accent bg-scripture-accent/10 px-1.5 py-0.5 rounded">
+                                <span className="text-xs text-scripture-accent bg-scripture-accent/10 px-1.5 py-0.5 rounded-full">
                                   {yearLabel}
                                 </span>
                               )}
@@ -544,16 +543,14 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
                                 {chGroup.items.length} {chGroup.items.length === 1 ? 'expression' : 'expressions'}
                               </span>
                             </button>
-                            <button
+                            <IconButton
+                              icon={CalendarBlankIcon}
+                              label="Edit year for this chapter"
                               onClick={(e) => { e.stopPropagation(); handleStartEditGroupYear(key, chGroup.key); }}
-                              className="px-2 py-2 text-xs text-scripture-muted hover:text-scripture-accent transition-colors rounded hover:bg-scripture-elevated shrink-0"
-                              title="Edit year for this chapter"
-                            >
-                              📅
-                            </button>
+                            />
                           </div>
                           {isEditingChapterYear && (
-                            <div className="border-t border-scripture-border/20 px-3 py-2">
+                            <div className="py-2 pl-[22px]">
                               <div className="flex flex-wrap items-center gap-2">
                                 <div className="flex items-center gap-1.5">
                                   <label className="text-xs text-scripture-muted whitespace-nowrap">Year</label>
@@ -562,43 +559,33 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
                                     value={groupYear}
                                     onChange={(e) => setGroupYear(e.target.value)}
                                     placeholder="e.g. 586"
-                                    className="w-20 px-2 py-1 text-xs bg-scripture-bg border border-scripture-border rounded text-scripture-text"
+                                    className="w-20 h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
                                     autoFocus
                                   />
                                   <select
                                     value={groupYearEra}
                                     onChange={(e) => setGroupYearEra(e.target.value as 'BC' | 'AD')}
-                                    className="px-1.5 py-1 text-xs bg-scripture-bg border border-scripture-border rounded text-scripture-text"
+                                    className="h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
                                   >
                                     <option value="BC">BC</option>
                                     <option value="AD">AD</option>
                                   </select>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                  <button
-                                    onClick={() => handleSaveGroupYear(key, chGroup.key)}
-                                    className="px-3 py-1 text-xs bg-scripture-accent text-scripture-onAccent rounded hover:bg-scripture-accent/90 transition-colors"
-                                  >
-                                    Save
-                                  </button>
-                                  <button
-                                    onClick={() => setEditingGroupYear(null)}
-                                    className="px-3 py-1 text-xs bg-scripture-muted/20 text-scripture-text rounded hover:bg-scripture-muted/30 transition-colors"
-                                  >
-                                    Cancel
-                                  </button>
+                                  <Button size="sm" onClick={() => handleSaveGroupYear(key, chGroup.key)}>Save</Button>
+                                  <Button size="sm" variant="ghost" onClick={() => setEditingGroupYear(null)}>Cancel</Button>
                                 </div>
                               </div>
                             </div>
                           )}
                           {chapterExpanded && (
-                            <div className="border-t border-scripture-border/20 p-2 space-y-2">
+                            <div className="pb-2 pl-[22px] space-y-4">
                               {sortedVerseGroups.map(([verseKey, verseTimeExpressions]) => {
                                 const verseRef = verseTimeExpressions[0].verseRef;
                                 const verseSnippet = verseTexts.get(verseKey);
 
                                 return (
-                                  <div key={verseKey} className="bg-scripture-bg/50 rounded-lg border border-scripture-border/30 p-3">
+                                  <div key={verseKey}>
                                     <div className="flex items-center justify-between mb-2">
                                       {onNavigate ? (
                                         <button
@@ -651,25 +638,10 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
                                                 <div className="flex items-start gap-2">
                                                   <div className="flex-1">
                                                     <span className="text-sm font-medium text-scripture-text">
-                                                      🕐 {timeExpression.expression}
+                                                      {timeExpression.expression}
                                                     </span>
                                                   </div>
-                                                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover/time:opacity-100 transition-opacity">
-                                                    <button
-                                                      onClick={() => handleStartEdit(timeExpression)}
-                                                      className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors rounded hover:bg-scripture-elevated"
-                                                      title="Edit time expression"
-                                                    >
-                                                      ✏️
-                                                    </button>
-                                                    <button
-                                                      onClick={() => handleDeleteClick(timeExpression.id)}
-                                                      className="px-2 py-1 text-xs text-scripture-error hover:text-scripture-error/80 transition-colors rounded hover:bg-scripture-elevated"
-                                                      title="Delete time expression"
-                                                    >
-                                                      🗑️
-                                                    </button>
-                                                  </div>
+                                                  <EditDeleteMenu name={timeExpression.expression} onEdit={() => handleStartEdit(timeExpression)} onDelete={() => handleDeleteClick(timeExpression.id)} />
                                                 </div>
 
                                                 {timeExpression.notes && (
@@ -681,7 +653,7 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
                                                 {!isAddingObs && (
                                                   <button
                                                     onClick={() => { setAddingObservationToId(timeExpression.id); setNewObservation(''); }}
-                                                    className="mt-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors"
+                                                    className="min-h-[36px] text-sm font-medium text-scripture-accent"
                                                   >
                                                     + Add observation
                                                   </button>

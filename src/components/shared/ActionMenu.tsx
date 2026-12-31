@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { DotsThreeIcon, type Icon } from '@phosphor-icons/react';
+import { DotsThreeIcon, PencilSimpleIcon, TrashIcon, type Icon } from '@phosphor-icons/react';
 import { Z_INDEX } from '@/lib/modalConstants';
 import { IconButton } from './IconButton';
 
@@ -127,5 +127,27 @@ export function ActionMenu({ label, items, disabled }: ActionMenuProps) {
         document.body,
       )}
     </span>
+  );
+}
+
+interface EditDeleteMenuProps {
+  /** The thing being edited or deleted, e.g. a word or a verse. */
+  name: string;
+  onEdit: () => void;
+  onDelete: () => void;
+  disabled?: boolean;
+}
+
+/** The usual row menu: Edit, then Delete. */
+export function EditDeleteMenu({ name, onEdit, onDelete, disabled }: EditDeleteMenuProps) {
+  return (
+    <ActionMenu
+      label={`Actions for ${name}`}
+      disabled={disabled}
+      items={[
+        { label: 'Edit', icon: PencilSimpleIcon, onSelect: onEdit },
+        { label: 'Delete', icon: TrashIcon, onSelect: onDelete, destructive: true },
+      ]}
+    />
   );
 }
