@@ -4,6 +4,7 @@
  * Displays and allows editing of user-created notes.
  */
 
+import { NoteIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
 import type { Note } from '@/types';
 import { Button, Textarea } from '@/components/shared';
@@ -82,9 +83,9 @@ export function NoteEditor({
 
   if (isEditing) {
     return (
-      <div className="note-editor my-3 p-3 rounded-xl bg-scripture-elevated/50 border border-scripture-border/50">
+      <div className="note-editor my-3 p-3 rounded-2xl bg-scripture-elevated/60">
         <div className="flex items-start gap-2">
-          <span className="text-scripture-accent text-sm font-ui font-semibold mt-1">📝</span>
+          <NoteIcon size={18} className="mt-1 flex-shrink-0 text-scripture-accent" aria-hidden />
           <div className="flex-1 min-w-0">
             <Textarea
               value={editContent}
@@ -118,13 +119,13 @@ export function NoteEditor({
 
   return (
     <div 
-      className="note-display my-3 p-3 rounded-xl bg-scripture-elevated/50 border border-scripture-border/50
+      className="note-display my-3 p-3 rounded-2xl bg-scripture-elevated/60
                  cursor-pointer hover:bg-scripture-elevated transition-colors"
       onClick={() => setIsEditing(true)}
       title="Click to edit"
     >
       <div className="flex items-start gap-2">
-        <span className="text-scripture-accent text-sm font-ui font-semibold mt-0.5">📝</span>
+        <NoteIcon size={18} className="mt-0.5 flex-shrink-0 text-scripture-accent" aria-hidden />
         <div className="flex-1">
           <p className="text-scripture-text text-sm font-ui whitespace-pre-wrap leading-relaxed">
             {note.content}

@@ -63,7 +63,7 @@ export function ListEditor({ list, onClose, onSave, inline = false }: ListEditor
     }
 
     if (!selectedKeywordId) {
-      toast.error('Please select a keyword. Observation lists are about specific keywords.');
+      toast.error('Please select a key word. Observation lists are about specific key words.');
       return;
     }
 
@@ -123,7 +123,7 @@ export function ListEditor({ list, onClose, onSave, inline = false }: ListEditor
 
   const keywordOptions = useMemo(
     () => [
-      { value: '', label: 'Select a keyword...' },
+      { value: '', label: 'Select a key word...' },
       ...keywordPresets
         .slice()
         .sort((a, b) => (a.word ?? '').localeCompare(b.word ?? ''))
@@ -164,18 +164,18 @@ export function ListEditor({ list, onClose, onSave, inline = false }: ListEditor
               {/* Keyword (required) - List is about this keyword */}
               <div id="list-keyword-select">
                 <DropdownSelect
-                  label="Keyword"
-                  helpText="This list is about observations of this keyword"
+                  label="Key word"
+                  helpText="This list is about observations of this key word"
                   value={selectedKeywordId}
                   onChange={handleKeywordChange}
-                  placeholder="Select a keyword..."
+                  placeholder="Select a key word..."
                   options={keywordOptions}
                 />
                 {keywordPresets.length === 0 && (
                   <p className="mt-2 text-xs text-scripture-muted">
                     {presets.some(p => p.word)
-                      ? 'No keywords match this study and book. Try a different scope, or create a keyword from the toolbar.'
-                      : 'No keywords yet. Create a keyword first from the toolbar.'}
+                      ? 'No key words match this study and book. Try a different scope, or create a key word from the toolbar.'
+                      : 'No key words yet. Create a key word first from the toolbar.'}
                   </p>
                 )}
                 {selectedKeywordId && !list && (

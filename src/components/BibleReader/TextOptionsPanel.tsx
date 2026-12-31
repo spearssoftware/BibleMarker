@@ -55,7 +55,7 @@ export function TextOptionsPanel() {
               onClick={() => changeScriptureFont(f.id)}
               className={`px-3 py-2 rounded-lg text-sm transition-all duration-200 text-left
                         ${scriptureFont === f.id
-                          ? 'bg-scripture-accent text-scripture-bg shadow-md'
+                          ? 'bg-scripture-accent text-scripture-onAccent shadow-md'
                           : 'bg-scripture-elevated hover:bg-scripture-border/50 border border-scripture-border/50 text-scripture-text'
                         }`}
             >

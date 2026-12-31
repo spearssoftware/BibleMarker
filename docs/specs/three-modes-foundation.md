@@ -37,6 +37,15 @@ Kevin decided before 4.0.0 shipped that key words are hidden in Read and Plan, b
 - The marking sheet, the simple Key Words list, the repetition card and "Export page" follow the same rule in Read and Plan. A word that only a hidden key word marks can be marked for reading; Study then shows both.
 - People, places and time entries are still filled in from key words while reading, as before.
 
+## Amendment, 2026-12-31: navy and cream redesign
+
+Names and layout only; the modes and their gates stay as they are. It wins where the text below differs.
+
+- The "Study Tools" panel is called "Look Up".
+- The word menu reads "Use a key word's mark", "New key word", "Add to a key word", "Person", "Place", "Observation" and "Look up this word". They do what "Apply Key Word", "Key Word", "Add as a Match", "Add Person", "Add Place", "Observe" and "Study Tools" did.
+- Settings takes the whole page where a panel would sit below the text, and has no pin there.
+- One translation in Study goes without the translation band and keeps the reading column width, as in Read.
+
 ## Problem and goals
 
 The app has one boolean, `inductiveToolsEnabled`, and a Discover panel added to a study-tool shell. Nothing tells a reader which parts belong together, and study controls show in every view. The owner wants three modes:

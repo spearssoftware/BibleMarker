@@ -50,6 +50,7 @@ import { UpdateBanner, WhatsNewModal, ModesBanner } from '@/components/shared';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { seedAppMode } from '@/lib/modeSeed';
 import { useAppModeStore, APP_MODES } from '@/stores/appModeStore';
+import { panelFillsPage, usePanelStore } from '@/stores/panelStore';
 import { switchMode, usePlanPageShowing } from '@/lib/appMode';
 import { usePlanPageStore } from '@/stores/planPageStore';
 import { useChromeHold } from '@/stores/chromeStore';
@@ -131,6 +132,7 @@ export default function App() {
   const onboardingShowing = showWelcome || showTranslationLibrary || showTour;
   const modesBannerShowing = modesBannerPending && !onboardingShowing;
   const onPlanPage = usePlanPageShowing();
+  const readerCovered = usePanelStore(panelFillsPage);
   const planPageVisit = usePlanPageStore(state => state.visit);
   useChromeHold('banner', updateBanner !== null || modesBannerShowing);
   useChromeHold('onboarding', onboardingShowing);
@@ -144,7 +146,7 @@ export default function App() {
   useKeyboardShortcuts({
     enabled: !isCheckingOnboarding && !onboardingShowing,
     onModeShortcut: handleModeShortcut,
-    chapterKeys: !onPlanPage,
+    chapterKeys: !onPlanPage && !readerCovered,
   });
 
   // Handle iOS virtual keyboard avoidance

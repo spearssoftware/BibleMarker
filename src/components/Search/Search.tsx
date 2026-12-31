@@ -4,12 +4,13 @@
  * Search bar and results display for searching Bible text, notes, and annotations.
  */
 
+import { BookOpenIcon, HighlighterIcon, MagnifyingGlassIcon, NoteIcon, NotePencilIcon, TextHIcon, XIcon, type Icon } from '@phosphor-icons/react';
 import { useState, useEffect, useRef } from 'react';
 import { useBibleStore } from '@/stores/bibleStore';
 import { searchAll, type SearchResult, type SearchScope } from '@/lib/search';
 import { getBookById } from '@/types';
 import { useModal } from '@/hooks/useModal';
-import { ModalBackdrop } from '@/components/shared';
+import { ModalBackdrop, IconButton } from '@/components/shared';
 import { Z_INDEX } from '@/lib/modalConstants';
 import { useIsStudyMode } from '@/lib/appMode';
 
@@ -19,6 +20,15 @@ interface SearchProps {
   onClose: () => void;
   onNavigate: (book: string, chapter: number, verse?: number) => void;
 }
+
+const RESULT_ICONS: Record<SearchResult['type'], Icon> = {
+  verse: BookOpenIcon,
+  note: NoteIcon,
+  keyword: HighlighterIcon,
+  heading: TextHIcon,
+  'chapter-title': TextHIcon,
+  observation: NotePencilIcon,
+};
 
 export function Search({ onClose, onNavigate }: SearchProps) {
   const { currentModuleId, currentBook, currentChapter } = useBibleStore();
@@ -144,23 +154,6 @@ export function Search({ onClose, onNavigate }: SearchProps) {
     );
   };
 
-  const getResultIcon = (type: SearchResult['type']) => {
-    switch (type) {
-      case 'verse':
-        return '📖';
-      case 'note':
-        return '📝';
-      case 'keyword':
-        return '🏷️';
-      case 'heading':
-      case 'chapter-title':
-        return '📑';
-      case 'observation':
-        return '🔬';
-      default:
-        return '🔍';
-    }
-  };
 
   return (
     <>
@@ -180,15 +173,7 @@ export function Search({ onClose, onNavigate }: SearchProps) {
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-scripture-border/30 flex-shrink-0">
           <h2 className="text-lg font-semibold text-scripture-text">Search</h2>
-          <button
-            onClick={onClose}
-            className="p-2 -mr-2 rounded-full hover:bg-scripture-elevated transition-colors"
-            aria-label="Close"
-          >
-            <svg className="w-5 h-5 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+          <IconButton icon={XIcon} label="Close" onClick={onClose} className="-mr-2" />
         </div>
         
         {/* Search input */}
@@ -203,41 +188,33 @@ export function Search({ onClose, onNavigate }: SearchProps) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search Bible, notes... or enter reference"
+              placeholder="Search, or type a reference"
               className="w-full px-4 py-2.5 pl-10 rounded-xl bg-scripture-bg border border-scripture-border/50
                        text-scripture-text placeholder-scripture-muted focus:outline-none focus:ring-2
                        focus:ring-scripture-accent focus:border-transparent"
               aria-label="Search input"
             />
-            <svg 
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-scripture-muted"
-              fill="none" 
-              stroke="currentColor" 
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+            <MagnifyingGlassIcon size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-scripture-muted" aria-hidden />
           </div>
 
           {/* Scope selector */}
           <div className="flex items-baseline gap-2 mt-3 flex-wrap">
-            <span className="text-xs text-scripture-muted font-ui leading-none py-1.5">Search in:</span>
             {(['all', 'bible', 'keywords', 'headings', 'notes', 'observations', 'chapter'] as const)
               .filter((s) => isStudyMode || s !== 'keywords')
               .map((s) => (
               <button
                 key={s}
                 onClick={() => setScope(s)}
-                className={`px-3 py-1.5 text-xs font-ui rounded-lg transition-colors leading-none
+                className={`min-h-[36px] rounded-full px-3.5 font-ui text-sm transition-colors
                           ${scope === s
-                            ? 'bg-scripture-accent text-scripture-bg'
-                            : 'bg-scripture-surface/80 text-scripture-text hover:bg-scripture-surface border border-scripture-border/50'}`}
+                            ? 'bg-scripture-accent text-scripture-onAccent'
+                            : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
                 aria-label={`Search in ${s === 'all' ? 'all' : s === 'chapter' ? `${bookInfo?.name || currentBook} ${currentChapter}` : s}`}
                 aria-pressed={scope === s}
               >
                 {s === 'all' ? 'All'
                   : s === 'bible' ? 'Bible'
-                  : s === 'keywords' ? 'Keywords'
+                  : s === 'keywords' ? 'Key words'
                   : s === 'headings' ? 'Headings'
                   : s === 'notes' ? 'Notes'
                   : s === 'observations' ? 'Study'
@@ -262,28 +239,27 @@ export function Search({ onClose, onNavigate }: SearchProps) {
               No results found
             </div>
           ) : results.length > 0 ? (
-            <div className="p-4 space-y-2">
-              <div className="text-xs text-scripture-muted font-ui mb-2 px-2">
+            <div className="px-3 py-2">
+              <div className="text-[13px] text-scripture-muted font-ui mb-2 px-2">
                 {results.length} result{results.length !== 1 ? 's' : ''} found
               </div>
               {results.map((result, index) => {
                 const bookInfo = getBookById(result.book);
                 const isSelected = index === selectedIndex;
+                const ResultIcon = RESULT_ICONS[result.type];
                 
                 return (
                   <button
                     key={`${result.type}-${result.book}-${result.chapter}-${result.verse}-${index}`}
                     data-result-index={index}
                     onClick={() => handleSelectResult(result)}
-                    className={`w-full text-left p-3 rounded-lg border transition-all duration-200
-                              ${isSelected
-                                ? 'bg-scripture-accent/20 border-scripture-accent shadow-md'
-                                : 'bg-scripture-surface/80 border-scripture-border/50 hover:bg-scripture-surface hover:shadow-sm'}`}
-                    aria-label={result.type === 'keyword' ? `${result.keywordWord} keyword` : `${bookInfo?.name || result.book} ${result.chapter}:${result.verse} - ${result.type}`}
+                    className={`w-full rounded-xl px-2 py-3 text-left transition-colors
+                              ${isSelected ? 'bg-scripture-accent/15' : 'hover:bg-scripture-elevated'}`}
+                    aria-label={result.type === 'keyword' ? `${result.keywordWord} key word` : `${bookInfo?.name || result.book} ${result.chapter}:${result.verse} - ${result.type}`}
                     aria-selected={isSelected}
                   >
                     <div className="flex items-start gap-3">
-                      <span className="text-lg flex-shrink-0">{getResultIcon(result.type)}</span>
+                      <ResultIcon size={20} className="mt-0.5 flex-shrink-0 text-scripture-muted" aria-hidden />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           {result.type === 'keyword' ? (
@@ -295,8 +271,8 @@ export function Search({ onClose, onNavigate }: SearchProps) {
                               {bookInfo?.name || result.book} {result.chapter}{result.verse > 0 ? `:${result.verse}` : ''}
                             </span>
                           ) : null}
-                          <span className="text-xs text-scripture-muted uppercase">
-                            {result.subType || result.type.replace('-', ' ')}
+                          <span className="text-[13px] text-scripture-muted">
+                            {result.subType || (result.type === 'keyword' ? 'key word' : result.type.replace('-', ' '))}
                           </span>
                           {result.type === 'keyword' && result.context && (
                             <span className="text-xs text-scripture-muted">· {result.context}</span>
@@ -323,14 +299,14 @@ export function Search({ onClose, onNavigate }: SearchProps) {
             </div>
           ) : (
             <div className="p-8 text-center text-scripture-muted text-sm">
-              Start typing to search...
+              Search the Bible and your notes, or type a reference like John 15:5.
             </div>
           )}
         </div>
 
         {/* Footer hint */}
         {results.length > 0 && (
-          <div className="px-4 py-2 border-t border-scripture-border/30 text-xs text-scripture-muted font-ui text-center flex-shrink-0">
+          <div className="px-4 py-2 border-t border-scripture-border/30 hidden text-xs text-scripture-muted font-ui text-center flex-shrink-0 [@media(hover:hover)]:block">
             Use ↑↓ to navigate, Enter to select, Esc to close
           </div>
         )}

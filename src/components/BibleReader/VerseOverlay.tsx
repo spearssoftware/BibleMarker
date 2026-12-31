@@ -81,7 +81,7 @@ export function VerseOverlay({ verseRef, onClose, onNavigate }: VerseOverlayProp
               onNavigate(verseRef);
               onClose();
             }}
-            className="px-3 py-1.5 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
+            className="px-3 py-1.5 text-sm font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
                      hover:bg-scripture-accent/90 transition-colors"
           >
             Go to Verse

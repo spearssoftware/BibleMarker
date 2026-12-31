@@ -20,6 +20,8 @@ import type { ChapterTitle, SectionHeading } from '@/types';
 import { SymbolIcon } from '@/lib/symbolDisplay';
 import type { MarkingPreset } from '@/types';
 import type { ObservationList } from '@/types';
+import { markInk } from '@/lib/markInk';
+import { Button, Input } from '@/components/shared';
 import { getBookById, getHighlightColorHex, presetMatchesVerse } from '@/types';
 import { findKeywordMatches } from '@/lib/keywordMatching';
 import { filterPresetsByStudy } from '@/lib/studyFilter';
@@ -205,7 +207,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
   
   if (isLoading) {
     return (
-      <div className="p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm">
+      <div className="py-4">
         <div className="flex items-center justify-center gap-3 py-8">
           <div className="w-6 h-6 border-2 border-scripture-border border-t-scripture-accent rounded-full animate-spin"></div>
           <div className="text-scripture-muted text-sm">Loading summary...</div>
@@ -221,7 +223,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
   const { title, headings, keywords, observations, theme, supportingPresetIds } = summary;
   
   return (
-    <div className="p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm space-y-4">
+    <div className="space-y-5 font-ui">
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-lg font-semibold text-scripture-text">
           {bookInfo?.name} {currentChapter}
@@ -229,21 +231,21 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
       </div>
       
       {/* Chapter Title */}
-      <div className="pb-3 border-b border-scripture-border/50">
+      <div>
         <div className="flex items-center justify-between mb-1">
-          <div className="text-sm text-scripture-muted">Chapter Title</div>
+          <h3 className="text-[13px] font-semibold text-scripture-muted">Title</h3>
           {!editingTitle && (
             <button
               onClick={() => { setDraftTitle(title?.title || ''); setEditingTitle(true); }}
-              className="text-xs text-scripture-accent hover:text-scripture-accent/80 transition-colors"
+              className="min-h-[36px] px-1 text-sm font-medium text-scripture-accent"
             >
-              {title ? 'Edit' : 'Add Title'}
+              {title ? 'Edit' : 'Add title'}
             </button>
           )}
         </div>
         {editingTitle ? (
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={draftTitle}
               onChange={(e) => setDraftTitle(e.target.value)}
@@ -252,47 +254,49 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
                 if (e.key === 'Escape') setEditingTitle(false);
               }}
               autoFocus
-              placeholder="Enter chapter title..."
-              className="flex-1 bg-scripture-bg border border-scripture-border rounded px-2 py-1 text-sm text-scripture-text focus:outline-none focus:border-scripture-accent"
+              placeholder="Chapter title"
+                aria-label="Chapter title"
             />
-            <button
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => saveTitle(draftTitle.trim())}
               disabled={!draftTitle.trim()}
-              className="px-2 py-1 text-xs bg-scripture-accent text-scripture-bg rounded disabled:opacity-50"
             >
               Save
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setEditingTitle(false)}
-              className="px-2 py-1 text-xs bg-scripture-elevated text-scripture-text rounded"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         ) : title ? (
           <div className="text-scripture-text font-medium">{title.title}</div>
         ) : (
-          <div className="text-xs text-scripture-muted italic">No title yet</div>
+          <div className="text-sm text-scripture-muted">No title yet</div>
         )}
       </div>
       
       {/* Chapter Theme */}
       {title && (
-        <div className="pb-3 border-b border-scripture-border/50">
+        <div>
           <div className="flex items-center justify-between mb-1">
-            <div className="text-sm text-scripture-muted">Chapter Theme</div>
+            <h3 className="text-[13px] font-semibold text-scripture-muted">Theme</h3>
             {!editingTheme && (
               <button
                 onClick={() => { setDraftTheme(theme || ''); setEditingTheme(true); }}
-                className="text-xs text-scripture-accent hover:text-scripture-accent/80 transition-colors"
+                className="min-h-[36px] px-1 text-sm font-medium text-scripture-accent"
               >
-                {theme ? 'Edit' : 'Add Theme'}
+                {theme ? 'Edit' : 'Add theme'}
               </button>
             )}
           </div>
           {editingTheme ? (
             <div className="space-y-2">
-              <input
+              <Input
                 type="text"
                 value={draftTheme}
                 onChange={(e) => setDraftTheme(e.target.value)}
@@ -301,29 +305,32 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
                   if (e.key === 'Escape') setEditingTheme(false);
                 }}
                 autoFocus
-                placeholder="Enter chapter theme..."
-                className="w-full bg-scripture-bg border border-scripture-border rounded px-2 py-1 text-sm text-scripture-text focus:outline-none focus:border-scripture-accent"
+                placeholder="Chapter theme"
+                aria-label="Chapter theme"
               />
               <div className="flex gap-2">
-                <button
+                <Button
+                  variant="primary"
+                  size="sm"
                   onClick={() => saveTheme(draftTheme.trim())}
-                  className="px-2 py-1 text-xs bg-scripture-accent text-scripture-bg rounded"
                 >
                   Save
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setEditingTheme(false)}
-                  className="px-2 py-1 text-xs bg-scripture-elevated text-scripture-text rounded"
                 >
                   Cancel
-                </button>
+                </Button>
                 {theme && (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => saveTheme('')}
-                    className="px-2 py-1 text-xs text-scripture-error hover:text-scripture-error/80 transition-colors"
                   >
                     Clear
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -338,10 +345,10 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
                     return (
                       <div
                         key={presetId}
-                        className="inline-flex items-center gap-1.5 px-2 py-1 bg-scripture-elevated rounded text-xs"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-scripture-elevated rounded-full text-sm"
                       >
                         {preset.symbol ? (
-                          <span className="text-sm"><SymbolIcon symbol={preset.symbol} size={14} color={preset.highlight ? getHighlightColorHex(preset.highlight.color) : undefined} /></span>
+                          <span className="text-sm"><SymbolIcon symbol={preset.symbol} size={14} color={preset.highlight ? markInk(preset.highlight.color) : undefined} /></span>
                         ) : preset.highlight && (
                           <span
                             className="w-2.5 h-2.5 rounded"
@@ -356,16 +363,16 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
               )}
             </>
           ) : (
-            <div className="text-xs text-scripture-muted italic">No theme recorded yet</div>
+            <div className="text-sm text-scripture-muted">No theme recorded yet</div>
           )}
         </div>
       )}
       
       {/* Section Headings */}
       {headings.length > 0 && (
-        <div className="pb-3 border-b border-scripture-border/50">
-          <div className="text-sm text-scripture-muted mb-2">Section Headings</div>
-          <div className="space-y-1.5">
+        <div>
+          <h3 className="text-[13px] font-semibold text-scripture-muted mb-1">Headings</h3>
+          <div className="divide-y divide-scripture-border/40">
             {headings.map(heading => {
               const verseRange = heading.coversUntil
                 ? `${heading.beforeRef.verse}${heading.coversUntil.verse !== heading.beforeRef.verse ? `-${heading.coversUntil.verse}` : ''}`
@@ -382,12 +389,12 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
                       }
                     }, 100);
                   }}
-                  className="w-full flex items-center gap-3 px-3 py-2 rounded-lg bg-scripture-elevated hover:bg-scripture-border/40 transition-colors text-left group"
+                  className="w-full flex items-center gap-3 min-h-[44px] py-2 text-left"
                 >
-                  <span className="text-scripture-accent font-mono text-xs font-semibold shrink-0">
+                  <span className="text-scripture-accent text-[13px] font-semibold tabular-nums shrink-0">
                     v{verseRange}
                   </span>
-                  <span className="text-scripture-text text-sm font-medium group-hover:text-scripture-accent transition-colors">
+                  <span className="text-scripture-text text-sm">
                     {heading.title}
                   </span>
                 </button>
@@ -399,16 +406,16 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
       
       {/* Key Words */}
       {keywords.length > 0 && (
-        <div className="pb-3 border-b border-scripture-border/50">
-          <div className="text-sm text-scripture-muted mb-2">Key Words</div>
+        <div>
+          <h3 className="text-[13px] font-semibold text-scripture-muted mb-1">Key words</h3>
           <div className="flex flex-wrap gap-2">
             {keywords.map(({ preset, count }) => (
               <div
                 key={preset.id}
-                className="inline-flex items-center gap-1.5 px-2 py-1 bg-scripture-elevated rounded text-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-scripture-elevated rounded-full text-sm"
               >
                 {preset.symbol ? (
-                  <span className="text-base"><SymbolIcon symbol={preset.symbol} size={16} color={preset.highlight ? getHighlightColorHex(preset.highlight.color) : undefined} /></span>
+                  <span className="text-base"><SymbolIcon symbol={preset.symbol} size={16} color={preset.highlight ? markInk(preset.highlight.color) : undefined} /></span>
                 ) : preset.highlight && (
                   <span
                     className="w-3 h-3 rounded"
@@ -416,7 +423,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
                   />
                 )}
                 <span className="text-scripture-text">{preset.word}</span>
-                <span className="text-scripture-muted text-xs">({count})</span>
+                <span className="text-scripture-muted text-[13px]">{count}</span>
               </div>
             ))}
           </div>
@@ -427,7 +434,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
       {observations.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-2">
-            <div className="text-sm text-scripture-muted">Observations</div>
+            <h3 className="text-[13px] font-semibold text-scripture-muted">Observations</h3>
             <button
               onClick={() => {
                 if (onOpenObservationTools) {
@@ -439,13 +446,13 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
                   }));
                 }
               }}
-              className="text-xs text-scripture-accent hover:text-scripture-accent/80 transition-colors"
+              className="min-h-[36px] px-1 text-sm font-medium text-scripture-accent"
               title="Open Observation Tools"
             >
-              View All →
+              View all
             </button>
           </div>
-          <div className="space-y-2">
+          <div className="divide-y divide-scripture-border/40">
             {observations.map(({ list, items }) => (
               <button
                 key={list.id}
@@ -461,7 +468,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
                     }));
                   }
                 }}
-                className="text-sm text-left w-full hover:bg-scripture-elevated/50 rounded p-2 transition-colors"
+                className="block min-h-[44px] w-full py-2 text-left text-sm"
               >
                 <div className="text-scripture-text font-medium mb-1">{list.title}</div>
                 <div className="text-scripture-muted text-xs">{items} observation{items !== 1 ? 's' : ''} in this chapter</div>
@@ -476,7 +483,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
         <div className="text-center py-8 text-scripture-muted text-sm">
           No summary data available for this chapter yet.
           <br />
-          <span className="text-xs">Add chapter titles, headings, keywords, or observations to see them here.</span>
+          <span className="text-xs">Add chapter titles, headings, key words, or observations to see them here.</span>
         </div>
       )}
     </div>

@@ -6,10 +6,11 @@
  * `translationsUpdated` refresh listener.
  */
 
+import { CheckIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
 import { confirmDialog } from '@/stores/confirmDialogStore';
 import { updatePreferences, getPreferences } from '@/lib/database';
-import { Input, DropdownSelect, Checkbox } from '@/components/shared';
+import { Input, DropdownSelect, Checkbox, Button } from '@/components/shared';
 import {
   esvClient,
   saveApiConfig as saveApiConfigToDb,
@@ -170,7 +171,7 @@ export function BibleSection() {
       )}
 
       {/* Show translations in (language filter) */}
-      <div className="p-4">
+      <div className="py-4">
         <div className="font-ui font-medium text-scripture-text mb-2">Show translations in</div>
         <p className="text-xs text-scripture-muted mb-3">
           Leave all unchecked to show every language. Check one or more to limit the translation list.
@@ -214,10 +215,10 @@ export function BibleSection() {
         </div>
       </div>
 
-      <div className="border-t border-scripture-border/30 my-4"></div>
+      <hr className="border-scripture-border/40" />
 
       {/* Default Translation Section */}
-      <div className="p-4">
+      <div className="py-4">
         <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Default Translation</h3>
         <p className="text-sm text-scripture-muted mb-4">
           Choose a default translation to use when the app starts. This will be automatically selected if no translation is currently active.
@@ -248,17 +249,12 @@ export function BibleSection() {
             }))
           ]}
         />
-        {defaultTranslation && (
-          <p className="text-xs text-scripture-muted mt-1">
-            Default translation: {availableTranslations.find(t => t.id === defaultTranslation)?.name || defaultTranslation}
-          </p>
-        )}
       </div>
 
-      <div className="border-t border-scripture-border/30 my-4"></div>
+      <hr className="border-scripture-border/40" />
 
       {/* Offline Bible Modules (SWORD) */}
-      <div className="p-4">
+      <div className="py-4">
         <h3 className="text-base font-ui font-semibold text-scripture-text mb-2">Offline Bible Modules</h3>
         <p className="text-sm text-scripture-muted mb-4">
           Download Bible translations for offline reading.
@@ -266,22 +262,22 @@ export function BibleSection() {
 
         {/* Licensed modules (Lockman) */}
         <div className="mb-4">
-          <h4 className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-3">
+          <h4 className="text-[13px] font-ui font-semibold text-scripture-muted mb-1">
             Licensed (The Lockman Foundation)
           </h4>
-          <div className="space-y-2">
+          <div className="divide-y divide-scripture-border/40">
             {getAvailableModules().filter(m => m.category === 'licensed' && (selectedLanguageCodes.length === 0 || selectedLanguageCodes.includes(m.language))).map(mod => {
               const status = moduleStatuses[mod.id] || 'not-installed';
               const progress = downloadProgress[mod.id];
               const copyright = getModuleCopyright(mod.id);
               return (
-                <div key={mod.id} className="p-3 bg-scripture-elevated rounded-lg border border-scripture-border/30">
+                <div key={mod.id} className="py-3">
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-scripture-text">{mod.abbreviation}</span>
                         {hasModuleStrongs(mod.id) && (
-                          <span className="text-[10px] px-1.5 py-0.5 bg-scripture-info/15 text-scripture-info rounded border border-scripture-info/30 font-medium">
+                          <span className="rounded-full bg-scripture-elevated px-2 py-0.5 text-xs text-scripture-muted">
                             Strong's
                           </span>
                         )}
@@ -293,12 +289,11 @@ export function BibleSection() {
                         <span className="text-xs text-scripture-muted">Included</span>
                       )}
                       {status === 'installed' && !isModuleBundled(mod.id) && (
-                        <button
+                        <Button variant="ghost" size="sm" className="!text-scripture-errorText"
                           onClick={() => handleDeleteModule(mod.id)}
-                          className="text-xs px-2 py-1 text-scripture-errorText hover:text-scripture-error"
                         >
                           Remove
-                        </button>
+                        </Button>
                       )}
                       {status === 'downloading' && (
                         <span className="text-xs text-scripture-muted">
@@ -306,17 +301,16 @@ export function BibleSection() {
                         </span>
                       )}
                       {status === 'not-installed' && (
-                        <button
+                        <Button size="sm"
                           onClick={() => handleDownloadModule(mod.id)}
-                          className="text-xs px-3 py-1 bg-scripture-accent text-scripture-bg rounded hover:bg-scripture-accent/90"
                         >
                           Download
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
                   {copyright && (
-                    <p className="text-[10px] text-scripture-muted mt-2 leading-tight">
+                    <p className="text-xs text-scripture-muted mt-2 leading-tight">
                       {copyright.text}{' '}
                       <a
                         href={LOCKMAN_URL}
@@ -340,21 +334,21 @@ export function BibleSection() {
 
         {/* Public domain modules */}
         <div>
-          <h4 className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-3">
+          <h4 className="text-[13px] font-ui font-semibold text-scripture-muted mb-1">
             Public Domain
           </h4>
-          <div className="space-y-2">
+          <div className="divide-y divide-scripture-border/40">
             {getAvailableModules().filter(m => m.category === 'public-domain' && (selectedLanguageCodes.length === 0 || selectedLanguageCodes.includes(m.language))).map(mod => {
               const status = moduleStatuses[mod.id] || 'not-installed';
               const progress = downloadProgress[mod.id];
               return (
-                <div key={mod.id} className="p-3 bg-scripture-elevated rounded-lg border border-scripture-border/30">
+                <div key={mod.id} className="py-3">
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-scripture-text">{mod.abbreviation}</span>
                         {hasModuleStrongs(mod.id) && (
-                          <span className="text-[10px] px-1.5 py-0.5 bg-scripture-info/15 text-scripture-info rounded border border-scripture-info/30 font-medium">
+                          <span className="rounded-full bg-scripture-elevated px-2 py-0.5 text-xs text-scripture-muted">
                             Strong's
                           </span>
                         )}
@@ -366,12 +360,11 @@ export function BibleSection() {
                         <span className="text-xs text-scripture-muted">Included</span>
                       )}
                       {status === 'installed' && !isModuleBundled(mod.id) && (
-                        <button
+                        <Button variant="ghost" size="sm" className="!text-scripture-errorText"
                           onClick={() => handleDeleteModule(mod.id)}
-                          className="text-xs px-2 py-1 text-scripture-errorText hover:text-scripture-error"
                         >
                           Remove
-                        </button>
+                        </Button>
                       )}
                       {status === 'downloading' && (
                         <span className="text-xs text-scripture-muted">
@@ -379,12 +372,11 @@ export function BibleSection() {
                         </span>
                       )}
                       {status === 'not-installed' && (
-                        <button
+                        <Button size="sm"
                           onClick={() => handleDownloadModule(mod.id)}
-                          className="text-xs px-3 py-1 bg-scripture-accent text-scripture-bg rounded hover:bg-scripture-accent/90"
                         >
                           Download
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -395,19 +387,20 @@ export function BibleSection() {
         </div>
       </div>
 
-      <div className="border-t border-scripture-border/30 my-4"></div>
+      <hr className="border-scripture-border/40" />
 
       {/* ESV API Section */}
-      <div className="p-4">
+      <div className="py-4">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-3">ESV API</h3>
           {esvClient.isConfigured() ? (
-            <span className="text-xs px-2 py-1 bg-scripture-successBg text-scripture-successText border border-scripture-success/30 rounded">
-              ✓ Configured
+            <span className="flex items-center gap-1 text-[13px] text-scripture-success">
+              <CheckIcon size={16} aria-hidden />
+              Key saved
             </span>
           ) : (
-            <span className="text-xs px-2 py-1 bg-scripture-warningBg text-scripture-warningText border border-scripture-warning/30 rounded">
-              API Key Required
+            <span className="text-[13px] text-scripture-muted">
+              Needs a key
             </span>
           )}
         </div>
@@ -419,13 +412,13 @@ export function BibleSection() {
             href="https://api.esv.org/docs/"
             target="_blank"
             rel="noopener noreferrer"
-            className="block px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
+            className="block px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
                      hover:bg-scripture-accent/90 transition-all duration-200 shadow-md text-center"
           >
             View ESV API Documentation
           </a>
         </div>
-        <div className="mb-4 p-3 bg-scripture-elevated rounded-lg border border-scripture-border/30">
+        <div className="mb-4 py-3">
           <p className="text-xs text-scripture-text mb-1">
             <strong>How to get your API key:</strong>
           </p>
@@ -448,27 +441,24 @@ export function BibleSection() {
               placeholder={esvClient.isConfigured() ? "Edit your ESV API key" : "Paste your ESV API key here"}
             />
           </div>
-          <button
+          <Button
             onClick={() => saveEsvConfig(esvApiKey)}
             disabled={savingApi}
-            className="px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
-                     hover:bg-scripture-accent/90 transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {savingApi ? 'Saving...' : esvClient.isConfigured() ? 'Update' : 'Save'}
-          </button>
+          </Button>
         </div>
         {esvClient.isConfigured() && (
-          <button
+          <Button variant="ghost" size="sm" className="!text-scripture-errorText"
             onClick={async () => {
               if (await confirmDialog({ title: 'Remove API key', message: 'Are you sure you want to remove the ESV API key?', confirmLabel: 'Remove' })) {
                 saveEsvConfig('');
                 setEsvApiKey('');
               }
             }}
-            className="text-xs text-scripture-errorText hover:text-scripture-error underline"
           >
             Remove API Key
-          </button>
+          </Button>
         )}
       </div>
     </div>

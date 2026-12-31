@@ -4,6 +4,8 @@
  * Contextual tooltip that appears on first use of a feature.
  */
 
+import { XIcon } from '@phosphor-icons/react';
+import { IconButton } from '@/components/shared';
 import { useState, useEffect, useRef } from 'react';
 import { getPreferences, updatePreferences } from '@/lib/database';
 
@@ -116,13 +118,7 @@ export function FeatureTooltip({
                     {message}
                   </p>
                 </div>
-                <button
-                  onClick={handleDismiss}
-                  className="text-scripture-muted hover:text-scripture-text transition-colors flex-shrink-0"
-                  aria-label="Dismiss tooltip"
-                >
-                  ✕
-                </button>
+                <IconButton icon={XIcon} label="Dismiss tooltip" onClick={handleDismiss} className="-my-2 -mr-2" />
               </div>
             </div>
             

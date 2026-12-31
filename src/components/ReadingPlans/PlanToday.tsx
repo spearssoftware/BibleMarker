@@ -1,3 +1,4 @@
+import { CheckIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/shared';
 import { useTodayLocal } from '@/hooks/useTodayLocal';
 import {
@@ -65,7 +66,7 @@ export function PlanToday({ plan, progress, onOpenDay }: PlanTodayProps) {
                       : `bg-scripture-elevated text-scripture-text ${n === day ? 'border-scripture-accent' : 'border-transparent'}`
                   }`}
                 >
-                  {complete ? '✓' : n}
+                  {complete ? <CheckIcon size={20} weight="bold" /> : n}
                 </span>
                 {label}
               </button>
@@ -74,7 +75,7 @@ export function PlanToday({ plan, progress, onOpenDay }: PlanTodayProps) {
         })}
       </ol>
 
-      <div className="rounded-2xl border border-scripture-border/50 bg-scripture-surface p-5 space-y-4">
+      <div className="rounded-3xl bg-scripture-surface p-5 ring-1 ring-scripture-border/50 space-y-4">
         {due ? (
           <>
             <PlanChapterList plan={plan} reading={progress.reading} />

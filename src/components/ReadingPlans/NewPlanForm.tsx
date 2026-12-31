@@ -128,7 +128,7 @@ export function NewPlanForm({ initialScope, onCancel, onCreated }: NewPlanFormPr
               onClick={() => setTypedDays(String(value))}
               className={`min-h-[44px] px-3 py-1.5 text-sm font-ui rounded-lg transition-colors ${
                 daysText === String(value)
-                  ? 'bg-scripture-accent text-scripture-bg'
+                  ? 'bg-scripture-accent text-scripture-onAccent'
                   : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'
               }`}
             >

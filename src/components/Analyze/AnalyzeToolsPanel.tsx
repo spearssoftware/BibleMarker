@@ -17,7 +17,7 @@ import { usePlaceStore } from '@/stores/placeStore';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
 import { useChapterEntities, useGnosisEntity } from '@/hooks/useGnosis';
-import { Button, Checkbox } from '@/components/shared';
+import { Button, Checkbox, PanelTabs, type PanelTab } from '@/components/shared';
 import type { GnosisPlace, Place, VerseRef } from '@/types';
 
 export type AnalyzeTab = 'overview' | 'chapter' | 'themes' | 'timeline' | 'places-map' | 'interpretation' | 'application';
@@ -58,17 +58,15 @@ export function AnalyzeToolsPanel({
     setActiveTabRaw(tab);
   };
 
-  const allTabs: { id: AnalyzeTab; label: string; icon: string }[] = [
-    { id: 'chapter', label: 'Chapter', icon: '📄' },
-    { id: 'overview', label: 'Overview', icon: '📚' },
-    { id: 'timeline', label: 'Timeline', icon: '📅' },
-    { id: 'places-map', label: 'Places', icon: '🗺️' },
-    { id: 'themes', label: 'Themes', icon: '🔍' },
-    { id: 'interpretation', label: 'Interpret', icon: '💭' },
-    { id: 'application', label: 'Apply', icon: '✍️' },
+  const allTabs: PanelTab<AnalyzeTab>[] = [
+    { id: 'chapter', label: 'Chapter' },
+    { id: 'overview', label: 'Overview' },
+    { id: 'timeline', label: 'Timeline' },
+    { id: 'places-map', label: 'Places' },
+    { id: 'themes', label: 'Themes' },
+    { id: 'interpretation', label: 'Interpret' },
+    { id: 'application', label: 'Apply' },
   ];
-
-  const tabs = allTabs;
 
   const handleNavigateToVerse = (ref: VerseRef) => {
     if (ref.book !== currentBook || ref.chapter !== currentChapter) {
@@ -89,34 +87,8 @@ export function AnalyzeToolsPanel({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative" role="dialog" aria-label="Analyze Tools" aria-modal="true">
-      {/* Header with tabs */}
-      <div className="flex items-center justify-between px-4 py-2 flex-shrink-0 border-b border-scripture-border/30">
-        <div role="tablist" aria-label="Analyze tools sections" className="min-w-0">
-          <div className="flex gap-1 sm:gap-2 overflow-x-auto">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                role="tab"
-                id={`analyze-tab-${tab.id}`}
-                aria-selected={activeTab === tab.id}
-                aria-controls={`analyze-tabpanel-${tab.id}`}
-                title={tab.label}
-                className={`
-                  px-2 sm:px-3 py-1.5 rounded-lg text-sm font-ui font-medium transition-all whitespace-nowrap
-                  flex items-center justify-center gap-1
-                  ${activeTab === tab.id
-                    ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                    : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'
-                  }
-                `}
-              >
-                <span className="text-base" aria-hidden="true">{tab.icon}</span>
-                <span className={`text-xs ${activeTab === tab.id ? 'inline' : 'hidden'}`}>{tab.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="flex-shrink-0 border-b border-scripture-border/40">
+        <PanelTabs tabs={allTabs} active={activeTab} onChange={setActiveTab} idPrefix="analyze" ariaLabel="Analyze tools sections" />
       </div>
 
       {/* Action bar */}

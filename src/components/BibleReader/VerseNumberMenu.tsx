@@ -6,6 +6,8 @@
  */
 
 import { useRef } from 'react';
+import { ClockIcon, LinkIcon, ListPlusIcon, NotePencilIcon, TextHIcon, TranslateIcon } from '@phosphor-icons/react';
+import { Button, SheetAction, SheetActionGroup } from '@/components/shared';
 
 interface VerseNumberMenuProps {
   verseNum: number;
@@ -44,7 +46,7 @@ export function VerseNumberMenu({
       <div
         ref={menuRef}
         className="fixed z-50 bottom-0 left-0 right-0 bg-scripture-surface shadow-2xl overflow-visible
-                   rounded-t-2xl animate-slide-up-sheet pb-safe-bottom
+                   rounded-t-3xl animate-slide-up-sheet pb-safe-bottom
                    sm:left-1/2 sm:-translate-x-1/2 sm:max-w-[400px]"
         role="menu"
         aria-label={`Options for verse ${verseNum}`}
@@ -56,143 +58,101 @@ export function VerseNumberMenu({
         </div>
         {/* Verse chip */}
         <div className="px-4 pb-2 flex justify-center">
-          <span className="inline-block px-3 py-1 rounded-full bg-scripture-accent/15 text-scripture-accent text-sm font-ui font-semibold">
+          <span className="font-ui text-[17px] font-semibold text-scripture-text">
             Verse {verseNum}
           </span>
         </div>
         <div className="flex flex-col min-w-0">
           <div className="p-2 space-y-1 px-4 pb-4">
-            {onAddHeading && (
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onAddHeading();
+            <SheetActionGroup title="Add">
+              {onAddHeading && (
+                <SheetAction
+                  icon={TextHIcon}
+                  label="Heading"
+                  ariaLabel={`Heading before verse ${verseNum}`}
+                  onSelect={() => {
+                    onAddHeading();
+                    onClose();
+                  }}
+                />
+              )}
+              <SheetAction
+                icon={NotePencilIcon}
+                label="Note"
+                ariaLabel={`Note on verse ${verseNum}`}
+                onSelect={() => {
+                  onAddNote();
                   onClose();
                 }}
-                className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                         transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                         hover:shadow-sm text-scripture-text"
-                role="menuitem"
-                aria-label={`Add section heading before verse ${verseNum}`}
-              >
-                <span className="text-lg" aria-hidden="true">📋</span>
-                <span>Add Section Heading</span>
-              </button>
+              />
+            </SheetActionGroup>
+
+            {(onAddObservation || onAddTimeExpression) && (
+              <SheetActionGroup title="Record">
+                {onAddObservation && (
+                  <SheetAction
+                    icon={ListPlusIcon}
+                    label="Observation"
+                    ariaLabel={`Observation on verse ${verseNum}`}
+                    onSelect={() => {
+                      onAddObservation();
+                      onClose();
+                    }}
+                  />
+                )}
+                {onAddTimeExpression && (
+                  <SheetAction
+                    icon={ClockIcon}
+                    label="Time"
+                    ariaLabel={`Time in verse ${verseNum}`}
+                    onSelect={() => {
+                      onAddTimeExpression();
+                      onClose();
+                    }}
+                  />
+                )}
+              </SheetActionGroup>
             )}
 
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onAddNote();
-                onClose();
-              }}
-              className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                       transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                       hover:shadow-sm text-scripture-text"
+            {(onCrossRefs || onOriginalLanguage) && (
+              <SheetActionGroup title="Learn more">
+                {onCrossRefs && (
+                  <SheetAction
+                    icon={LinkIcon}
+                    label="Cross-references"
+                    ariaLabel={`Cross-references for verse ${verseNum}`}
+                    onSelect={() => {
+                      onCrossRefs();
+                      onClose();
+                    }}
+                  />
+                )}
+                {onOriginalLanguage && (
+                  <SheetAction
+                    icon={TranslateIcon}
+                    label="Hebrew/Greek"
+                    ariaLabel={`Hebrew/Greek for verse ${verseNum}`}
+                    onSelect={() => {
+                      onOriginalLanguage();
+                      onClose();
+                    }}
+                  />
+                )}
+              </SheetActionGroup>
+            )}
+
+            <Button
+              variant="ghost"
+              fullWidth
               role="menuitem"
-              aria-label={`Add note to verse ${verseNum}`}
-            >
-              <span className="text-lg" aria-hidden="true">📝</span>
-              <span>Add Note</span>
-            </button>
-
-            {onAddObservation && (
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onAddObservation();
-                  onClose();
-                }}
-                className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                         transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                         hover:shadow-sm text-scripture-text"
-                role="menuitem"
-                aria-label={`Add observation for verse ${verseNum}`}
-              >
-                <span className="text-lg" aria-hidden="true">🔍</span>
-                <span>Add Observation</span>
-              </button>
-            )}
-
-            {onAddTimeExpression && (
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onAddTimeExpression();
-                  onClose();
-                }}
-                className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                         transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                         hover:shadow-sm text-scripture-text"
-                role="menuitem"
-                aria-label={`Add time expression for verse ${verseNum}`}
-              >
-                <span className="text-lg" aria-hidden="true">🕐</span>
-                <span>Add Time Expression</span>
-              </button>
-            )}
-
-            {/* Reference tools */}
-            {onCrossRefs && (
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onCrossRefs();
-                  onClose();
-                }}
-                className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                         transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                         hover:shadow-sm text-scripture-text"
-                role="menuitem"
-                aria-label={`Cross-references for verse ${verseNum}`}
-              >
-                <span className="text-lg" aria-hidden="true">🔗</span>
-                <span>Cross-References</span>
-              </button>
-            )}
-
-            {onOriginalLanguage && (
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onOriginalLanguage();
-                  onClose();
-                }}
-                className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                         transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                         hover:shadow-sm text-scripture-text"
-                role="menuitem"
-                aria-label={`Hebrew/Greek for verse ${verseNum}`}
-              >
-                <span className="text-lg" aria-hidden="true">א</span>
-                <span>Hebrew/Greek</span>
-              </button>
-            )}
-
-            {/* Divider */}
-            <div className="border-t border-scripture-border/30 my-1" />
-
-            {/* Cancel */}
-            <button
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 onClose();
               }}
-              className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                       transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                       hover:shadow-sm text-scripture-text"
-              role="menuitem"
-              aria-label="Cancel"
             >
-              <span>Cancel</span>
-            </button>
+              Cancel
+            </Button>
           </div>
         </div>
       </div>

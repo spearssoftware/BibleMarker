@@ -9,9 +9,10 @@
  * Designed for mobile-first with bottom sheet presentation.
  */
 
+import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useState, useRef, useEffect, useMemo, type RefObject } from 'react';
 import { getOTBooks, getNTBooks, getBookById, getVerseCount, type BookInfo } from '@/types';
-import { ToolbarPopover } from '@/components/shared';
+import { ToolbarPopover, IconButton } from '@/components/shared';
 import { getPreferences, updatePreferences } from '@/lib/database';
 
 interface UnifiedPickerProps {
@@ -195,15 +196,7 @@ export function UnifiedPicker({
               </>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 -mr-1.5 rounded-lg hover:bg-scripture-elevated transition-colors flex-shrink-0"
-            aria-label="Close picker"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+          <IconButton icon={XIcon} label="Close picker" onClick={onClose} className="-mr-2" />
         </div>
 
         {/* Content */}
@@ -212,15 +205,7 @@ export function UnifiedPicker({
             {/* Search */}
             <div className="p-4 sticky top-0 bg-scripture-surface border-b border-scripture-border/20">
               <div className="relative">
-                <svg 
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-scripture-muted" 
-                  fill="none" 
-                  stroke="currentColor" 
-                  strokeWidth={2} 
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+                <MagnifyingGlassIcon size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-scripture-muted" aria-hidden />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -232,15 +217,7 @@ export function UnifiedPicker({
                            text-scripture-text placeholder-scripture-muted"
                 />
                 {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-scripture-border/50"
-                    aria-label="Clear search"
-                  >
-                    <svg className="w-4 h-4 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
+                  <IconButton icon={XIcon} label="Clear search" onClick={() => setSearchQuery('')} className="!absolute right-0 top-1/2 -translate-y-1/2" />
                 )}
               </div>
             </div>
@@ -248,7 +225,7 @@ export function UnifiedPicker({
             {/* Recent Books */}
             {!searchQuery && recentBooks.length > 0 && (
               <div className="px-4 py-3 border-b border-scripture-border/20">
-                <h3 className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-2">
+                <h3 className="text-[13px] font-ui font-medium text-scripture-muted mb-2">
                   Recent
                 </h3>
                 <div className="flex flex-wrap gap-2">
@@ -261,7 +238,7 @@ export function UnifiedPicker({
                         onClick={() => handleBookSelect(bookId)}
                         className={`px-3 py-1.5 text-sm font-ui rounded-lg transition-all duration-200
                                   ${bookId === currentBook
-                                    ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                                    ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                                     : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                       >
                         {book.name}
@@ -275,7 +252,7 @@ export function UnifiedPicker({
             {/* Old Testament */}
             {filteredBooks.ot.length > 0 && (
               <div className="px-4 py-3">
-                <h3 className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-2">
+                <h3 className="text-[13px] font-ui font-medium text-scripture-muted mb-2">
                   Old Testament
                 </h3>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -285,7 +262,7 @@ export function UnifiedPicker({
                       onClick={() => handleBookSelect(book.id)}
                       className={`px-3 py-2 text-sm font-ui rounded-lg transition-all duration-200 text-left truncate
                                 ${book.id === currentBook
-                                  ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                                  ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                                   : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                       aria-label={`Select ${book.name}`}
                     >
@@ -299,7 +276,7 @@ export function UnifiedPicker({
             {/* New Testament */}
             {filteredBooks.nt.length > 0 && (
               <div className="px-4 py-3">
-                <h3 className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-2">
+                <h3 className="text-[13px] font-ui font-medium text-scripture-muted mb-2">
                   New Testament
                 </h3>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -309,7 +286,7 @@ export function UnifiedPicker({
                       onClick={() => handleBookSelect(book.id)}
                       className={`px-3 py-2 text-sm font-ui rounded-lg transition-all duration-200 text-left truncate
                                 ${book.id === currentBook
-                                  ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                                  ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                                   : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                       aria-label={`Select ${book.name}`}
                     >
@@ -337,7 +314,7 @@ export function UnifiedPicker({
                   onClick={() => handleChapterSelect(chapter)}
                   className={`px-2 py-3 text-sm font-ui font-medium rounded-lg transition-all duration-200
                             ${chapter === currentChapter && selectedBook === currentBook
-                              ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                              ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                               : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                   aria-label={`Chapter ${chapter}`}
                 >
@@ -362,7 +339,7 @@ export function UnifiedPicker({
                   onClick={() => handleVerseSelect(verse)}
                   className={`w-9 h-9 text-xs font-ui font-medium rounded-lg transition-all duration-200
                             ${isCurrentVerse
-                              ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                              ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                               : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
                   aria-label={`Verse ${verse}`}
                 >

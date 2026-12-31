@@ -135,7 +135,7 @@ export function AddToList({ verseRef, selectedText, annotationId, onClose, onAdd
       return;
     }
     if (!newListKeywordId) {
-      toast.error('Please select a keyword. Observation lists are about specific keywords.');
+      toast.error('Please select a key word. Observation lists are about specific key words.');
       return;
     }
     if (!observationText.trim()) {
@@ -206,14 +206,14 @@ export function AddToList({ verseRef, selectedText, annotationId, onClose, onAdd
               {/* Observation text */}
               <Textarea
                 ref={textareaRef}
-                label="Your Observation About the Keyword"
+                label="Your Observation About the Key Word"
                 value={observationText}
                 onChange={(e) => setObservationText(e.target.value)}
-                placeholder="What do you observe about this keyword in this verse? (e.g., 'the word was with God', 'the word was God')"
+                placeholder="What do you observe about this key word in this verse? (e.g., 'the word was with God', 'the word was God')"
                 rows={4}
-                helpText="Add your observation about how the keyword appears or is used in this verse."
+                helpText="Add your observation about how the key word appears or is used in this verse."
                 autoFocus
-                aria-label="Your observation about the keyword"
+                aria-label="Your observation about the key word"
               />
 
               {/* List selection */}
@@ -235,7 +235,7 @@ export function AddToList({ verseRef, selectedText, annotationId, onClose, onAdd
                       label="Add to Observation List"
                       value={selectedListId}
                       onChange={(value) => setSelectedListId(value)}
-                      helpText="Select a list about a keyword."
+                      helpText="Select a list about a key word."
                       options={[
                         { value: '', label: 'Select a list...' },
                         ...studyLists.map(list => {
@@ -245,7 +245,7 @@ export function AddToList({ verseRef, selectedText, annotationId, onClose, onAdd
                           ).size;
                           return {
                             value: list.id,
-                            label: `${list.title} (Keyword: ${keywordName}, ${verseCount} ${verseCount === 1 ? 'verse' : 'verses'})`
+                            label: `${list.title} (Key word: ${keywordName}, ${verseCount} ${verseCount === 1 ? 'verse' : 'verses'})`
                           };
                         })
                       ]}
@@ -263,12 +263,12 @@ export function AddToList({ verseRef, selectedText, annotationId, onClose, onAdd
                     placeholder="e.g., 'What I learn about God in John 1'"
                   />
                   <DropdownSelect
-                    label="Keyword"
-                    helpText="This list is about observations of this keyword"
+                    label="Key word"
+                    helpText="This list is about observations of this key word"
                     value={newListKeywordId}
                     onChange={(value) => setNewListKeywordId(value)}
                     options={[
-                      { value: '', label: 'Select a keyword...' },
+                      { value: '', label: 'Select a key word...' },
                       ...keywordPresets.map(preset => ({
                         value: preset.id,
                         label: preset.word ?? ''
@@ -277,7 +277,7 @@ export function AddToList({ verseRef, selectedText, annotationId, onClose, onAdd
                   />
                   {keywordPresets.length === 0 && (
                     <p className="text-xs text-scripture-muted">
-                      No keywords yet. Create a keyword first from the toolbar.
+                      No key words yet. Create a key word first from the toolbar.
                     </p>
                   )}
                 </>

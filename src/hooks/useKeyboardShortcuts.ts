@@ -153,7 +153,7 @@ export function getKeyboardShortcutsHelp(isStudyMode: boolean): Array<{ keys: st
         { keys: ['1'], description: 'Mark (Key Words)' },
         { keys: ['2'], description: 'Observe' },
         { keys: ['3'], description: 'Analyze' },
-        { keys: ['4'], description: 'Study Tools' },
+        { keys: ['4'], description: 'Look Up' },
       ]
     : [];
   return [

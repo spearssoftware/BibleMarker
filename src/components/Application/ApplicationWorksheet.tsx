@@ -10,6 +10,7 @@
  * Based on 2 Timothy 3:16-17
  */
 
+import { CheckIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useState, useEffect, useMemo } from 'react';
 import { useApplicationStore } from '@/stores/applicationStore';
 import { useBibleStore } from '@/stores/bibleStore';
@@ -18,7 +19,7 @@ import { useEffectiveStudyId } from '@/lib/effectiveStudy';
 import { formatVerseRef } from '@/types';
 import type { ApplicationEntry } from '@/types';
 import type { VerseRef } from '@/types';
-import { Button, Textarea, ConfirmationDialog } from '@/components/shared';
+import { Button, Textarea, ConfirmationDialog, DisclosureCaret, EditDeleteMenu, IconButton } from '@/components/shared';
 import { getChapterAnnotations } from '@/lib/database';
 import { toast } from '@/stores/toastStore';
 import { offerReviewSoon } from '@/lib/reviewPrompt';
@@ -314,23 +315,17 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
       <div>
       {/* Create/Edit Form */}
       {(isCreating || editingId) && (
-        <div className="mb-4 bg-scripture-elevated/30 p-4 space-y-4 rounded-xl border border-scripture-border/50 max-h-[60vh] overflow-y-auto custom-scrollbar">
+        <div className="mb-4 rounded-2xl bg-scripture-elevated/50 p-4 space-y-4 max-h-[60vh] overflow-y-auto custom-scrollbar">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-ui font-semibold text-scripture-text">
               {editingId ? 'Edit Entry' : 'New Entry'}
             </h3>
-            <button
-              onClick={handleCancel}
-              className="text-scripture-muted hover:text-scripture-text transition-colors"
-              aria-label="Cancel"
-            >
-              ✕
-            </button>
+            <IconButton icon={XIcon} label="Cancel" onClick={handleCancel} />
           </div>
 
           {/* Verse Reference */}
           <div>
-            <label className="block text-xs font-ui font-semibold text-scripture-text uppercase tracking-wider mb-2">
+            <label className="block text-[13px] font-ui font-medium text-scripture-muted mb-2">
               Verse Reference
             </label>
             <div className="flex gap-2">
@@ -427,11 +422,11 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
             />
           </div>
 
-          {/* Linked Keywords */}
+          {/* Linked key words */}
           {formVerseRef && availableKeywords.length > 0 && (
             <div>
-              <label className="block text-xs font-ui font-semibold text-scripture-text uppercase tracking-wider mb-2">
-                Link to Marked Keywords
+              <label className="block text-[13px] font-ui font-medium text-scripture-muted mb-2">
+                Link to marked key words
               </label>
               <div className="flex flex-wrap gap-2">
                 {availableKeywords.map(keyword => {
@@ -447,19 +442,21 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                           setFormLinkedPresetIds([...formLinkedPresetIds, keyword.id]);
                         }
                       }}
-                      className={`px-3 py-1.5 text-xs rounded transition-colors ${
+                      aria-pressed={isLinked}
+                      className={`inline-flex min-h-[36px] items-center gap-1.5 px-3 text-xs rounded-full transition-colors ${
                         isLinked
                           ? 'bg-scripture-accent text-scripture-onAccent'
-                          : 'bg-scripture-surface text-scripture-text border border-scripture-border/50 hover:bg-scripture-border/50'
+                          : 'bg-scripture-surface text-scripture-text hover:bg-scripture-border/50'
                       }`}
                     >
-                      {keyword.word} {isLinked ? '✓' : '+'}
+                      {isLinked ? <CheckIcon size={12} weight="bold" aria-hidden /> : <PlusIcon size={12} weight="bold" aria-hidden />}
+                      {keyword.word}
                     </button>
                   );
                 })}
               </div>
               <p className="text-xs text-scripture-muted mt-1">
-                Link this entry to keywords marked in this verse
+                Link this entry to key words marked in this verse
               </p>
             </div>
           )}
@@ -486,7 +483,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
             </Button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-scripture-border/40">
             {sortedGroups.map(([verseKey, entries]) => {
               const verseRef = entries[0].verseRef;
               const isExpanded = expandedVerses.has(verseKey);
@@ -495,41 +492,39 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                 <div
                   key={verseKey}
                   data-verse-key={verseKey}
-                  className="bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm overflow-hidden"
                 >
                   {/* Verse header */}
-                  <div className="p-4">
+                  <div className="py-2">
                     <button
                       onClick={() => toggleVerse(verseKey)}
+                      aria-expanded={isExpanded}
                       className="w-full flex items-center justify-between text-left"
                     >
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-scripture-accent">
                           {formatVerseRef(verseRef.book, verseRef.chapter, verseRef.verse)}
                         </span>
-                        <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded">
+                        <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded-full">
                           {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
                         </span>
                       </div>
-                      <span className="text-scripture-muted">
-                        {isExpanded ? '▼' : '▶'}
-                      </span>
+                      <DisclosureCaret open={isExpanded} />
                     </button>
                   </div>
 
                   {/* Entries (collapsible) */}
                   {isExpanded && (
-                    <div className="border-t border-scripture-muted/20 p-4 bg-scripture-bg/50 space-y-4">
+                    <div className="pb-4 pl-[22px] space-y-4">
                       {entries.map(entry => (
                         <div
                           key={entry.id}
-                          className="bg-scripture-surface rounded-lg border border-scripture-border/30 p-4 space-y-3"
+                          className="space-y-3"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex-1 space-y-3">
                               {entry.teaching && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Teaching
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.teaching}</div>
@@ -537,7 +532,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.reproof && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Reproof
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.reproof}</div>
@@ -545,7 +540,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.correction && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Correction
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.correction}</div>
@@ -553,7 +548,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.training && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Training in Righteousness
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.training}</div>
@@ -561,7 +556,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.notes && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Notes
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.notes}</div>
@@ -569,8 +564,8 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.linkedPresetIds && entry.linkedPresetIds.length > 0 && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
-                                    Linked Keywords
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
+                                    Linked key words
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">
                                     {entry.linkedPresetIds.map(presetId => {
@@ -588,22 +583,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                                 </div>
                               )}
                             </div>
-                            <div className="flex items-center gap-1">
-                              <button
-                                onClick={() => handleStartEdit(entry)}
-                                className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-text transition-colors rounded hover:bg-scripture-elevated"
-                                title="Edit entry"
-                              >
-                                ✏️
-                              </button>
-                              <button
-                                onClick={() => handleDeleteClick(entry.id)}
-                                className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated"
-                                title="Delete entry"
-                              >
-                                🗑️
-                              </button>
-                            </div>
+                            <EditDeleteMenu name={formatVerseRef(entry.verseRef.book, entry.verseRef.chapter, entry.verseRef.verse)} onEdit={() => handleStartEdit(entry)} onDelete={() => handleDeleteClick(entry.id)} />
                           </div>
                         </div>
                       ))}

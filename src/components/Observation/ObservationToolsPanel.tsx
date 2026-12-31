@@ -5,6 +5,7 @@
  * This panel is for active recording/input tools during the observation phase.
  */
 
+import { CopyIcon, PencilSimpleIcon, StarIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { useState, useEffect, useMemo } from 'react';
 import { useListStore } from '@/stores/listStore';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
@@ -21,7 +22,7 @@ import { ConclusionTracker } from './ConclusionTracker';
 import { PeopleTracker } from './PeopleTracker';
 import { PlaceTracker } from './PlaceTracker';
 import { TimeTracker } from './TimeTracker';
-import { Button, Checkbox, ConfirmationDialog, Textarea } from '@/components/shared';
+import { Button, Checkbox, ConfirmationDialog, Textarea, PanelTabs, type PanelTab, ActionMenu, EditDeleteMenu, DisclosureCaret, IconButton } from '@/components/shared';
 import { toast } from '@/stores/toastStore';
 
 export type ObservationTab = 'lists' | 'people' | 'places' | 'time' | 'flow';
@@ -232,15 +233,13 @@ export function ObservationToolsPanel({
     return () => { cancelled = true; };
   }, [displayLists, primaryModuleId, addingToVerse]);
 
-  const allTabs: { id: ObservationTab; label: string; icon: string }[] = [
-    { id: 'lists', label: 'Lists', icon: '📝' },
-    { id: 'people', label: 'People', icon: '👤' },
-    { id: 'places', label: 'Places', icon: '📍' },
-    { id: 'time', label: 'Time', icon: '🕐' },
-    { id: 'flow', label: 'Flow', icon: '→' },
+  const allTabs: PanelTab<ObservationTab>[] = [
+    { id: 'lists', label: 'Lists' },
+    { id: 'people', label: 'People' },
+    { id: 'places', label: 'Places' },
+    { id: 'time', label: 'Time' },
+    { id: 'flow', label: 'Flow' },
   ];
-
-  const tabs = allTabs;
 
   const toggleList = (listId: string) => {
     const newExpanded = new Set(expandedLists);
@@ -275,7 +274,7 @@ export function ObservationToolsPanel({
     
     const keywordName = getKeywordName(list.keyWordId);
     if (keywordName) {
-      lines.push(`Keyword: ${keywordName}`);
+      lines.push(`Key word: ${keywordName}`);
       lines.push('');
     }
     
@@ -465,34 +464,8 @@ export function ObservationToolsPanel({
         destructive={true}
       />
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative" role="dialog" aria-label="Observation Tools" aria-modal="true">
-      {/* Header with tabs */}
-      <div className="flex items-center justify-between px-4 py-2 flex-shrink-0 border-b border-scripture-border/30">
-        <div role="tablist" aria-label="Observation tools sections" className="min-w-0">
-          <div className="flex gap-1 sm:gap-2 overflow-x-auto">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => handleTabChange(tab.id)}
-                role="tab"
-                id={`observation-tab-${tab.id}`}
-                aria-selected={activeTab === tab.id}
-                aria-controls={`observation-tabpanel-${tab.id}`}
-                title={tab.label}
-                className={`
-                  px-2 sm:px-3 py-1.5 rounded-lg text-sm font-ui font-medium transition-all whitespace-nowrap
-                  flex items-center justify-center gap-1
-                  ${activeTab === tab.id
-                    ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                    : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'
-                  }
-                `}
-              >
-                <span className="text-base" aria-hidden="true">{tab.icon}</span>
-                <span className={`text-xs ${activeTab === tab.id ? 'inline' : 'hidden'}`}>{tab.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="flex-shrink-0 border-b border-scripture-border/40">
+        <PanelTabs tabs={allTabs} active={activeTab} onChange={handleTabChange} idPrefix="observation" ariaLabel="Observation tools sections" />
       </div>
 
       {/* Action bar */}
@@ -546,20 +519,21 @@ export function ObservationToolsPanel({
             {displayLists.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-scripture-muted text-sm mb-4">No observation lists yet.</p>
-                <p className="text-scripture-muted text-xs mb-4">Create a list to record observations about a specific keyword found in scripture.</p>
-                <button
-                  onClick={() => setIsCreating(true)}
-                  className="px-4 py-2 bg-scripture-accent text-scripture-bg rounded-lg hover:bg-scripture-accent/90 transition-colors"
-                >
+                <p className="text-scripture-muted text-xs mb-4">Create a list to record observations about a specific key word found in scripture.</p>
+                <Button onClick={() => setIsCreating(true)}>
                   Create Your First List
-                </button>
+                </Button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-scripture-border/40">
                 {sortLists(chapFilteredLists, favoriteListIds).map(list => {
                   const isExpanded = expandedLists.has(list.id);
+                  const isFavorite = favoriteListIds.includes(list.id);
                   const keywordName = getKeywordName(list.keyWordId);
                   const studyName = getStudyName(list.studyId);
+                  const scopeText = list.scope?.book
+                    ? [getBookById(list.scope.book)?.name || list.scope.book, list.scope.chapters?.join(', ')].filter(Boolean).join(' ')
+                    : null;
                   const itemsToShow = list.items;
                   const verseGroups = groupByVerse(itemsToShow);
                   
@@ -567,79 +541,51 @@ export function ObservationToolsPanel({
                     <div
                       key={list.id}
                       data-list-id={list.id}
-                      className="bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm overflow-hidden"
                     >
                       {/* List header */}
-                      <div className="p-4">
+                      <div className="py-2">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
                               <button
                                 onClick={() => toggleList(list.id)}
+                      aria-expanded={isExpanded}
                                 className="text-scripture-text hover:text-scripture-accent transition-colors flex-1 text-left flex items-center gap-2"
                               >
-                                <span className="text-xs text-scripture-muted shrink-0" aria-hidden="true">
-                                  {isExpanded ? '▼' : '▶'}
-                                </span>
+                                <DisclosureCaret open={isExpanded} />
                                 <h3 className="font-medium text-scripture-text">{list.title}</h3>
-                                <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded">
+                                <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded-full">
                                   {verseGroups.size} {verseGroups.size === 1 ? 'verse' : 'verses'}
                                 </span>
                               </button>
                             </div>
-                            <div className="flex flex-wrap gap-2 text-xs">
-                              <span className="bg-scripture-accent/20 text-scripture-accent px-2 py-0.5 rounded font-medium">
-                                Keyword: {keywordName || 'Unknown'}
-                              </span>
-                              {studyName && (
-                                <span className="bg-scripture-elevated px-2 py-0.5 rounded text-scripture-muted">
-                                  Study: {studyName}
-                                </span>
-                              )}
-                              {list.scope?.book && (
-                                <span className="bg-scripture-elevated px-2 py-0.5 rounded text-scripture-muted">
-                                  {getBookById(list.scope.book)?.name || list.scope.book}
-                                  {list.scope.chapters && ` ${list.scope.chapters.join(', ')}`}
-                                </span>
-                              )}
-                            </div>
+                            <p className="pl-[22px] text-[13px] text-scripture-muted">
+                              {[keywordName || 'Unknown key word', studyName, scopeText].filter(Boolean).join(' · ')}
+                            </p>
                           </div>
-                          <div className="flex items-center gap-1">
-                            <button
+                          <div className="flex items-center">
+                            <IconButton
+                              icon={StarIcon}
+                              weight={isFavorite ? 'fill' : 'regular'}
+                              tone={isFavorite ? 'accent' : 'default'}
+                              label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
                               onClick={() => toggleFavorite(list.id)}
-                              className="px-2 py-1 text-xs transition-colors"
-                              title={favoriteListIds.includes(list.id) ? 'Remove from favorites' : 'Add to favorites'}
-                            >
-                              {favoriteListIds.includes(list.id) ? '⭐' : '☆'}
-                            </button>
-                            <button
-                              onClick={() => handleExport(list)}
-                              className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-text transition-colors"
-                              title="Export/Copy list"
-                            >
-                              📋
-                            </button>
-                            <button
-                              onClick={() => setEditingListId(list.id)}
-                              className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-text transition-colors"
-                              title="Edit list"
-                            >
-                              ✏️
-                            </button>
-                            <button
-                              onClick={() => handleDeleteClick(list.id)}
-                              className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors"
-                              title="Delete list"
-                            >
-                              🗑️
-                            </button>
+                            />
+                            <ActionMenu
+                              label={`Actions for ${list.title}`}
+                              items={[
+                                { label: 'Copy', icon: CopyIcon, onSelect: () => handleExport(list) },
+                                { label: 'Edit', icon: PencilSimpleIcon, onSelect: () => setEditingListId(list.id) },
+                                { label: 'Delete', icon: TrashIcon, onSelect: () => handleDeleteClick(list.id), destructive: true },
+                              ]}
+                            />
                           </div>
                         </div>
                       </div>
 
                       {/* List items (collapsible) - grouped by verse */}
                       {isExpanded && (
-                        <div className="border-t border-scripture-muted/20 p-4 bg-scripture-bg/50">
+                        <div className="pb-4 pl-[22px]">
                           {/* Quick add buttons */}
                           {currentBook && currentChapter && (!addingToVerse || addingToVerse.listId !== list.id) && (() => {
                             const targetRef = verseRef ?? { book: currentBook, chapter: currentChapter, verse: navSelectedVerse ?? 1 };
@@ -650,7 +596,7 @@ export function ObservationToolsPanel({
                                   setShowCustomVerse(null);
                                   setAddingToVerse({ listId: list.id, verseRef: targetRef });
                                 }}
-                                className="text-xs text-scripture-accent hover:text-scripture-accent/80 transition-colors px-2 py-1 rounded hover:bg-scripture-elevated border border-scripture-accent/30"
+                                className="min-h-[36px] rounded-full bg-scripture-elevated px-3.5 text-sm font-medium text-scripture-accent"
                               >
                                 + Add for {formatVerseRef(targetRef.book, targetRef.chapter, targetRef.verse)}
                               </button>
@@ -660,7 +606,7 @@ export function ObservationToolsPanel({
                                   setCustomChapter(String(currentChapter));
                                   setCustomVerse('');
                                 }}
-                                className="text-xs text-scripture-muted hover:text-scripture-text transition-colors px-2 py-1 rounded hover:bg-scripture-elevated border border-scripture-border/30"
+                                className="min-h-[36px] rounded-full bg-scripture-elevated px-3.5 text-sm font-medium text-scripture-text"
                               >
                                 + Other verse...
                               </button>
@@ -676,7 +622,7 @@ export function ObservationToolsPanel({
                                 value={customChapter}
                                 onChange={(e) => setCustomChapter(e.target.value)}
                                 placeholder="Ch"
-                                className="w-14 px-2 py-1 text-xs bg-scripture-elevated border border-scripture-border/50 rounded text-scripture-text"
+                                className="w-14 h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
                                 min={1}
                               />
                               <span className="text-xs text-scripture-muted">:</span>
@@ -685,7 +631,7 @@ export function ObservationToolsPanel({
                                 value={customVerse}
                                 onChange={(e) => setCustomVerse(e.target.value)}
                                 placeholder="Vs"
-                                className="w-14 px-2 py-1 text-xs bg-scripture-elevated border border-scripture-border/50 rounded text-scripture-text"
+                                className="w-14 h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
                                 min={1}
                                 autoFocus
                               />
@@ -707,12 +653,7 @@ export function ObservationToolsPanel({
                               >
                                 Add
                               </Button>
-                              <button
-                                onClick={() => setShowCustomVerse(null)}
-                                className="text-xs text-scripture-muted hover:text-scripture-text px-1"
-                              >
-                                ✕
-                              </button>
+                              <IconButton icon={XIcon} label="Cancel" onClick={() => setShowCustomVerse(null)} />
                             </div>
                           )}
                           {itemsToShow.length === 0 ? (
@@ -729,7 +670,6 @@ export function ObservationToolsPanel({
                                 return (
                                   <div
                                     key={verseKey}
-                                    className="bg-scripture-surface rounded-lg border border-scripture-border/30 p-3"
                                   >
                                     {/* Verse header */}
                                     <div className="flex items-center justify-between mb-2">
@@ -743,7 +683,7 @@ export function ObservationToolsPanel({
                                       {!isAddingToThisVerse && (
                                         <button
                                           onClick={() => setAddingToVerse({ listId: list.id, verseRef })}
-                                          className="text-xs text-scripture-muted hover:text-scripture-accent transition-colors px-2 py-1 rounded hover:bg-scripture-elevated"
+                                          className="min-h-[36px] text-sm font-medium text-scripture-accent"
                                         >
                                           + Add observation
                                         </button>
@@ -770,7 +710,7 @@ export function ObservationToolsPanel({
                                                 <Textarea
                                                   value={editingItemText}
                                                   onChange={(e) => setEditingItemText(e.target.value)}
-                                                  placeholder={`What do you observe about "${keywordName || 'this keyword'}" in this verse?`}
+                                                  placeholder={`What do you observe about "${keywordName || 'this key word'}" in this verse?`}
                                                   rows={3}
                                                   autoFocus
                                                 />
@@ -792,44 +732,14 @@ export function ObservationToolsPanel({
                                                 <div className="flex-1 text-xs text-scripture-text italic pl-3 border-l-2 border-scripture-border/30">
                                                   {highlightWords(item.content, [keywordName || ''])}
                                                 </div>
-                                                <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover/item:opacity-100 transition-opacity">
-                                                  <button
-                                                    onClick={() => handleStartEdit(item)}
-                                                    className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors rounded hover:bg-scripture-elevated"
-                                                    title="Edit"
-                                                  >
-                                                    ✏️
-                                                  </button>
-                                                  <button
-                                                    onClick={() => handleDeleteObservationClick(list.id, item.id)}
-                                                    className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated"
-                                                    title="Delete"
-                                                  >
-                                                    🗑️
-                                                  </button>
-                                                </div>
+                                                <EditDeleteMenu name={formatVerseRef(verseRef.book, verseRef.chapter, verseRef.verse)} onEdit={() => handleStartEdit(item)} onDelete={() => handleDeleteObservationClick(list.id, item.id)} />
                                               </div>
                                             ) : (
                                               /* User observation — prominent style with accent border */
                                               <div className="flex flex-col gap-1">
                                                 <div className="flex items-start gap-2">
                                                   <span className="flex-1 text-sm text-scripture-text">{item.content}</span>
-                                                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover/item:opacity-100 transition-opacity">
-                                                    <button
-                                                      onClick={() => handleStartEdit(item)}
-                                                      className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors rounded hover:bg-scripture-elevated"
-                                                      title="Edit observation"
-                                                    >
-                                                      ✏️
-                                                    </button>
-                                                    <button
-                                                      onClick={() => handleDeleteObservationClick(list.id, item.id)}
-                                                      className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated"
-                                                      title="Delete observation"
-                                                    >
-                                                      🗑️
-                                                    </button>
-                                                  </div>
+                                                  <EditDeleteMenu name={formatVerseRef(verseRef.book, verseRef.chapter, verseRef.verse)} onEdit={() => handleStartEdit(item)} onDelete={() => handleDeleteObservationClick(list.id, item.id)} />
                                                 </div>
                                                 {item.notes && (
                                                   <div className="text-xs text-scripture-muted italic pl-3 border-l-2 border-scripture-border/30">
@@ -849,7 +759,7 @@ export function ObservationToolsPanel({
                                         <Textarea
                                           value={newObservationText}
                                           onChange={(e) => setNewObservationText(e.target.value)}
-                                          placeholder={`What do you observe about "${keywordName || 'this keyword'}" in this verse?`}
+                                          placeholder={`What do you observe about "${keywordName || 'this key word'}" in this verse?`}
                                           rows={3}
                                           className="mb-2"
                                           autoFocus
@@ -879,7 +789,7 @@ export function ObservationToolsPanel({
                               <Textarea
                                 value={newObservationText}
                                 onChange={(e) => setNewObservationText(e.target.value)}
-                                placeholder={`What do you observe about "${getKeywordName(list.keyWordId) || 'this keyword'}" in this verse?`}
+                                placeholder={`What do you observe about "${getKeywordName(list.keyWordId) || 'this key word'}" in this verse?`}
                                 rows={3}
                                 className="mb-2"
                                 autoFocus

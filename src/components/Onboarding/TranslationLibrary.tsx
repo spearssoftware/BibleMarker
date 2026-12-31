@@ -156,7 +156,7 @@ export function TranslationLibrary({ onContinue }: TranslationLibraryProps) {
                         {(status === 'not-installed' || status === 'error') && (
                           <button
                             onClick={() => handleInstall(m.id)}
-                            className="text-xs px-3 py-1.5 bg-scripture-accent text-scripture-bg rounded
+                            className="text-xs px-3 py-1.5 bg-scripture-accent text-scripture-onAccent rounded
                                      hover:bg-scripture-accent/90 transition-colors"
                           >
                             {status === 'error' ? 'Retry' : 'Install'}
@@ -176,7 +176,7 @@ export function TranslationLibrary({ onContinue }: TranslationLibraryProps) {
               <button
                 onClick={handleContinue}
                 disabled={isDismissing}
-                className="w-full px-4 py-2.5 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
+                className="w-full px-4 py-2.5 text-sm font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
                          hover:bg-scripture-accent/90 transition-colors disabled:opacity-50"
               >
                 Continue

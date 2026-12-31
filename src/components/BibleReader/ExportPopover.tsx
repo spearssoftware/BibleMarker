@@ -9,8 +9,9 @@
  * One chapter cap, copyright in the popover and on every PDF page footer.
  */
 
+import { XIcon } from '@phosphor-icons/react';
 import { useEffect, useState, type RefObject } from 'react';
-import { ToolbarPopover, Button, Select, Checkbox } from '@/components/shared';
+import { ToolbarPopover, Button, Select, Checkbox, IconButton } from '@/components/shared';
 import { getBookById } from '@/types';
 import type { Annotation, ChapterTitle, Note, SectionHeading, Verse } from '@/types';
 import type { ApiTranslation } from '@/lib/bible-api';
@@ -199,15 +200,7 @@ export function ExportPopover({ translation, book, chapter, verses, onClose, tri
     >
       <div className="flex items-center justify-between p-4 border-b border-scripture-border/30">
           <h2 className="text-lg font-semibold text-scripture-text">Export {bookName} {chapter}</h2>
-          <button
-            onClick={onClose}
-            className="p-2 -mr-2 rounded-full hover:bg-scripture-elevated transition-colors"
-            aria-label="Close"
-          >
-            <svg className="w-5 h-5 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+          <IconButton icon={XIcon} label="Close" onClick={onClose} className="-mr-2" />
         </div>
 
         <div className="p-4 space-y-4">
@@ -254,7 +247,7 @@ export function ExportPopover({ translation, book, chapter, verses, onClose, tri
 
           <p className="text-xs text-scripture-muted leading-relaxed">
             The chapter PDF includes your marks, headings, and notes.
-            {activeStudy && ' The study report lists your keywords, places, people, and more, and combines into the same PDF when both are picked.'}
+            {activeStudy && ' The study report lists your key words, places, people, and more, and combines into the same PDF when both are picked.'}
             {' '}You’ll choose where to save (Downloads by default), then it opens in Preview.
           </p>
 

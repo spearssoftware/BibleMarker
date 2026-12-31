@@ -6,14 +6,17 @@
  * a details popover (anchored under the bar, matching the other toolbar panels).
  */
 
+import { XIcon } from '@phosphor-icons/react';
 import { useState, useRef, type RefObject } from 'react';
 import {
   type SyncStatus,
   getSyncStatusMessage,
-  getSyncStatusIcon,
 } from '@/lib/sync';
 import { useSyncStatus, getStatusColorClass } from '@/hooks/useSyncStatus';
 import { usePanelStore } from '@/stores/panelStore';
+import { Button } from './Button';
+import { IconButton } from './IconButton';
+import { SyncStatusIcon } from './SyncStatusIcon';
 import { ToolbarPopover } from './ToolbarPopover';
 
 interface SyncStatusIndicatorProps {
@@ -59,9 +62,7 @@ export function SyncStatusIndicator({
           aria-haspopup="dialog"
           aria-expanded={showDetails}
         >
-          <span className={`text-lg ${status.state === 'syncing' ? 'animate-spin' : ''}`}>
-            {getSyncStatusIcon(status)}
-          </span>
+          <SyncStatusIcon state={status.state} />
         </button>
         {showDetails && (
           <SyncDetailsPanel
@@ -79,35 +80,20 @@ export function SyncStatusIndicator({
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <div className="flex items-center gap-1.5">
-        <span
-          className={`
-            text-lg
-            ${getStatusColorClass(status.state)}
-            ${status.state === 'syncing' ? 'animate-spin' : ''}
-          `}
-        >
-          {getSyncStatusIcon(status)}
-        </span>
+        <SyncStatusIcon state={status.state} />
         <span className="text-sm text-scripture-muted">
           {getSyncStatusMessage(status)}
         </span>
       </div>
 
       {status.state !== 'syncing' && canSyncNow && (
-        <button
+        <Button variant="secondary"
           onClick={handleSync}
           disabled={isSyncing}
-          className="
-            px-2 py-1 text-xs rounded
-            hover:bg-scripture-elevated
-            text-scripture-muted hover:text-scripture-text
-            disabled:opacity-50 disabled:cursor-not-allowed
-            transition-colors
-          "
           aria-label="Sync now"
         >
           Sync Now
-        </button>
+        </Button>
       )}
 
       {showDetails && (
@@ -151,24 +137,14 @@ export function SyncDetailsPanel({
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-scripture-border/30">
           <h2 className="text-lg font-semibold text-scripture-text">Sync</h2>
-          <button
-            onClick={onClose}
-            className="p-2 -mr-2 rounded-full hover:bg-scripture-elevated transition-colors"
-            aria-label="Close"
-          >
-            <svg className="w-5 h-5 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+          <IconButton icon={XIcon} label="Close" onClick={onClose} className="-mr-2" />
         </div>
 
         <div className="p-4">
         {/* Status */}
-        <div className="mb-4 p-3 rounded bg-scripture-bg/50">
-          <div className="flex items-center gap-2 mb-2">
-            <span className={`text-lg ${getStatusColorClass(status.state)}`}>
-              {getSyncStatusIcon(status)}
-            </span>
+        <div className="mb-4">
+          <div className="flex items-center gap-2">
+            <SyncStatusIcon state={status.state} />
             <span className="text-scripture-text font-medium">
               {getSyncStatusMessage(status)}
             </span>
@@ -204,47 +180,28 @@ export function SyncDetailsPanel({
 
         {/* Actions */}
         <div className="flex justify-end gap-2">
-          <button
+          <Button variant="secondary"
             onClick={onClose}
-            className="
-              px-4 py-2 text-sm rounded
-              bg-scripture-elevated hover:bg-scripture-border
-              text-scripture-muted hover:text-scripture-text
-              transition-colors
-            "
           >
             Close
-          </button>
+          </Button>
           {(status.state === 'signed-out' || status.state === 'auth-expired') && (
-            <button
+            <Button
               onClick={() => {
                 usePanelStore.getState().openPanel('settings', { settingsInitialTab: 'data' });
                 onClose();
               }}
-              className="
-                px-4 py-2 text-sm rounded
-                bg-scripture-accent hover:bg-scripture-accent/80
-                text-scripture-onAccent
-                transition-colors
-              "
             >
               Sign in
-            </button>
+            </Button>
           )}
           {canManuallySync(status.state) && (
-            <button
+            <Button
               onClick={onSync}
               disabled={isSyncing}
-              className="
-                px-4 py-2 text-sm rounded
-                bg-scripture-accent hover:bg-scripture-accent/80
-                text-scripture-onAccent
-                disabled:opacity-50 disabled:cursor-not-allowed
-                transition-colors
-              "
             >
               {isSyncing ? 'Syncing...' : 'Sync Now'}
-            </button>
+            </Button>
           )}
         </div>
         </div>

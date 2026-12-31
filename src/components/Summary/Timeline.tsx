@@ -441,7 +441,7 @@ export function Timeline({ filterByBook = true }: TimelineProps) {
                 : entry.type === 'person'
                   ? mentionSpan
                     ? `bg-scripture-accent/20 hover:bg-scripture-accent/30 border-scripture-accent/40 ${borderStyle}`
-                    : `bg-scripture-accent/70 hover:bg-scripture-accent border-scripture-accent ${borderStyle}`
+                    : `bg-scripture-accent hover:bg-scripture-accent/90 border-scripture-accent ${borderStyle}`
                   : `bg-scripture-elevated hover:bg-scripture-border border-scripture-border/40 ${borderStyle}`;
 
               const dotColorClasses = entry.type === 'event'
@@ -478,7 +478,7 @@ export function Timeline({ filterByBook = true }: TimelineProps) {
                         className={`absolute rounded-md border transition-colors cursor-pointer overflow-hidden flex items-center px-2 ${
                           mentionSpan
                             ? 'top-2 bottom-2 text-scripture-text/70'
-                            : 'top-0.5 bottom-0.5 text-white'
+                            : `top-0.5 bottom-0.5 ${entry.type === 'person' ? 'text-scripture-onAccent' : 'text-scripture-text'}`
                         } ${barColorClasses}`}
                         style={{
                           left: `${leftPct}%`,

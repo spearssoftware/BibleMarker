@@ -39,11 +39,11 @@ Recommended viewing order. Status: `scripted` → `recorded` → `published`.
 | 01 | Getting Started | [01-getting-started.md](01-getting-started.md) | ~2min | scripted | — |
 | 02 | Accounts & Sync | [02-accounts-sync.md](02-accounts-sync.md) | ~2min | planned | — |
 | 03 | Create a Study | [03-create-a-study.md](03-create-a-study.md) | ~90s | planned | — |
-| 04 | Marking Keywords | [04-marking-keywords.md](04-marking-keywords.md) | ~2min | scripted | — |
+| 04 | Marking Key Words | [04-marking-keywords.md](04-marking-keywords.md) | ~2min | scripted | — |
 | 05 | People, Places & Time | [05-people-places-time.md](05-people-places-time.md) | ~2min | planned | — |
 | 06 | Lists & Flow | [06-lists-and-flow.md](06-lists-and-flow.md) | ~2min | planned | — |
 | 07 | The Analyze Tab | [07-analyze-tab.md](07-analyze-tab.md) | ~2min | planned | — |
-| 08 | The Study Tools Tab | [08-reference-tab.md](08-reference-tab.md) | ~90s | planned | — |
+| 08 | The Look Up Panel | [08-reference-tab.md](08-reference-tab.md) | ~90s | planned | — |
 | 09 | Export & Share (PDF) | [09-export-and-share.md](09-export-and-share.md) | ~90s | planned | — |
 | 10 | Settings & Backups | [10-settings-and-backups.md](10-settings-and-backups.md) | ~2min | planned | — |
 
@@ -59,11 +59,11 @@ Once a reading is started it looks like Read, with **Mark day … complete** at 
 
 **Study** has a bottom toolbar with five tabs — use these exact names in scripts:
 
-- **Discover** (🧭) — the chapter's setting, Who's here, cross-references, commentary, Look closer
-- **Key Words** (✏️) — keywords: create, scope, matches, apply, appearance
-- **Observe** (🔍) — Lists · People · Places · Time · Flow
-- **Analyze** (📊) — Chapter · Overview · Timeline · Places · Themes · Interpret · Apply
-- **Study Tools** (📖) — Chapter · Search · Strong's · Hebrew/Greek · Cross-Refs
+- **Discover** — the chapter's setting, Who's here, cross-references, commentary, Look closer
+- **Key Words** — key words: create, scope, matches, apply, appearance
+- **Observe** — Lists · People · Places · Time · Flow
+- **Analyze** — Chapter · Overview · Timeline · Places · Themes · Interpret · Apply
+- **Look Up** — Chapter · Search · Strong's · Hebrew/Greek · Cross-Refs
 
 The **⋯** menu at the top right holds **Export page…**, **Text options** (an **Aa**
 button in the top bar on wide screens) and **Settings** — Appearance · Bible · Backup & Sync · Studies
@@ -71,5 +71,5 @@ button in the top bar on wide screens) and **Settings** — Appearance · Bible 
 
 **Export page…** opens the "Save as PDF" popover.
 
-> Note: there is **no Contrasts tracker** and the **Study Tools tab is research tools**, not the
+> Note: there is **no Contrasts tracker** and the **Look Up panel is research tools**, not the
 > Bible reader. Don't script either as if they were something else.

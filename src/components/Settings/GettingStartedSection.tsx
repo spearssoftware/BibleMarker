@@ -30,7 +30,7 @@ export function GettingStartedSection() {
           </div>
 
           <div>
-            <div className="font-medium text-scripture-text mb-2">📖 Reading the Bible</div>
+            <div className="font-medium text-scripture-text mb-2">Reading the Bible</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
               <li>Select a translation from the navigation bar</li>
               <li>Choose a book and chapter to read</li>
@@ -45,7 +45,7 @@ export function GettingStartedSection() {
 
           {discoveryEnabled && (
             <div>
-              <div className="font-medium text-scripture-text mb-2">🧭 Discover</div>
+              <div className="font-medium text-scripture-text mb-2">Discover</div>
               <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
                 <li>{isStudy ? 'Open Discover from the toolbar' : 'Tap or pull the handle at the edge of the page to open Discover, and tap it again to close it'}</li>
                 <li>See where and when the chapter happens, who is in it, and which other passages connect to it</li>
@@ -55,7 +55,7 @@ export function GettingStartedSection() {
           )}
 
           <div>
-            <div className="font-medium text-scripture-text mb-2">📅 Reading plans</div>
+            <div className="font-medium text-scripture-text mb-2">Reading plans</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
               <li>Choose Plan at the top of the page to start one, and to find each day&rsquo;s chapters</li>
               <li>Read the whole Bible, a testament or one book in the number of days you choose</li>
@@ -65,7 +65,7 @@ export function GettingStartedSection() {
 
           {!isStudy && (
             <div>
-              <div className="font-medium text-scripture-text mb-2">✏️ Marking</div>
+              <div className="font-medium text-scripture-text mb-2">Marking</div>
               <p className="text-scripture-muted">
                 Select a word or phrase to highlight, underline or color it. Choose &quot;every one in this chapter&quot; to mark each place it appears.
               </p>
@@ -76,49 +76,49 @@ export function GettingStartedSection() {
           {isStudy && (
             <>
               <div>
-                <div className="font-medium text-scripture-text mb-2">✏️ Key Words: Keyword vs Match vs Apply</div>
+                <div className="font-medium text-scripture-text mb-2">Key Words: new, add to, or just here</div>
                 <p className="text-scripture-muted mb-2">
                   Three different actions, often confused. Here&rsquo;s how they differ:
                 </p>
                 <div className="space-y-3 text-scripture-muted">
                   <div>
-                    <div className="font-medium text-scripture-text">🔑 Keyword</div>
+                    <div className="font-medium text-scripture-text">New key word</div>
                     <p>A word or concept you track. Gets a color and symbol, auto-highlights every match in every translation.</p>
-                    <p className="italic text-[11px] mt-0.5">Example: create a keyword <strong>&ldquo;God&rdquo;</strong> → every &ldquo;God&rdquo; lights up automatically wherever it appears.</p>
+                    <p className="italic text-xs mt-0.5">Example: create a key word <strong>&ldquo;God&rdquo;</strong> → every &ldquo;God&rdquo; lights up automatically wherever it appears.</p>
                   </div>
                   <div>
-                    <div className="font-medium text-scripture-text">➕ Add as a Match</div>
-                    <p>Expands an existing keyword so it also auto-matches another word.</p>
-                    <p className="italic text-[11px] mt-0.5">Example: add <strong>&ldquo;LORD&rdquo;</strong> as a match for &ldquo;God&rdquo; → from then on, both &ldquo;God&rdquo; and &ldquo;LORD&rdquo; highlight everywhere.</p>
+                    <div className="font-medium text-scripture-text">Add to a key word</div>
+                    <p>Adds this word to a key word you already have, so it&rsquo;s marked everywhere too.</p>
+                    <p className="italic text-xs mt-0.5">Example: add <strong>&ldquo;LORD&rdquo;</strong> to &ldquo;God&rdquo; → from then on, both &ldquo;God&rdquo; and &ldquo;LORD&rdquo; highlight everywhere.</p>
                   </div>
                   <div>
-                    <div className="font-medium text-scripture-text">🎯 Apply</div>
-                    <p>Marks <em>just this one occurrence</em> with a keyword&rsquo;s color/symbol. Does <strong>not</strong> change what the keyword matches anywhere else.</p>
-                    <p className="italic text-[11px] mt-0.5">Example: in &ldquo;And <strong>He</strong> spoke…&rdquo; the &ldquo;He&rdquo; refers to Jesus. Apply the Jesus keyword just to this &ldquo;He&rdquo;. Not every &ldquo;He&rdquo; in the Bible refers to Jesus, so you don&rsquo;t want it as a match.</p>
+                    <div className="font-medium text-scripture-text">Use a key word&rsquo;s mark</div>
+                    <p>Marks <em>just this one occurrence</em> with a key word&rsquo;s color/symbol. Does <strong>not</strong> change what the key word matches anywhere else.</p>
+                    <p className="italic text-xs mt-0.5">Example: in &ldquo;And <strong>He</strong> spoke…&rdquo; the &ldquo;He&rdquo; refers to Jesus. Use the Jesus key word&rsquo;s mark on just this &ldquo;He&rdquo;. Not every &ldquo;He&rdquo; in the Bible refers to Jesus, so you don&rsquo;t want to add it to the key word.</p>
                   </div>
                 </div>
                 <p className="text-scripture-muted mt-3">
-                  Open Key Words from the toolbar (✏️ or press 1), or pick one from the selection menu after selecting text. Create a study to scope keywords to a specific book or topic.
+                  Open Key Words from the toolbar (or press 1), or pick one from the selection menu after selecting text. Create a study to scope key words to a specific book or topic.
                 </p>
               </div>
 
               <div>
-                <div className="font-medium text-scripture-text mb-2">🔍 Observe</div>
+                <div className="font-medium text-scripture-text mb-2">Observe</div>
                 <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-                  <li>Open Observe (🔍 or press 2) to capture structured study observations</li>
-                  <li>📝 Lists: free-form observation lists per chapter, plus people, places, and time entries</li>
-                  <li>💡 Conclusions: record what you learn from the chapter</li>
+                  <li>Open Observe (or press 2) to capture structured study observations</li>
+                  <li>Lists: free-form observation lists per chapter, plus people, places, and time entries</li>
+                  <li>Conclusions: record what you learn from the chapter</li>
                 </ul>
               </div>
 
               <div>
-                <div className="font-medium text-scripture-text mb-2">📊 Analyze</div>
+                <div className="font-medium text-scripture-text mb-2">Analyze</div>
                 <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-                  <li>Open Analyze (📊 or press 3) for deeper study tools</li>
-                  <li>📄 Chapter: at-a-glance summary and structure</li>
-                  <li>📚 Overview: book-level themes and outlines</li>
-                  <li>📅 Timeline, 🗺️ Places, 🔍 Themes: contextual research</li>
-                  <li>💭 Interpret and ✍️ Apply: personal study notes</li>
+                  <li>Open Analyze (or press 3) to look at the chapter and book as a whole</li>
+                  <li>Chapter: at-a-glance summary and structure</li>
+                  <li>Overview: book-level themes and outlines</li>
+                  <li>Timeline, Places, Themes: contextual research</li>
+                  <li>Interpret and Apply: personal study notes</li>
                 </ul>
               </div>
 
@@ -126,19 +126,19 @@ export function GettingStartedSection() {
           )}
 
           <div>
-            <div className="font-medium text-scripture-text mb-2">📖 Study Tools</div>
+            <div className="font-medium text-scripture-text mb-2">Look Up</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-              <li>Open Study Tools ({isStudy ? '📖 from the toolbar' : discoveryEnabled ? '📖 from links in Discover or a verse number' : '📖 from a verse number'}) to look up information for what you&rsquo;re reading</li>
-              <li>📖 Chapter: every person, place, topic, and event tied to the current chapter</li>
-              <li>🔎 Search: find any person, place, or topic across the reference data</li>
-              <li>🔤 Strong&rsquo;s: Hebrew and Greek lexicon entries (also accessible from the selection menu)</li>
-              <li>א Hebrew/Greek: original-language word breakdown for the current verse</li>
-              <li>🔗 Cross-Refs: cross-references for the current verse</li>
+              <li>Open Look Up ({isStudy ? 'from the toolbar' : discoveryEnabled ? 'from links in Discover or a verse number' : 'from a verse number'}) to look up information for what you&rsquo;re reading</li>
+              <li>Chapter: every person, place, topic, and event tied to the current chapter</li>
+              <li>Search: find any person, place, or topic across the reference data</li>
+              <li>Strong&rsquo;s: Hebrew and Greek lexicon entries (also accessible from the menu when you select a word)</li>
+              <li>Hebrew/Greek: original-language word breakdown for the current verse</li>
+              <li>Cross-Refs: related passages for the current verse</li>
             </ul>
           </div>
 
           <div>
-            <div className="font-medium text-scripture-text mb-2">🔎 Search</div>
+            <div className="font-medium text-scripture-text mb-2">Search</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
               <li>Press Cmd/Ctrl+F or tap the search icon in the navigation bar</li>
               <li>Search Bible text, notes, and annotations</li>
@@ -147,9 +147,9 @@ export function GettingStartedSection() {
           </div>
 
           <div>
-            <div className="font-medium text-scripture-text mb-2">💾 Backup & Export</div>
+            <div className="font-medium text-scripture-text mb-2">Backup and export</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-              <li>Export data backup (JSON) from Settings → Backup & Sync for data recovery</li>
+              <li>Save a backup file from Settings → Backup & Sync</li>
               <li>Export study notes (Markdown) for a readable, formatted document</li>
               <li>Save backups to cloud folders (iCloud Drive, Google Drive) for automatic syncing</li>
               <li>Restore from backups to recover your study work</li>

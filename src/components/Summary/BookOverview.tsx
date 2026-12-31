@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useState, useMemo } from 'react';
+import { HighlighterIcon, NotePencilIcon, TextHIcon, type Icon } from '@phosphor-icons/react';
 import { useBibleStore } from '@/stores/bibleStore';
 import { useMultiTranslationStore } from '@/stores/multiTranslationStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
@@ -41,6 +42,17 @@ interface ChapterSummaryData {
 
 interface BookOverviewProps {
   onChapterClick?: (chapter: number) => void;
+}
+
+function ChapterCount({ icon: Glyph, count, label }: { icon: Icon; count: number; label: string }) {
+  if (count === 0) return null;
+  return (
+    <span className="flex items-center gap-1" title={`${count} ${label}`}>
+      <Glyph size={14} aria-hidden />
+      {count}
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }
 
 export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
@@ -166,7 +178,7 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
 
   if (isLoading) {
     return (
-      <div className="p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm">
+      <div className="py-4">
         <div className="flex items-center justify-center gap-3 py-8">
           <div className="w-6 h-6 border-2 border-scripture-border border-t-scripture-accent rounded-full animate-spin"></div>
           <div className="text-scripture-muted text-sm">Loading book overview...</div>
@@ -177,7 +189,7 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
 
   if (!bookInfo) {
     return (
-      <div className="p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm">
+      <div className="py-4">
         <div className="text-scripture-muted">Book not found</div>
       </div>
     );
@@ -185,8 +197,8 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4 px-4 pt-4 flex-shrink-0">
-        <h2 className="text-lg font-semibold text-scripture-text">{bookInfo.name} Overview</h2>
+      <div className="flex items-center justify-between mb-1 font-ui">
+        <h2 className="text-[13px] font-semibold text-scripture-muted">{bookInfo.name}, {chapterCount} chapters</h2>
         <div className="flex items-center gap-3">
           {hasYearData && (
             <Checkbox
@@ -195,12 +207,11 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
               onChange={(e) => setChronological(e.target.checked)}
             />
           )}
-          <div className="text-sm text-scripture-muted">{chapterCount} ch.</div>
         </div>
       </div>
 
-      <div className="px-4 pb-4">
-        <div className="divide-y divide-scripture-border/30 rounded-xl overflow-hidden border border-scripture-border/50">
+      <div>
+        <div className="divide-y divide-scripture-border/40">
           {displaySummaries.map(summary => {
             const hasData = summary.title || summary.headingCount > 0 || summary.keywordCount > 0 || summary.observationCount > 0;
 
@@ -211,9 +222,9 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
                   setLocation(currentBook, summary.chapter);
                   onChapterClick?.(summary.chapter);
                 }}
-                className="w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-scripture-elevated/60 transition-colors"
+                className="w-full flex items-center gap-3 min-h-[48px] py-2 text-left"
               >
-                <span className={`w-10 shrink-0 text-sm font-semibold ${hasData ? 'text-scripture-accent' : 'text-scripture-muted/50'}`}>
+                <span className={`w-10 shrink-0 text-sm font-semibold ${hasData ? 'text-scripture-accent' : 'text-scripture-muted'}`}>
                   {summary.chapter}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -228,9 +239,9 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
                   {summary.yearDisplay && (
                     <span className="text-scripture-accent font-medium">{summary.yearDisplay}</span>
                   )}
-                  {summary.headingCount > 0 && <span>📑 {summary.headingCount}</span>}
-                  {summary.keywordCount > 0 && <span>🔑 {summary.keywordCount}</span>}
-                  {summary.observationCount > 0 && <span>📝 {summary.observationCount}</span>}
+                  <ChapterCount icon={TextHIcon} count={summary.headingCount} label="headings" />
+                  <ChapterCount icon={HighlighterIcon} count={summary.keywordCount} label="key words" />
+                  <ChapterCount icon={NotePencilIcon} count={summary.observationCount} label="observations" />
                 </div>
               </button>
             );

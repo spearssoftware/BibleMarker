@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useBibleStore } from '@/stores/bibleStore';
-import { parseOsisRef } from '@/types';
+import { formatOsisRef, parseOsisRef } from '@/types';
 
 interface VerseRefListProps {
   refs: string[];
   maxVisible?: number;
+  /** False where a heading already names the book. */
+  withBook?: boolean;
 }
 
-export function VerseRefList({ refs, maxVisible = 10 }: VerseRefListProps) {
+export function VerseRefList({ refs, maxVisible = 10, withBook = true }: VerseRefListProps) {
   const [showAll, setShowAll] = useState(false);
   const { navigateToVerse } = useBibleStore();
 
@@ -28,15 +30,16 @@ export function VerseRefList({ refs, maxVisible = 10 }: VerseRefListProps) {
         <button
           key={ref}
           onClick={() => handleClick(ref)}
-          className="px-2 py-0.5 text-xs rounded bg-scripture-elevated text-scripture-accent hover:bg-scripture-border/50 transition-colors font-mono"
+          aria-label={withBook ? undefined : formatOsisRef(ref)}
+          className="min-h-[36px] rounded-full bg-scripture-elevated px-3.5 font-ui text-sm text-scripture-accent transition-colors hover:bg-scripture-border/50"
         >
-          {ref}
+          {formatOsisRef(ref, { withBook })}
         </button>
       ))}
       {hasMore && !showAll && (
         <button
           onClick={() => setShowAll(true)}
-          className="px-2 py-0.5 text-xs rounded bg-scripture-elevated text-scripture-muted hover:bg-scripture-border/50 transition-colors"
+          className="min-h-[36px] rounded-full px-3.5 font-ui text-sm font-medium text-scripture-accent"
         >
           Show all {refs.length}
         </button>

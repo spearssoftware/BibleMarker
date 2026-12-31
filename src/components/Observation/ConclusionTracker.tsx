@@ -10,7 +10,7 @@ import { useBibleStore } from '@/stores/bibleStore';
 import type { Conclusion } from '@/types';
 import type { VerseRef } from '@/types';
 import { formatVerseRef } from '@/types';
-import { Button, ConfirmationDialog, Input, Textarea } from '@/components/shared';
+import { Button, ConfirmationDialog, Input, Textarea, DisclosureCaret, EditDeleteMenu } from '@/components/shared';
 import { toast } from '@/stores/toastStore';
 import { groupByVerse, sortVerseGroups } from './trackerHelpers';
 
@@ -194,7 +194,7 @@ export function ConclusionTracker({ selectedText, verseRef: initialVerseRef, fil
       <div>
       {/* Create form */}
       {isCreating && (
-        <div className="mb-4 p-4 bg-scripture-surface rounded-xl border border-scripture-border/50">
+        <div className="mb-4 rounded-2xl bg-scripture-elevated/50 p-4">
           <h3 className="text-sm font-medium text-scripture-text mb-3">New Conclusion</h3>
           <div className="space-y-3">
             <Input
@@ -230,7 +230,7 @@ export function ConclusionTracker({ selectedText, verseRef: initialVerseRef, fil
         <div className="text-center py-12">
           <p className="text-scripture-muted text-sm mb-4">No conclusions recorded yet.</p>
           <p className="text-scripture-muted text-xs mb-4">
-            Record conclusion terms and logical flow you observe in the text. Use the → symbol to mark conclusion terms, then add details here.
+            Record conclusion terms and logical flow you observe in the text. Use the arrow symbol to mark conclusion terms, then add details here.
           </p>
           <Button onClick={() => setIsCreating(true)}>
             Create Your First Conclusion
@@ -240,24 +240,24 @@ export function ConclusionTracker({ selectedText, verseRef: initialVerseRef, fil
 
       {/* Conclusions list */}
       {conclusions.length > 0 && (
-        <div className="space-y-3">
+        <div className="divide-y divide-scripture-border/40">
           {sortedGroups.map(([verseKey, verseConclusions]) => {
             const isExpanded = expandedVerses.has(verseKey);
             const verseRef = verseConclusions[0].verseRef;
             return (
               <div
                 key={verseKey}
-                className="bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm overflow-hidden"
               >
                 {/* Verse header */}
-                <div className="p-4">
+                <div className="py-2">
                   <div className="flex items-center justify-between gap-2">
                     <button
                       onClick={() => toggleVerse(verseKey)}
+                      aria-expanded={isExpanded}
                       className="flex-1 text-left"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-scripture-muted shrink-0">{isExpanded ? '▼' : '▶'}</span>
+                        <DisclosureCaret open={isExpanded} />
                         {onNavigate ? (
                           <button
                             onClick={(e) => {
@@ -284,14 +284,13 @@ export function ConclusionTracker({ selectedText, verseRef: initialVerseRef, fil
 
                 {/* Conclusions for this verse */}
                 {isExpanded && (
-                  <div className="border-t border-scripture-muted/20 p-4 bg-scripture-bg/50 space-y-3">
+                  <div className="pb-4 pl-[22px] space-y-3">
                     {verseConclusions.map(conclusion => {
                       const isEditing = editingId === conclusion.id;
 
                       return (
                         <div
                           key={conclusion.id}
-                          className="bg-scripture-surface rounded-lg border border-scripture-border/30 p-3"
                         >
                           {isEditing ? (
                             <div className="space-y-3">
@@ -319,15 +318,15 @@ export function ConclusionTracker({ selectedText, verseRef: initialVerseRef, fil
                                 <div className="flex-1">
                                   <div className="flex items-center gap-2 mb-1">
                                     <div className="text-sm text-scripture-text">
-                                      <span className="font-medium">→ {conclusion.term}</span>
+                                      <span className="font-medium">{conclusion.term}</span>
                                     </div>
                                     {conclusion.presetId && (
-                                      <span className="text-xs bg-scripture-accent/20 text-scripture-accent px-2 py-0.5 rounded" title="Auto-imported from keyword annotation">
-                                        Keyword
+                                      <span className="text-xs bg-scripture-accent/20 text-scripture-accent px-2 py-0.5 rounded-full" title="Added when you marked a key word">
+                                        Key word
                                       </span>
                                     )}
                                     {conclusion.flowOrder && (
-                                      <span className="text-xs bg-scripture-elevated text-scripture-muted px-2 py-0.5 rounded" title="Logical flow order">
+                                      <span className="text-xs bg-scripture-elevated text-scripture-muted px-2 py-0.5 rounded-full" title="Logical flow order">
                                         #{conclusion.flowOrder}
                                       </span>
                                     )}
@@ -338,22 +337,7 @@ export function ConclusionTracker({ selectedText, verseRef: initialVerseRef, fil
                                     </div>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-1 opacity-0 group-hover/conclusion:opacity-100 transition-opacity">
-                                  <button
-                                    onClick={() => handleStartEdit(conclusion)}
-                                    className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors rounded hover:bg-scripture-elevated"
-                                    title="Edit conclusion"
-                                  >
-                                    ✏️
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteClick(conclusion.id)}
-                                    className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated"
-                                    title="Delete conclusion"
-                                  >
-                                    🗑️
-                                  </button>
-                                </div>
+                                <EditDeleteMenu name={conclusion.term} onEdit={() => handleStartEdit(conclusion)} onDelete={() => handleDeleteClick(conclusion.id)} />
                               </div>
                             </div>
                           )}

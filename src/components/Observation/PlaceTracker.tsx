@@ -14,7 +14,7 @@ import { fetchChapter } from '@/lib/bible-api';
 import type { Place } from '@/types';
 import type { VerseRef } from '@/types';
 import { formatVerseRef } from '@/types';
-import { Button, ConfirmationDialog, Input, Textarea } from '@/components/shared';
+import { Button, ConfirmationDialog, Input, Textarea, DisclosureCaret, EditDeleteMenu } from '@/components/shared';
 import { toast } from '@/stores/toastStore';
 import { getVerseKey, highlightWords, groupByVerse, groupByKeyword, sortKeywordGroups, sortVerseGroups } from './trackerHelpers';
 
@@ -312,7 +312,7 @@ export function PlaceTracker({ selectedText, verseRef: initialVerseRef, filterBy
       <div>
       {/* Create form */}
       {isCreating && (
-        <div className="mb-4 p-4 bg-scripture-surface rounded-xl border border-scripture-border/50">
+        <div className="mb-4 rounded-2xl bg-scripture-elevated/50 p-4">
           <h3 className="text-sm font-medium text-scripture-text mb-3">New Place</h3>
           <div className="space-y-3">
             <Input
@@ -348,7 +348,7 @@ export function PlaceTracker({ selectedText, verseRef: initialVerseRef, filterBy
         <div className="text-center py-12">
           <p className="text-scripture-muted text-sm mb-4">No places recorded yet.</p>
           <p className="text-scripture-muted text-xs mb-4">
-            Record geographic locations and places you observe in the text. Use the 📍, ⛰, or 🏙️ symbols to mark places, then add details here.
+            Record geographic locations and places you observe in the text. Use the pin, mountain or city symbols to mark places, then add details here.
           </p>
           <Button onClick={() => setIsCreating(true)}>
             Create Your First Place
@@ -358,34 +358,33 @@ export function PlaceTracker({ selectedText, verseRef: initialVerseRef, filterBy
 
       {/* Places list - grouped by keyword */}
       {filteredPlaces.length > 0 && (
-        <div className="space-y-4">
+        <div className="divide-y divide-scripture-border/40">
           {keywordGroups.map(({ key, label, items: keywordItems }) => {
             const isExpanded = expandedKeywords.has(key);
             const verseGroups = groupByVerse(keywordItems);
             const sortedVerseGroups = sortVerseGroups(verseGroups);
 
             return (
-              <div key={key} className="bg-scripture-surface rounded-xl border border-scripture-border/50 overflow-hidden">
+              <div key={key}>
                 <button
                   onClick={() => toggleKeyword(key)}
+                      aria-expanded={isExpanded}
                   className="w-full p-4 text-left flex items-center gap-2 hover:bg-scripture-elevated/50 transition-colors"
                 >
-                  <span className="text-xs text-scripture-muted shrink-0" aria-hidden="true">
-                    {isExpanded ? '▼' : '▶'}
-                  </span>
+                  <DisclosureCaret open={isExpanded} />
                   <h3 className="font-medium text-scripture-text">{label}</h3>
-                  <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded">
+                  <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded-full">
                     {verseGroups.size} {verseGroups.size === 1 ? 'verse' : 'verses'}
                   </span>
                 </button>
                 {isExpanded && (
-                  <div className="border-t border-scripture-border/30 p-3 space-y-3">
+                  <div className="pb-4 pl-[22px] space-y-3">
                     {sortedVerseGroups.map(([verseKey, versePlaces]) => {
                       const verseRef = versePlaces[0].verseRef;
                       const verseSnippet = verseTexts.get(verseKey);
 
                       return (
-                        <div key={verseKey} className="bg-scripture-bg/50 rounded-lg border border-scripture-border/30 p-3">
+                        <div key={verseKey}>
                           <div className="flex items-center justify-between mb-2">
                             {onNavigate ? (
                               <button
@@ -437,24 +436,9 @@ export function PlaceTracker({ selectedText, verseRef: initialVerseRef, filterBy
                           <>
                             <div className="flex items-start gap-2">
                               <div className="flex-1">
-                                <span className="text-sm font-medium text-scripture-text">📍 {place.name}</span>
+                                <span className="text-sm font-medium text-scripture-text">{place.name}</span>
                               </div>
-                              <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover/place:opacity-100 transition-opacity">
-                                <button
-                                  onClick={() => handleStartEdit(place)}
-                                  className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors rounded hover:bg-scripture-elevated"
-                                  title="Edit place"
-                                >
-                                  ✏️
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteClick(place.id)}
-                                  className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated"
-                                  title="Delete place"
-                                >
-                                  🗑️
-                                </button>
-                              </div>
+                              <EditDeleteMenu name={place.name} onEdit={() => handleStartEdit(place)} onDelete={() => handleDeleteClick(place.id)} />
                             </div>
 
                             {/* Observations (notes) */}
@@ -468,7 +452,7 @@ export function PlaceTracker({ selectedText, verseRef: initialVerseRef, filterBy
                             {!isAddingObs && (
                               <button
                                 onClick={() => { setAddingObservationToId(place.id); setNewObservation(''); }}
-                                className="mt-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors"
+                                className="min-h-[36px] text-sm font-medium text-scripture-accent"
                               >
                                 + Add observation
                               </button>

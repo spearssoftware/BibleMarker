@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PanelTabs, type PanelTab } from '@/components/shared';
 import { useIsStudyMode } from '@/lib/appMode';
 import type { ReferenceEntityType, ReferenceTab } from '@/stores/panelStore';
 import { ChapterEntitiesTab } from './ChapterEntitiesTab';
@@ -32,12 +33,12 @@ interface ReferenceToolsPanelProps {
  */
 const DEFAULT_MODE_TABS: ReferenceTab[] = ['chapter', 'search'];
 
-const TABS: { id: ReferenceTab; label: string; icon: string }[] = [
-  { id: 'chapter', label: 'Chapter', icon: '📖' },
-  { id: 'search', label: 'Search', icon: '🔎' },
-  { id: 'strongs', label: "Strong's", icon: '🔤' },
-  { id: 'original-lang', label: 'Hebrew/Greek', icon: 'א' },
-  { id: 'cross-refs', label: 'Cross-Refs', icon: '🔗' },
+const TABS: PanelTab<ReferenceTab>[] = [
+  { id: 'chapter', label: 'Chapter' },
+  { id: 'search', label: 'Search' },
+  { id: 'strongs', label: "Strong's" },
+  { id: 'original-lang', label: 'Hebrew/Greek' },
+  { id: 'cross-refs', label: 'Cross-Refs' },
 ];
 
 interface DetailView {
@@ -145,39 +146,18 @@ export function ReferenceToolsPanel({ onClose: _onClose, initialTab = 'chapter',
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative" role="dialog" aria-label="Study Tools" aria-modal="true">
-      <div className="flex items-center justify-between px-4 py-2 flex-shrink-0 border-b border-scripture-border/30">
-        <div role="tablist" aria-label="Reference tools sections" className="min-w-0">
-          <div className="flex gap-1 sm:gap-2 overflow-x-auto">
-            {visibleTabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setDetailView(null);
-                }}
-                role="tab"
-                id={`reference-tab-${tab.id}`}
-                aria-selected={effectiveTab === tab.id && !detailView}
-                aria-controls={`reference-tabpanel-${tab.id}`}
-                title={tab.label}
-                className={`
-                  px-2 sm:px-3 py-1.5 rounded-lg text-sm font-ui font-medium transition-all whitespace-nowrap
-                  flex items-center justify-center gap-1
-                  ${effectiveTab === tab.id && !detailView
-                    ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                    : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'
-                  }
-                `}
-              >
-                <span className="text-base" aria-hidden="true">{tab.icon}</span>
-                <span className={`text-xs ${effectiveTab === tab.id && !detailView ? 'inline' : 'hidden'}`}>
-                  {tab.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative" role="dialog" aria-label="Look Up" aria-modal="true">
+      <div className="flex-shrink-0 border-b border-scripture-border/40">
+        <PanelTabs
+          tabs={visibleTabs}
+          active={detailView ? null : effectiveTab}
+          onChange={(tab) => {
+            setActiveTab(tab);
+            setDetailView(null);
+          }}
+          idPrefix="reference"
+          ariaLabel="Look up sections"
+        />
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto p-4 custom-scrollbar">

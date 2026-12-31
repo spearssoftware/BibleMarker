@@ -4,12 +4,13 @@
  * Shows all occurrences of a key word in the current book/chapter.
  */
 
+import { XIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
 import { useBibleStore } from '@/stores/bibleStore';
 import type { MarkingPreset } from '@/types';
 import { getAllCachedChapters } from '@/lib/database';
 import { getBookById } from '@/types';
-import { SegmentedControl } from '@/components/shared';
+import { SegmentedControl, IconButton } from '@/components/shared';
 
 type SearchScope = 'chapter' | 'book' | 'all';
 
@@ -152,12 +153,7 @@ export function KeyWordFinder({ preset, onClose }: KeyWordFinderProps) {
           </p>
         </div>
         {onClose && (
-          <button
-            onClick={onClose}
-            className="text-scripture-muted hover:text-scripture-text transition-colors p-1"
-          >
-            ✕
-          </button>
+          <IconButton icon={XIcon} label="Close" onClick={onClose} className="-my-2 -mr-2" />
         )}
       </div>
 

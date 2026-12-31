@@ -4,6 +4,8 @@
  * Displays cross-references when clicking on a cross-ref symbol.
  */
 
+import { XIcon } from '@phosphor-icons/react';
+import { IconButton } from '@/components/shared';
 import { useEffect, useRef } from 'react';
 import { parseVerseRef } from '@/types';
 import { getBookById, formatVerseRef } from '@/types';
@@ -77,7 +79,7 @@ export function CrossReferencePopup({
       {/* Popup */}
       <div
         ref={popupRef}
-        className="fixed z-50 bg-scripture-surface border border-scripture-border/50 rounded-xl shadow-2xl
+        className="fixed z-50 bg-scripture-surface border border-scripture-border/50 rounded-2xl shadow-2xl
                    p-4 min-w-[280px] max-w-[400px] max-h-[60vh] overflow-y-auto
                    animate-scale-in backdrop-blur-sm custom-scrollbar"
         style={{
@@ -87,19 +89,13 @@ export function CrossReferencePopup({
         }}
       >
         <div className="flex items-center justify-between mb-3">
-          <h4 className="text-sm font-ui font-semibold text-scripture-text uppercase tracking-wider">
-            Cross-References
+          <h4 className="text-[17px] font-ui font-semibold text-scripture-text">
+            Cross-references
           </h4>
-          <button
-            onClick={onClose}
-            className="text-scripture-muted hover:text-scripture-text transition-colors p-1"
-            aria-label="Close"
-          >
-            ✕
-          </button>
+          <IconButton icon={XIcon} label="Close" onClick={onClose} className="-my-2 -mr-2" />
         </div>
         
-        <div className="space-y-1.5">
+        <div className="divide-y divide-scripture-border/40">
           {parsedRefs.map(({ osisRef, verseRef }, index) => {
             const bookInfo = getBookById(verseRef.book);
             const displayText = formatVerseRef(verseRef.book, verseRef.chapter, verseRef.verse);
@@ -119,9 +115,7 @@ export function CrossReferencePopup({
                     onClose();
                   }
                 }}
-                className="w-full text-left px-3 py-2 rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                           text-scripture-text text-sm font-ui transition-all duration-200
-                           hover:shadow-sm border border-transparent hover:border-scripture-border/30"
+                className="w-full min-h-[44px] py-2 text-left text-sm font-ui text-scripture-text"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-medium">{displayText}</span>
