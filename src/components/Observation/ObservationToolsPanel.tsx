@@ -519,7 +519,7 @@ export function ObservationToolsPanel({
             {displayLists.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-scripture-muted text-sm mb-4">No observation lists yet.</p>
-                <p className="text-scripture-muted text-xs mb-4">Create a list to record observations about a specific keyword found in scripture.</p>
+                <p className="text-scripture-muted text-xs mb-4">Create a list to record observations about a specific key word found in scripture.</p>
                 <Button onClick={() => setIsCreating(true)}>
                   Create Your First List
                 </Button>
@@ -710,7 +710,7 @@ export function ObservationToolsPanel({
                                                 <Textarea
                                                   value={editingItemText}
                                                   onChange={(e) => setEditingItemText(e.target.value)}
-                                                  placeholder={`What do you observe about "${keywordName || 'this keyword'}" in this verse?`}
+                                                  placeholder={`What do you observe about "${keywordName || 'this key word'}" in this verse?`}
                                                   rows={3}
                                                   autoFocus
                                                 />
@@ -759,7 +759,7 @@ export function ObservationToolsPanel({
                                         <Textarea
                                           value={newObservationText}
                                           onChange={(e) => setNewObservationText(e.target.value)}
-                                          placeholder={`What do you observe about "${keywordName || 'this keyword'}" in this verse?`}
+                                          placeholder={`What do you observe about "${keywordName || 'this key word'}" in this verse?`}
                                           rows={3}
                                           className="mb-2"
                                           autoFocus
@@ -789,7 +789,7 @@ export function ObservationToolsPanel({
                               <Textarea
                                 value={newObservationText}
                                 onChange={(e) => setNewObservationText(e.target.value)}
-                                placeholder={`What do you observe about "${getKeywordName(list.keyWordId) || 'this keyword'}" in this verse?`}
+                                placeholder={`What do you observe about "${getKeywordName(list.keyWordId) || 'this key word'}" in this verse?`}
                                 rows={3}
                                 className="mb-2"
                                 autoFocus

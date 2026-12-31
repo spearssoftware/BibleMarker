@@ -353,7 +353,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
 
           {/* Verse Reference */}
           <div>
-            <label className="block text-xs font-ui font-semibold text-scripture-text uppercase tracking-wider mb-2">
+            <label className="block text-[13px] font-ui font-medium text-scripture-muted mb-2">
               Verse Reference
             </label>
             <div className="flex gap-2">
@@ -385,7 +385,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
           {/* End Verse Reference (optional) */}
           {formVerseRef && (
             <div>
-              <label className="block text-xs font-ui font-semibold text-scripture-text uppercase tracking-wider mb-2">
+              <label className="block text-[13px] font-ui font-medium text-scripture-muted mb-2">
                 End Verse (Optional - for passages spanning multiple verses)
               </label>
               <input
@@ -488,7 +488,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
           {/* Linked Keywords */}
           {formVerseRef && availableKeywords.length > 0 && (
             <div>
-              <label className="block text-xs font-ui font-semibold text-scripture-text uppercase tracking-wider mb-2">
+              <label className="block text-[13px] font-ui font-medium text-scripture-muted mb-2">
                 Link to Marked Keywords
               </label>
               <div className="flex flex-wrap gap-2">
@@ -589,7 +589,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                             <div className="flex-1 space-y-2">
                               {entry.meaning && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Meaning
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.meaning}</div>
@@ -597,7 +597,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               )}
                               {entry.authorIntent && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Author's Intent
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.authorIntent}</div>
@@ -605,7 +605,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               )}
                               {entry.keyThemes && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Key Themes
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.keyThemes}</div>
@@ -613,7 +613,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               )}
                               {entry.context && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Context
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.context}</div>
@@ -621,7 +621,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               )}
                               {entry.implications && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Implications
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.implications}</div>
@@ -629,7 +629,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               )}
                               {entry.crossReferences && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Cross References
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.crossReferences}</div>
@@ -637,7 +637,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               )}
                               {entry.questions && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Questions
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.questions}</div>
@@ -645,7 +645,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               )}
                               {entry.insights && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Additional Insights
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.insights}</div>
@@ -653,7 +653,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               )}
                               {entry.linkedPresetIds && entry.linkedPresetIds.length > 0 && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Linked Keywords
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">
@@ -673,7 +673,7 @@ export function InterpretationWorksheet({ verseRef: initialVerseRef, isCreating,
                               )}
                               {entry.studyId && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Study
                                   </div>
                                   <div className="text-sm text-scripture-text">

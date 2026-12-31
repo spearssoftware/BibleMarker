@@ -74,32 +74,32 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
   },
   toolbar: {
     id: 'toolbar',
-    title: 'Marking Toolbar',
-    description: 'The toolbar opens Discover, Key Words, Observe, Analyze, and Study Tools. All text marking flows through keywords for consistency across translations. Press 1–4 for quick access to Key Words, Observe, Analyze, and Study Tools.',
+    title: 'Study toolbar',
+    description: 'The toolbar opens Discover, Key Words, Observe, Analyze, and Look Up. All text marking flows through key words for consistency across translations. Press 1–4 for quick access to Key Words, Observe, Analyze, and Look Up.',
     target: '[data-marking-toolbar]',
   },
   keywords: {
     id: 'keywords',
-    title: 'Key Words: Keyword, Match, Apply',
+    title: 'Key Words: three ways to mark',
     description: (
       <div className="space-y-2.5">
         <p>Three things to know:</p>
         <div>
-          <div className="font-medium text-scripture-text">🔑 Keyword</div>
-          <p className="ml-5">A word or concept you track. Gets a color and symbol, auto-highlights in every translation.</p>
-          <p className="ml-5 italic text-xs">Example: keyword <strong>&ldquo;God&rdquo;</strong> → every &ldquo;God&rdquo; auto-highlights.</p>
+          <div className="font-medium text-scripture-text">New key word</div>
+          <p>A word or concept you track. Gets a color and symbol, auto-highlights in every translation.</p>
+          <p className="italic text-xs">Example: key word <strong>&ldquo;God&rdquo;</strong> → every &ldquo;God&rdquo; auto-highlights.</p>
         </div>
         <div>
-          <div className="font-medium text-scripture-text">➕ Add as a Match</div>
-          <p className="ml-5">Adds another word to an existing keyword so it also auto-matches.</p>
-          <p className="ml-5 italic text-xs">Example: add <strong>&ldquo;LORD&rdquo;</strong> as a match for &ldquo;God&rdquo; → both highlight everywhere.</p>
+          <div className="font-medium text-scripture-text">Add to a key word</div>
+          <p>Adds this word to a key word you already have, so it&rsquo;s marked everywhere too.</p>
+          <p className="italic text-xs">Example: add <strong>&ldquo;LORD&rdquo;</strong> to &ldquo;God&rdquo; → both highlight everywhere.</p>
         </div>
         <div>
-          <div className="font-medium text-scripture-text">🎯 Apply</div>
-          <p className="ml-5">Marks just this one occurrence. Does <em>not</em> change what the keyword matches elsewhere.</p>
-          <p className="ml-5 italic text-xs">Example: in &ldquo;And <strong>He</strong> spoke…&rdquo; the &ldquo;He&rdquo; means Jesus. Apply the Jesus keyword to that &ldquo;He&rdquo; only. Not every &ldquo;He&rdquo; in the Bible refers to Jesus, so you don&rsquo;t want it as a match.</p>
+          <div className="font-medium text-scripture-text">Use a key word&rsquo;s mark</div>
+          <p>Marks just this one occurrence. Does <em>not</em> change what the key word matches elsewhere.</p>
+          <p className="italic text-xs">Example: in &ldquo;And <strong>He</strong> spoke…&rdquo; the &ldquo;He&rdquo; means Jesus. Use the Jesus key word&rsquo;s mark on that &ldquo;He&rdquo; only. Not every &ldquo;He&rdquo; in the Bible refers to Jesus, so you don&rsquo;t want to add it to the key word.</p>
         </div>
-        <p className="text-xs">Open Key Words from the toolbar (✏️ or press 1).</p>
+        <p className="text-xs">Open Key Words from the toolbar (or press 1).</p>
       </div>
     ),
     target: '[data-toolbar-keywords]',
@@ -107,19 +107,19 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
   observe: {
     id: 'observe',
     title: 'Observe',
-    description: 'Capture observations from the text. Free-form lists per chapter, plus people, places, and conclusions. Add entries from the selection menu or manage them here. Access from the toolbar (magnifying glass icon or press 2).',
+    description: 'Capture observations from the text. Free-form lists per chapter, plus people, places, and conclusions. Add entries from the selection menu or manage them here. Access from the toolbar (or press 2).',
     target: '[data-toolbar-observe]',
   },
   analyze: {
     id: 'analyze',
     title: 'Analyze',
-    description: 'Step back and look at the bigger picture: chapter summaries, book overview, themes, timeline, places map, and your interpretation and application notes. Access from the toolbar (chart icon or press 3).',
+    description: 'Step back and look at the bigger picture: chapter summaries, book overview, themes, timeline, places map, and your interpretation and application notes. Access from the toolbar (or press 3).',
     target: '[data-toolbar-analyze]',
   },
   reference: {
     id: 'reference',
-    title: 'Study Tools',
-    description: 'Look up the people, places, and events tied to the current chapter, or search for a word or verse. You also get Strong’s entries, Hebrew/Greek words, and cross-references. Access from the toolbar (book icon or press 4).',
+    title: 'Look Up',
+    description: 'Look up the people, places, and events tied to the current chapter, or search for a word or verse. You also get Strong’s entries, Hebrew/Greek words, and cross-references. Access from the toolbar (or press 4).',
     target: '[data-toolbar-reference]',
   },
   search: {
@@ -143,7 +143,7 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
   studies: {
     id: 'studies',
     title: 'Create a Study',
-    description: 'Studies let you organize your keywords, notes, and observations around a topic or book. Find them under Settings \u2192 Studies. You can create one now or skip and start reading.',
+    description: 'Studies let you organize your key words, notes, and observations around a topic or book. Find them under Settings \u2192 Studies. You can create one now or skip and start reading.',
   },
   plan: {
     id: 'plan',

@@ -7,11 +7,11 @@ import { VerseNumberMenu } from '../VerseNumberMenu';
 afterEach(cleanup);
 
 describe('VerseNumberMenu', () => {
-  it('shows only Add Note and Cancel when only onAddNote is passed', () => {
+  it('shows only Note and Cancel when only onAddNote is passed', () => {
     render(<VerseNumberMenu verseNum={3} onAddNote={vi.fn()} onClose={vi.fn()} />);
 
-    expect(screen.getAllByRole('menuitem').map(el => el.getAttribute('aria-label'))).toEqual([
-      'Add note to verse 3',
+    expect(screen.getAllByRole('menuitem').map(el => el.getAttribute('aria-label') ?? el.textContent)).toEqual([
+      'Note on verse 3',
       'Cancel',
     ]);
   });
@@ -27,12 +27,12 @@ describe('VerseNumberMenu', () => {
       />
     );
 
-    expect(screen.getByText('Add Note')).toBeTruthy();
-    expect(screen.getByText('Cross-References')).toBeTruthy();
+    expect(screen.getByText('Note')).toBeTruthy();
+    expect(screen.getByText('Cross-references')).toBeTruthy();
     expect(screen.getByText('Hebrew/Greek')).toBeTruthy();
-    expect(screen.queryByText('Add Section Heading')).toBeNull();
-    expect(screen.queryByText('Add Observation')).toBeNull();
-    expect(screen.queryByText('Add Time Expression')).toBeNull();
+    expect(screen.queryByText('Heading')).toBeNull();
+    expect(screen.queryByText('Observation')).toBeNull();
+    expect(screen.queryByText('Time')).toBeNull();
     expect(screen.getAllByRole('menuitem')).toHaveLength(4);
   });
 
@@ -54,11 +54,11 @@ describe('VerseNumberMenu', () => {
   });
 
   it.each([
-    ['Add Section Heading', 'onAddHeading'],
-    ['Add Note', 'onAddNote'],
-    ['Add Observation', 'onAddObservation'],
-    ['Add Time Expression', 'onAddTimeExpression'],
-    ['Cross-References', 'onCrossRefs'],
+    ['Heading', 'onAddHeading'],
+    ['Note', 'onAddNote'],
+    ['Observation', 'onAddObservation'],
+    ['Time', 'onAddTimeExpression'],
+    ['Cross-references', 'onCrossRefs'],
     ['Hebrew/Greek', 'onOriginalLanguage'],
   ])('%s calls its handler and onClose', async (label, handlerName) => {
     const handler = vi.fn();

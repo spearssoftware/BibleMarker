@@ -325,7 +325,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
 
           {/* Verse Reference */}
           <div>
-            <label className="block text-xs font-ui font-semibold text-scripture-text uppercase tracking-wider mb-2">
+            <label className="block text-[13px] font-ui font-medium text-scripture-muted mb-2">
               Verse Reference
             </label>
             <div className="flex gap-2">
@@ -425,7 +425,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
           {/* Linked Keywords */}
           {formVerseRef && availableKeywords.length > 0 && (
             <div>
-              <label className="block text-xs font-ui font-semibold text-scripture-text uppercase tracking-wider mb-2">
+              <label className="block text-[13px] font-ui font-medium text-scripture-muted mb-2">
                 Link to Marked Keywords
               </label>
               <div className="flex flex-wrap gap-2">
@@ -524,7 +524,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                             <div className="flex-1 space-y-3">
                               {entry.teaching && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Teaching
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.teaching}</div>
@@ -532,7 +532,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.reproof && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Reproof
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.reproof}</div>
@@ -540,7 +540,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.correction && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Correction
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.correction}</div>
@@ -548,7 +548,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.training && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Training in Righteousness
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.training}</div>
@@ -556,7 +556,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.notes && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Notes
                                   </div>
                                   <div className="text-sm text-scripture-text">{entry.notes}</div>
@@ -564,7 +564,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               )}
                               {entry.linkedPresetIds && entry.linkedPresetIds.length > 0 && (
                                 <div>
-                                  <div className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-1">
+                                  <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
                                     Linked Keywords
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">

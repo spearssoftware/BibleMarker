@@ -59,7 +59,7 @@ BibleMarker has three modes, chosen from the top bar. **Read** keeps the page si
 - **Chapter analysis**: Record chapter titles, themes, structure, and study notes in one place
 - **Interpretation worksheet**: Work through what the text means
 - **Application worksheet**: Capture personal application without mixing it into your observation notes
-- **Study Tools**: Look up people, places, Strong's entries, and cross-references while you study
+- **Look Up**: Look up people, places, Strong's entries, and cross-references while you study
 
 ### 📚 Organize focused studies
 - **Study system**: Keep keywords, markings, and observations organized by study
@@ -78,7 +78,7 @@ BibleMarker has three modes, chosen from the top bar. **Read** keeps the page si
 - **Native app**: Runs on macOS, Windows, Linux, iOS, and Android through Tauri
 - **Keyboard shortcuts**: Change chapters, search, switch modes, and open the Study tools from the keyboard
 - **Appearance options**: Choose dark, light, or system theme and select from multiple scripture fonts
-- **Touch-friendly workflow**: Read with a clear page, or use the Study toolbar for Discover, Key Words, Observe, Analyze, and Study Tools
+- **Touch-friendly workflow**: Read with a clear page, or use the Study toolbar for Discover, Key Words, Observe, Analyze, and Look Up
 
 ## Download & Installation
 
@@ -132,7 +132,7 @@ For the ESV translation, register for a free API key at [api.esv.org](https://ap
 - `⌘/Ctrl + F` - Search
 - `⌘/Ctrl + 1` - Read
 - `⌘/Ctrl + 2` - Study
-- `1` to `4` - Open Key Words, Observe, Analyze, or Study Tools (in Study)
+- `1` to `4` - Open Key Words, Observe, Analyze, or Look Up (in Study)
 
 View all shortcuts in **Settings → Help → Keyboard Shortcuts**
 

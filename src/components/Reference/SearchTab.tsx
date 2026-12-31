@@ -42,14 +42,14 @@ function DictionaryDetail({ slug }: { slug: string }) {
       {data.definitions.map((def, i) => (
         <div key={i} className="space-y-1">
           {def.source && (
-            <p className="text-xs text-scripture-muted uppercase tracking-wide">{def.source}</p>
+            <p className="font-ui text-[13px] text-scripture-muted">{def.source}</p>
           )}
           <p className="text-sm text-scripture-text leading-relaxed">{def.text}</p>
         </div>
       ))}
       {data.scriptureRefs.length > 0 && (
         <div>
-          <p className="text-xs text-scripture-muted uppercase tracking-wide mb-1.5">Scripture Refs</p>
+          <p className="font-ui text-[13px] text-scripture-muted mb-1.5">Verses</p>
           <VerseRefList refs={data.scriptureRefs} />
         </div>
       )}

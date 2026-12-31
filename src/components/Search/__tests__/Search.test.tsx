@@ -73,7 +73,7 @@ describe('Search', () => {
     expect(screen.getByLabelText('Search in keywords')).toBeTruthy();
     await typeQuery();
 
-    await waitFor(() => expect(screen.getByLabelText('love keyword')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('love key word')).toBeTruthy());
   });
 
   it.each(['read'] as const)('hides the Keywords scope and keyword results in %s', async mode => {

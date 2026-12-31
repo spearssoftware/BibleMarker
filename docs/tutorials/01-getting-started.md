@@ -18,7 +18,7 @@
 | Tap **⋯** at the top right. Point to **Settings**. Close the menu. | "The three dots at the top right hold a few more things, like **Settings**. That's where you download Bible translations and keep a backup of your work." |
 | Tap the button at the top that says **Read**. The menu shows **Read**, **Plan** and **Study**. Tap **Plan**. The page says "Start a reading plan". Pause. | "Now tap **Read** at the top, and choose **Plan**. This is where you can read a book, or the whole Bible, a little each day. Pick a plan, and today's chapters will be waiting here." |
 | Tap **Plan** at the top and choose **Study**. | "And when you want to dig deeper, tap the same button, and choose **Study**." |
-| Point to the row of five buttons along the bottom: **Discover**, **Key Words**, **Observe**, **Analyze**, **Study Tools**. Pause on the row. | "Now you have a row of buttons along the bottom. **Discover** you've already met. **Key Words** keeps track of the words you follow through a passage. **Observe** is your notebook. **Analyze** shows you the big picture. And **Study Tools** is like having study books on the shelf." |
+| Point to the row of five buttons along the bottom: **Discover**, **Key Words**, **Observe**, **Analyze**, **Look Up**. Pause on the row. | "Now you have a row of buttons along the bottom. **Discover** you've already met. **Key Words** keeps track of the words you follow through a passage. **Observe** is your notebook. **Analyze** shows you the big picture. And **Look Up** is like having study books on the shelf." |
 | Tap **Study** at the top and choose **Read** again. Return to the quiet page. | "You can switch back to **Read** any time, and nothing is lost. That's the whole tour. There's no wrong way to explore." |
 
 ## Notes for the recorder
@@ -36,6 +36,6 @@ In this video:
 - Discover — the people, places and commentary for each chapter
 - Settings, for translations and backups
 - Plan — read a book or the whole Bible a little each day
-- Study — the full set of tools: Key Words, Observe, Analyze and Study Tools
+- Study — the full set of tools: Key Words, Observe, Analyze and Look Up
 
 ▶ Next: Marking Your First Key Word

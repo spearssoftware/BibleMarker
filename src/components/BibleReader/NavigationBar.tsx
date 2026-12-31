@@ -21,7 +21,7 @@ import { usePanelStore } from '@/stores/panelStore';
 import { usePlanPageStore } from '@/stores/planPageStore';
 import { ToolbarPopover, SyncStatusIcon } from '@/components/shared';
 import { SyncDetailsPanel } from '@/components/shared/SyncStatusIndicator';
-import { useSyncStatus, getStatusColorClass } from '@/hooks/useSyncStatus';
+import { useSyncStatus } from '@/hooks/useSyncStatus';
 import { getSyncStatusMessage } from '@/lib/sync';
 import { toast } from '@/stores/toastStore';
 import { useChromeHold, useChromeStore, useTopBarHidden } from '@/stores/chromeStore';

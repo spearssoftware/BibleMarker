@@ -76,7 +76,7 @@ export function BookPicker({ currentBook, onSelect, onClose, triggerRef }: BookP
       >
         <div className="overflow-y-auto max-h-[70vh] custom-scrollbar p-4">
           {/* Old Testament */}
-          <h4 className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-2">
+          <h4 className="text-[13px] font-ui font-medium text-scripture-muted mb-2">
             Old Testament
           </h4>
           <div className="grid grid-cols-4 gap-1 mb-4">
@@ -99,7 +99,7 @@ export function BookPicker({ currentBook, onSelect, onClose, triggerRef }: BookP
           </div>
 
           {/* New Testament */}
-          <h4 className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-2">
+          <h4 className="text-[13px] font-ui font-medium text-scripture-muted mb-2">
             New Testament
           </h4>
           <div className="grid grid-cols-4 gap-1">

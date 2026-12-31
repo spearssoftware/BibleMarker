@@ -88,7 +88,7 @@ export function StudiesSection() {
         destructive
       />
       <div className="space-y-0">
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Create New Study</h3>
           <div className="space-y-3">
             <Input
@@ -128,9 +128,9 @@ export function StudiesSection() {
           </div>
         </div>
 
-        <hr className="mx-4 border-scripture-border/40" />
+        <hr className="border-scripture-border/40" />
 
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Your Studies</h3>
           {studyPdfError && (
             <p className="text-sm text-scripture-error mb-3">{studyPdfError}</p>
@@ -236,10 +236,10 @@ export function StudiesSection() {
           )}
         </div>
 
-        <hr className="mx-4 border-scripture-border/40" />
+        <hr className="border-scripture-border/40" />
 
         {/* Export study notes (all studies, Markdown) */}
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-1">Export study notes</h3>
           <p className="text-sm text-scripture-muted mb-4">
             Save all your study notes (observations, interpretations, and applications) as a readable Markdown document, organized by book and chapter. For a single study as a PDF, use Export PDF above.

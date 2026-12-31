@@ -76,7 +76,7 @@ export function StudyManager({ onClose }: StudyManagerProps = {}) {
       <ConfirmationDialog
         isOpen={confirmDeleteStudyId !== null}
         title="Delete Study"
-        message="Are you sure you want to delete this study? This will not delete keywords, only the study grouping."
+        message="Are you sure you want to delete this study? This will not delete key words, only the study grouping."
         confirmLabel="Delete"
         cancelLabel="Cancel"
         onConfirm={handleConfirmDelete}

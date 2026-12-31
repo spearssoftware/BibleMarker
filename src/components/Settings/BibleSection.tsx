@@ -171,7 +171,7 @@ export function BibleSection() {
       )}
 
       {/* Show translations in (language filter) */}
-      <div className="p-4">
+      <div className="py-4">
         <div className="font-ui font-medium text-scripture-text mb-2">Show translations in</div>
         <p className="text-xs text-scripture-muted mb-3">
           Leave all unchecked to show every language. Check one or more to limit the translation list.
@@ -215,10 +215,10 @@ export function BibleSection() {
         </div>
       </div>
 
-      <hr className="mx-4 border-scripture-border/40" />
+      <hr className="border-scripture-border/40" />
 
       {/* Default Translation Section */}
-      <div className="p-4">
+      <div className="py-4">
         <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Default Translation</h3>
         <p className="text-sm text-scripture-muted mb-4">
           Choose a default translation to use when the app starts. This will be automatically selected if no translation is currently active.
@@ -251,10 +251,10 @@ export function BibleSection() {
         />
       </div>
 
-      <hr className="mx-4 border-scripture-border/40" />
+      <hr className="border-scripture-border/40" />
 
       {/* Offline Bible Modules (SWORD) */}
-      <div className="p-4">
+      <div className="py-4">
         <h3 className="text-base font-ui font-semibold text-scripture-text mb-2">Offline Bible Modules</h3>
         <p className="text-sm text-scripture-muted mb-4">
           Download Bible translations for offline reading.
@@ -387,10 +387,10 @@ export function BibleSection() {
         </div>
       </div>
 
-      <hr className="mx-4 border-scripture-border/40" />
+      <hr className="border-scripture-border/40" />
 
       {/* ESV API Section */}
-      <div className="p-4">
+      <div className="py-4">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-3">ESV API</h3>
           {esvClient.isConfigured() ? (

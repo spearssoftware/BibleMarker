@@ -59,11 +59,11 @@ describe('SelectionMenu', () => {
   it('shows the full toolkit by default (advanced=true)', () => {
     renderMenu();
 
-    expect(screen.getByLabelText('Create key word')).toBeTruthy();
-    expect(screen.getByLabelText('Add person')).toBeTruthy();
-    expect(screen.getByLabelText('Add place')).toBeTruthy();
-    expect(screen.getByLabelText('Add observation')).toBeTruthy();
-    expect(screen.getByLabelText('Look up in study tools')).toBeTruthy();
+    expect(screen.getByText('New key word')).toBeTruthy();
+    expect(screen.getByLabelText('Record person')).toBeTruthy();
+    expect(screen.getByLabelText('Record place')).toBeTruthy();
+    expect(screen.getByLabelText('Record observation')).toBeTruthy();
+    expect(screen.getByText('Look up this word')).toBeTruthy();
     expect(screen.getByLabelText('Cancel selection')).toBeTruthy();
     // Quick-highlight row is shown in both modes.
     expect(screen.getByRole('group', { name: 'Highlight color' })).toBeTruthy();
@@ -72,11 +72,11 @@ describe('SelectionMenu', () => {
   it('hides advanced items and shows only swatches + Cancel when advanced=false', () => {
     renderMenu({ advanced: false });
 
-    expect(screen.queryByLabelText('Create key word')).toBeNull();
-    expect(screen.queryByLabelText('Add person')).toBeNull();
-    expect(screen.queryByLabelText('Add place')).toBeNull();
-    expect(screen.queryByLabelText('Add observation')).toBeNull();
-    expect(screen.queryByLabelText('Look up in study tools')).toBeNull();
+    expect(screen.queryByText('New key word')).toBeNull();
+    expect(screen.queryByLabelText('Record person')).toBeNull();
+    expect(screen.queryByLabelText('Record place')).toBeNull();
+    expect(screen.queryByLabelText('Record observation')).toBeNull();
+    expect(screen.queryByText('Look up this word')).toBeNull();
 
     expect(screen.getByRole('group', { name: 'Highlight color' })).toBeTruthy();
     expect(screen.getByLabelText('Cancel selection')).toBeTruthy();

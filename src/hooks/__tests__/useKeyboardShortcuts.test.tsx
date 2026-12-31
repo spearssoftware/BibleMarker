@@ -104,12 +104,12 @@ describe('getKeyboardShortcutsHelp', () => {
   const toolRows = (isStudy: boolean) =>
     getKeyboardShortcutsHelp(isStudy).filter(row => row.keys.length === 1 && toolKeys.includes(row.keys[0]));
 
-  it('lists the 1-4 tool rows in Study, with key 4 labelled Study Tools', () => {
+  it('lists the 1-4 tool rows in Study, with key 4 labelled Look Up', () => {
     expect(toolRows(true).map(row => row.description)).toEqual([
       'Mark (Key Words)',
       'Observe',
       'Analyze',
-      'Study Tools',
+      'Look Up',
     ]);
   });
 

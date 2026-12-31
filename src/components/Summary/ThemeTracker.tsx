@@ -148,7 +148,7 @@ export function ThemeTracker({ initialSearchTerm }: ThemeTrackerProps = {}) {
   
   if (isLoading) {
     return (
-      <div className="p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm">
+      <div className="p-4">
         <div className="flex items-center justify-center gap-3 py-8">
           <div className="w-6 h-6 border-2 border-scripture-border border-t-scripture-accent rounded-full animate-spin"></div>
           <div className="text-scripture-muted text-sm">Loading theme tracker...</div>
@@ -159,7 +159,7 @@ export function ThemeTracker({ initialSearchTerm }: ThemeTrackerProps = {}) {
   
   if (!bookInfo) {
     return (
-      <div className="p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm">
+      <div className="p-4">
         <div className="text-scripture-muted">Book not found</div>
       </div>
     );
@@ -172,17 +172,17 @@ export function ThemeTracker({ initialSearchTerm }: ThemeTrackerProps = {}) {
   );
 
   return (
-    <div className="bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm space-y-3 p-4">
+    <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-scripture-text">{bookInfo.name} Themes</h2>
-        <div className="text-xs text-scripture-muted">{keywordData.length} keywords</div>
+        <div className="text-xs text-scripture-muted">{keywordData.length} key words</div>
       </div>
 
       <input
         type="text"
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
-        placeholder="Search keywords..."
+        placeholder="Search key words..."
         className="w-full px-3 py-1.5 text-sm bg-scripture-bg border border-scripture-border/50 rounded-lg text-scripture-text placeholder:text-scripture-muted focus:outline-none focus:ring-1 focus:ring-scripture-accent"
       />
 
@@ -190,7 +190,7 @@ export function ThemeTracker({ initialSearchTerm }: ThemeTrackerProps = {}) {
         <div className="text-center py-8 text-scripture-muted text-sm">
           No keywords found in this book.
           <br />
-          <span className="text-xs">Mark keywords in the text to see them tracked here.</span>
+          <span className="text-xs">Mark key words in the text to see them tracked here.</span>
         </div>
       ) : (
         <div className="flex -mx-4 px-4">

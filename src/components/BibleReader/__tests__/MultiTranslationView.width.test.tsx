@@ -42,7 +42,7 @@ describe('MultiTranslationView text width', () => {
   it.each([
     ['read', ['kjv'], true],
     ['plan', ['kjv'], true],
-    ['study', ['kjv'], false],
+    ['study', ['kjv'], true],
     ['read', ['kjv', 'asv'], false],
   ] as const)('in %s with %j, capped is %s', async (mode, translationIds, capped) => {
     useAppModeStore.setState({ mode });

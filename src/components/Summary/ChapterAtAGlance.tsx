@@ -207,7 +207,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
   
   if (isLoading) {
     return (
-      <div className="p-4">
+      <div className="py-4">
         <div className="flex items-center justify-center gap-3 py-8">
           <div className="w-6 h-6 border-2 border-scripture-border border-t-scripture-accent rounded-full animate-spin"></div>
           <div className="text-scripture-muted text-sm">Loading summary...</div>
@@ -223,7 +223,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
   const { title, headings, keywords, observations, theme, supportingPresetIds } = summary;
   
   return (
-    <div className="p-4 space-y-5 font-ui">
+    <div className="space-y-5 font-ui">
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-lg font-semibold text-scripture-text">
           {bookInfo?.name} {currentChapter}
@@ -483,7 +483,7 @@ export function ChapterAtAGlance({ onObservationClick, onOpenObservationTools }:
         <div className="text-center py-8 text-scripture-muted text-sm">
           No summary data available for this chapter yet.
           <br />
-          <span className="text-xs">Add chapter titles, headings, keywords, or observations to see them here.</span>
+          <span className="text-xs">Add chapter titles, headings, key words, or observations to see them here.</span>
         </div>
       )}
     </div>

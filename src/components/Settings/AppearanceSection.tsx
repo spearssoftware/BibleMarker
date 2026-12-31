@@ -75,7 +75,7 @@ export function AppearanceSection() {
       <div className="space-y-0">
         {isStudyMode && (
           <>
-          <div className="p-4">
+          <div className="py-4">
             <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Symbol Position</h3>
             <SegmentedControl<SymbolPosition>
               columns={2}
@@ -92,25 +92,25 @@ export function AppearanceSection() {
             </p>
           </div>
 
-          <hr className="mx-4 border-scripture-border/40" />
+          <hr className="border-scripture-border/40" />
 
-          <div className="p-4">
-            <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Multi-Word Keyword Marking</h3>
+          <div className="py-4">
+            <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Marking Phrases</h3>
             <SegmentedControl<MarkingStyle>
               columns={3}
-              ariaLabel="Default marking for multi-word keywords"
+              ariaLabel="Default marking for multi-word key words"
               value={defaultMultiWordMarking}
               onChange={handleDefaultMultiWordMarkingChange}
               options={MARKING_STYLE_OPTIONS}
             />
             <p className="text-xs text-scripture-muted mt-2">
-              The marking pre-selected when you create a keyword that spans more than one word, to tie the words together. You can still change it per keyword.
+              The marking pre-selected when you create a key word that spans more than one word, to tie the words together. You can still change it per key word.
             </p>
           </div>
 
-          <hr className="mx-4 border-scripture-border/40" />
+          <hr className="border-scripture-border/40" />
 
-          <div className="p-4">
+          <div className="py-4">
             <div className="flex items-baseline justify-between mb-3">
               <h3 className="text-base font-ui font-semibold text-scripture-text">Symbol Visibility</h3>
               <span className="text-xs font-ui text-scripture-muted tabular-nums">
@@ -137,9 +137,9 @@ export function AppearanceSection() {
             </p>
           </div>
 
-          <hr className="mx-4 border-scripture-border/40" />
+          <hr className="border-scripture-border/40" />
 
-          <div className="p-4">
+          <div className="py-4">
             <div className="flex items-baseline justify-between mb-3">
               <h3 className="text-base font-ui font-semibold text-scripture-text">Symbol Size</h3>
               <span className="text-xs font-ui text-scripture-muted tabular-nums">
@@ -163,11 +163,11 @@ export function AppearanceSection() {
             </p>
           </div>
 
-          <hr className="mx-4 border-scripture-border/40" />
+          <hr className="border-scripture-border/40" />
           </>
         )}
 
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Theme</h3>
           <SegmentedControl<Theme>
             columns={3}
@@ -181,9 +181,9 @@ export function AppearanceSection() {
           </p>
         </div>
 
-        <hr className="mx-4 border-scripture-border/40" />
+        <hr className="border-scripture-border/40" />
 
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Accessibility</h3>
           <div className="flex items-center justify-between">
             <div className="flex-1">

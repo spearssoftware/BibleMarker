@@ -28,6 +28,15 @@ Decided by Kevin before 4.0.0 shipped. It builds on the amendment above and wins
 - Shortcuts are ⌘1 for Read, ⌘2 for Plan and ⌘3 for Study.
 - The upgrade rule is unchanged; it never seeds Plan.
 
+## Amendment, 2026-12-31: navy and cream redesign
+
+Names and layout only; the modes and their gates stay as they are. It wins where the text below differs.
+
+- The "Study Tools" panel is called "Look Up".
+- The word menu reads "Use a key word's mark", "New key word", "Add to a key word", "Person", "Place", "Observation" and "Look up this word". They do what "Apply Key Word", "Key Word", "Add as a Match", "Add Person", "Add Place", "Observe" and "Study Tools" did.
+- Settings takes the whole page where a panel would sit below the text, and has no pin there.
+- One translation in Study goes without the translation band and keeps the reading column width, as in Read.
+
 ## Problem and goals
 
 The app has one boolean, `inductiveToolsEnabled`, and a Discover panel added to a study-tool shell. Nothing tells a reader which parts belong together, and study controls show in every view. The owner wants three modes:

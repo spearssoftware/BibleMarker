@@ -32,7 +32,7 @@ export function SheetAction({ icon: Glyph, label, ariaLabel, onSelect, expanded,
         e.stopPropagation();
         onSelect();
       }}
-      className={`flex min-h-[52px] min-w-0 items-center justify-center gap-2 rounded-2xl px-2 py-2 font-ui text-sm font-medium
+      className={`flex min-h-[52px] min-w-0 items-center justify-center gap-1.5 rounded-2xl px-1 py-2 font-ui text-[13px] font-medium
                   transition-colors
                   ${expanded
                     ? 'bg-scripture-accent text-scripture-onAccent'

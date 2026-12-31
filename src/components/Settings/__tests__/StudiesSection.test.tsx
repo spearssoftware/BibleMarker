@@ -24,7 +24,7 @@ import { StudiesSection } from '../StudiesSection';
 import { useStudyStore } from '@/stores/studyStore';
 
 function myBibleRow(): HTMLElement {
-  return screen.getByText('My Bible').closest('div.p-4') as HTMLElement;
+  return screen.getByText('My Bible').closest('div.py-3') as HTMLElement;
 }
 
 describe('StudiesSection', () => {

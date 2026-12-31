@@ -178,7 +178,7 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
 
   if (isLoading) {
     return (
-      <div className="p-4">
+      <div className="py-4">
         <div className="flex items-center justify-center gap-3 py-8">
           <div className="w-6 h-6 border-2 border-scripture-border border-t-scripture-accent rounded-full animate-spin"></div>
           <div className="text-scripture-muted text-sm">Loading book overview...</div>
@@ -189,7 +189,7 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
 
   if (!bookInfo) {
     return (
-      <div className="p-4">
+      <div className="py-4">
         <div className="text-scripture-muted">Book not found</div>
       </div>
     );
@@ -197,8 +197,8 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4 px-4 pt-4 flex-shrink-0">
-        <h2 className="text-lg font-semibold text-scripture-text">{bookInfo.name} Overview</h2>
+      <div className="flex items-center justify-between mb-1 font-ui">
+        <h2 className="text-[13px] font-semibold text-scripture-muted">{bookInfo.name}, {chapterCount} chapters</h2>
         <div className="flex items-center gap-3">
           {hasYearData && (
             <Checkbox
@@ -207,11 +207,10 @@ export function BookOverview({ onChapterClick }: BookOverviewProps = {}) {
               onChange={(e) => setChronological(e.target.checked)}
             />
           )}
-          <div className="text-sm text-scripture-muted">{chapterCount} chapters</div>
         </div>
       </div>
 
-      <div className="px-4 pb-4">
+      <div>
         <div className="divide-y divide-scripture-border/40">
           {displaySummaries.map(summary => {
             const hasData = summary.title || summary.headingCount > 0 || summary.keywordCount > 0 || summary.observationCount > 0;

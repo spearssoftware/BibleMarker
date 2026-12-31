@@ -62,7 +62,8 @@ describe('ApplicationWorksheet review prompt', () => {
       { id: 'a1', verseRef: { book: 'John', chapter: 3, verse: 16 }, teaching: 'God gives.', createdAt: now, updatedAt: now },
     ];
     renderForm(false);
-    await userEvent.click(await screen.findByTitle('Edit entry'));
+    await userEvent.click(await screen.findByRole('button', { name: /^Actions for/ }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     await userEvent.type(screen.getByLabelText('Teaching'), ' Freely.');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(db.entries[0].teaching).toBe('God gives. Freely.'));

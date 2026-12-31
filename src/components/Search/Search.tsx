@@ -255,7 +255,7 @@ export function Search({ onClose, onNavigate }: SearchProps) {
                     onClick={() => handleSelectResult(result)}
                     className={`w-full rounded-xl px-2 py-3 text-left transition-colors
                               ${isSelected ? 'bg-scripture-accent/15' : 'hover:bg-scripture-elevated'}`}
-                    aria-label={result.type === 'keyword' ? `${result.keywordWord} keyword` : `${bookInfo?.name || result.book} ${result.chapter}:${result.verse} - ${result.type}`}
+                    aria-label={result.type === 'keyword' ? `${result.keywordWord} key word` : `${bookInfo?.name || result.book} ${result.chapter}:${result.verse} - ${result.type}`}
                     aria-selected={isSelected}
                   >
                     <div className="flex items-start gap-3">
@@ -272,7 +272,7 @@ export function Search({ onClose, onNavigate }: SearchProps) {
                             </span>
                           ) : null}
                           <span className="text-[13px] text-scripture-muted">
-                            {result.subType || result.type.replace('-', ' ')}
+                            {result.subType || (result.type === 'keyword' ? 'key word' : result.type.replace('-', ' '))}
                           </span>
                           {result.type === 'keyword' && result.context && (
                             <span className="text-xs text-scripture-muted">· {result.context}</span>

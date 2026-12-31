@@ -576,7 +576,7 @@ export function DataSection() {
       <div role="tabpanel" id="settings-tabpanel-data" aria-labelledby="settings-tab-data">
       <div className="space-y-0">
         {/* Sync Section */}
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-1">Sync across devices</h3>
           <p className="text-sm text-scripture-muted mb-4">
             Sign in to keep your studies saved online and up to date on every device you use. This is the easiest way to keep your work safe.
@@ -658,13 +658,13 @@ export function DataSection() {
           )}
         </div>
 
-        <hr className="mx-4 border-scripture-border/40" />
+        <hr className="border-scripture-border/40" />
 
         {/* Backup & Restore Section */}
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-1">Save a backup file</h3>
           <p className="text-sm text-scripture-muted mb-4">
-            Save a copy of everything (your keywords, notes, studies, and highlights) to a single file you can keep somewhere safe, like iCloud Drive or Google Drive, or move to another device. Use Restore to bring that data back later.
+            Save a copy of everything (your key words, notes, studies, and highlights) to a single file you can keep somewhere safe, like iCloud Drive or Google Drive, or move to another device. Use Restore to bring that data back later.
           </p>
 
           {importStep === 'select' && (
@@ -694,7 +694,7 @@ export function DataSection() {
                   ) : (
                     <>
                       <ExportIcon size={18} aria-hidden />
-                      <span>Export Data Backup (JSON)</span>
+                      <span>Save Backup</span>
                     </>
                   )}
                 </Button>
@@ -711,7 +711,7 @@ export function DataSection() {
                   ) : (
                     <>
                       <ArrowCounterClockwiseIcon size={18} aria-hidden />
-                      <span>Restore from Backup</span>
+                      <span>Restore</span>
                     </>
                   )}
                 </Button>
@@ -824,10 +824,10 @@ export function DataSection() {
           )}
         </div>
 
-        <hr className="mx-4 border-scripture-border/40" />
+        <hr className="border-scripture-border/40" />
 
         {/* Auto-Backup Section */}
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-1">Automatic backups</h3>
           <p className="text-sm text-scripture-muted mb-4">
             BibleMarker automatically saves recent snapshots of your data on this device, so you can go back to an earlier point if something goes wrong. These are kept separately from the main database.
@@ -1032,9 +1032,9 @@ export function DataSection() {
           </div>
         </div>
 
-        <hr className="mx-4 border-scripture-border/40" />
+        <hr className="border-scripture-border/40" />
 
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-1">Clear data</h3>
           <p className="text-sm text-scripture-muted mb-4">
             Permanently remove data from this device. Back up first if you might want it later.
@@ -1080,10 +1080,10 @@ export function DataSection() {
           </div>
         </div>
 
-        <hr className="mx-4 border-scripture-border/40" />
+        <hr className="border-scripture-border/40" />
 
         {/* Privacy Section */}
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-1">Privacy</h3>
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
