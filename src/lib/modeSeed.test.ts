@@ -137,4 +137,15 @@ describe('seedAppMode', () => {
     expect(useAppModeStore.getState().mode).toBe('study');
     expect(await sentEvents()).toEqual([]);
   });
+
+  it.each(['section_headings', 'chapter_titles', 'studies', 'observation_lists', 'interpretations'])(
+    'seeds Study when the only work is in %s',
+    async table => {
+      vi.mocked(countRows).mockImplementation(async name => (name === table ? 1 : 0));
+
+      await seedAppMode(makePrefs());
+
+      expect(useAppModeStore.getState().mode).toBe('study');
+    }
+  );
 });

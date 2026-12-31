@@ -1090,9 +1090,11 @@ export function DataSection() {
               <div className="font-ui font-medium text-scripture-text mb-1">Share anonymous usage data</div>
               <p className="text-xs text-scripture-muted">
                 Off by default. When on, BibleMarker sends a small count of which discovery
-                features you use (for example "opened Discover" or "turned on the connecting-words lens"), plus the app
+                features you see and use (for example "opened Discover" or "turned on the connecting-words lens"),
+                which of Read, Plan and Study you're in when it changes, and starting a reading plan or finishing a day of one, plus the app
                 version, platform, and a random per-launch session id. It never includes what
                 you are reading, your markings, notes, or account. You can turn this off at any time.
+                If you sync, this choice applies to all your devices.
               </p>
             </div>
             <ToggleSwitch

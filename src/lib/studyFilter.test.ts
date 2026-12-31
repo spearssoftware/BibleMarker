@@ -6,6 +6,7 @@ import {
   filterAnnotationsForMode,
   isReadingMark,
 } from './studyFilter';
+import { makeHighlightAnnotation } from './__test__/factories';
 import type { MarkingPreset } from '@/types';
 import type { Annotation, TextAnnotation } from '@/types';
 
@@ -57,6 +58,23 @@ describe('filterPresetsByStudy', () => {
     ];
     const result = filterPresetsByStudy(presets, 'study-a');
     expect(result.map((p) => p.id)).toEqual(['1', '2']);
+  });
+});
+
+describe('marks whose study has been deleted', () => {
+  const mark = makeHighlightAnnotation({ studyId: 'gone' });
+  const visible = (activeStudyId: string | null, studyIds?: Set<string>) =>
+    filterAnnotationsByStudy([mark], new Map(), activeStudyId, studyIds).length === 1;
+
+  it('belong to no study', () => {
+    expect(visible(null, new Set(['other']))).toBe(true);
+    expect(visible('other', new Set(['other']))).toBe(false);
+  });
+
+  it('stay with their study while it exists, or until the studies have loaded', () => {
+    expect(visible(null, new Set(['gone']))).toBe(false);
+    expect(visible('gone', new Set(['gone']))).toBe(true);
+    expect(visible(null)).toBe(false);
   });
 });
 

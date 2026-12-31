@@ -9,6 +9,7 @@ import type { TextAnnotation, SymbolAnnotation } from '@/types';
 import type { VerseRef } from '@/types';
 import { presetHasDecoration, isCommonPronoun, matchesPreset } from '@/types';
 import { getDebugFlagsSync } from '@/lib/debug';
+import { realignRange } from '@/lib/realignMarks';
 
 /**
  * Split text into words with their positions
@@ -219,7 +220,11 @@ export function findKeywordMatches(
   if (exclusions) {
     for (const ex of exclusions) {
       if (ex.book === verseRef.book && ex.chapter === verseRef.chapter) {
-        const offsetKey = ex.startOffset !== undefined ? `|${ex.startOffset}` : '';
+        const startOffset =
+          ex.startOffset !== undefined && ex.verse === verseRef.verse
+            ? realignRange(verseText, ex.matchedText, ex.startOffset, ex.startOffset + ex.matchedText.length)?.start ?? ex.startOffset
+            : ex.startOffset;
+        const offsetKey = startOffset !== undefined ? `|${startOffset}` : '';
         exclusionKeys.add(`${ex.presetId}|${ex.verse}|${ex.matchedText}${offsetKey}`);
       }
     }

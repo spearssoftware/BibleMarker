@@ -6,24 +6,28 @@
 
 import { CheckIcon, XIcon } from '@phosphor-icons/react';
 import { useState, useRef, useEffect } from 'react';
+import type { InlineDraft } from '@/hooks/useInlineDrafts';
 
 interface SectionHeadingCreatorProps {
   verseNum: number;
+  draft: InlineDraft;
   onSave: (title: string) => void;
   onCancel: () => void;
 }
 
 export function SectionHeadingCreator({ 
   verseNum,
+  draft,
   onSave, 
   onCancel 
 }: SectionHeadingCreatorProps) {
-  const [editText, setEditText] = useState('');
+  const [editText, setEditText] = useState(draft.read);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // Focus the input when component mounts
-    inputRef.current?.focus();
+    // Reopening a draft on the way back to its chapter must not raise the keyboard.
+    if (!draft.read()) inputRef.current?.focus();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
   }, []);
 
   const handleSave = () => {
@@ -54,7 +58,7 @@ export function SectionHeadingCreator({
         ref={inputRef}
         type="text"
         value={editText}
-        onChange={(e) => setEditText(e.target.value)}
+        onChange={(e) => { setEditText(e.target.value); draft.write(e.target.value); }}
         onKeyDown={handleKeyDown}
         onBlur={handleSave}
         className="flex-1 bg-scripture-elevated border border-scripture-border/50 rounded px-3 py-1.5
