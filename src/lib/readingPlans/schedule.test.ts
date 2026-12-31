@@ -29,7 +29,8 @@ describe('selection', () => {
     expect(isValidScope({ kind: 'book', bookId: 'John' })).toBe(true);
     expect(isValidScope({ kind: 'book', bookId: 'Nope' })).toBe(false);
     expect(isValidScope({ kind: 'book' })).toBe(false);
-    expect(isValidScope({ kind: 'chronological' })).toBe(false);
+    expect(isValidScope({ kind: 'chronological' })).toBe(true);
+    expect(isValidScope({ kind: 'topical' })).toBe(false);
     expect(isValidScope(null)).toBe(false);
     expect(isValidScope('bible')).toBe(false);
   });
@@ -38,6 +39,35 @@ describe('selection', () => {
     expect(selectionChapters({ kind: 'bible' })).toHaveLength(1189);
     expect(selectionChapters({ kind: 'ot' })).toHaveLength(929);
     expect(selectionChapters({ kind: 'nt' })).toHaveLength(260);
+  });
+});
+
+describe('chronological order', () => {
+  const chapters = selectionChapters({ kind: 'chronological' });
+  const keys = chapters.map((c) => `${c.bookId} ${c.chapter}`);
+  const expectOrder = (...refs: string[]) => {
+    const positions = refs.map((ref) => keys.indexOf(ref));
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  };
+
+  it('has every chapter of the Bible exactly once', () => {
+    const all = selectionChapters({ kind: 'bible' }).map((c) => `${c.bookId} ${c.chapter}`);
+    expect(keys).toHaveLength(all.length);
+    expect(new Set(keys)).toEqual(new Set(all));
+  });
+
+  it('puts chapters beside the events they belong to', () => {
+    expectOrder('Gen 11', 'Job 1', 'Gen 12');
+    expectOrder('2Sam 12', 'Ps 51', '2Sam 13');
+    expectOrder('2Kgs 17', 'Isa 36', '2Kgs 25', 'Lam 1', 'Ezra 1', 'Hag 1', 'Ezra 6', 'Esth 1', 'Ezra 7');
+    expectOrder('Mal 4', 'Luke 1', 'Matt 28', 'Acts 1', 'Acts 18', '1Thess 1', 'Acts 28', 'Rev 22');
+  });
+
+  it('never moves, because plans people have started depend on it', () => {
+    let hash = 0;
+    for (const char of keys.join()) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+    expect(hash).toBe(1834866124);
   });
 });
 
@@ -53,6 +83,7 @@ describe('generateSchedule', () => {
 
   const scopes: ReadingPlanScope[] = [
     { kind: 'bible' },
+    { kind: 'chronological' },
     { kind: 'ot' },
     { kind: 'nt' },
     { kind: 'book', bookId: 'Ps' },

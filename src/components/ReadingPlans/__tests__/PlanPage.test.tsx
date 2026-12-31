@@ -111,6 +111,13 @@ describe('PlanPage', () => {
     expect(heading()).toBe("Today's reading");
   });
 
+  it('starts the suggested chronological plan', async () => {
+    await mountPage();
+    click(/^Chronological Bible/);
+    click('Start plan');
+    expect(await screen.findByText('Chronological Bible in 365 days · Day 1')).toBeTruthy();
+  });
+
   it('starts a plan of the reader\'s own, checking the number of days', async () => {
     await mountPage();
     click('Choose my own');

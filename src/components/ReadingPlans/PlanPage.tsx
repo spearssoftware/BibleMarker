@@ -10,17 +10,19 @@ import { PageHeading } from './PageHeading';
 import { PlanCard } from './PlanCard';
 import { PlanDetail } from './PlanDetail';
 import { PlanToday } from './PlanToday';
+import { defaultDays } from './suggestedDays';
 
 type View =
   | { kind: 'today' }
   | { kind: 'list' }
-  | { kind: 'new'; scope?: ReadingPlanScope; days?: number }
+  | { kind: 'new'; scope?: ReadingPlanScope }
   | { kind: 'detail'; planId: string; day?: number; from: 'today' | 'list' };
 
-const STARTERS: { label: string; scope: ReadingPlanScope; days: number }[] = [
-  { label: 'Whole Bible', scope: { kind: 'bible' }, days: 365 },
-  { label: 'New Testament', scope: { kind: 'nt' }, days: 90 },
-  { label: 'John', scope: { kind: 'book', bookId: 'John' }, days: 21 },
+const STARTERS: { label: string; scope: ReadingPlanScope }[] = [
+  { label: 'Whole Bible', scope: { kind: 'bible' } },
+  { label: 'Chronological Bible', scope: { kind: 'chronological' } },
+  { label: 'New Testament', scope: { kind: 'nt' } },
+  { label: 'John', scope: { kind: 'book', bookId: 'John' } },
 ];
 
 const Scroller = ({ children }: { children: ReactNode }) => (
@@ -76,7 +78,6 @@ export function PlanPage() {
           <PageHeading>New plan</PageHeading>
           <NewPlanForm
             initialScope={view.scope}
-            initialDays={view.days}
             onCancel={showToday}
             onCreated={showToday}
           />
@@ -106,16 +107,16 @@ export function PlanPage() {
             Pick what to read and how many days to take. Each day's chapters will be waiting here.
           </p>
           <ul className="space-y-3">
-            {STARTERS.map(({ label, scope, days }) => (
+            {STARTERS.map(({ label, scope }) => (
               <li key={label}>
                 <button
                   type="button"
-                  onClick={() => setView({ kind: 'new', scope, days })}
+                  onClick={() => setView({ kind: 'new', scope })}
                   className="w-full flex items-center justify-between gap-3 rounded-2xl border border-scripture-border/50 bg-scripture-surface px-5 py-4 text-left hover:bg-scripture-elevated transition-colors"
                 >
                   <span className="text-lg font-medium text-scripture-text">{label}</span>
                   <span className="text-scripture-muted">
-                    {days} days <span aria-hidden>›</span>
+                    {defaultDays(scope)} days <span aria-hidden>›</span>
                   </span>
                 </button>
               </li>

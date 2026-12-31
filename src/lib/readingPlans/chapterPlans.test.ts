@@ -49,6 +49,14 @@ describe('chapterPlanEntries', () => {
     expect(last).toMatchObject({ nextInDay: null });
   });
 
+  it('follows the plan into another book when the day mixes books', () => {
+    const chronological = plan({ scope: { kind: 'chronological' }, days: 365 });
+    const done = [1, 2, 3].map((day) => row('p1', day));
+    expect(entries([chronological], done, 'Gen', 11)).toMatchObject([
+      { day: 4, nextInDay: { bookId: 'Job', chapter: 1 } },
+    ]);
+  });
+
   it('offers a day picked out of order on its own chapters until it is complete', () => {
     const at = (chapter: number, dayRows: ReadingPlanDay[] = []) =>
       chapterPlanEntries({
