@@ -5,7 +5,7 @@
  * This panel is for active recording/input tools during the observation phase.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useListStore } from '@/stores/listStore';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useStudyStore } from '@/stores/studyStore';
@@ -133,12 +133,14 @@ export function ObservationToolsPanel({
   const [customChapter, setCustomChapter] = useState('');
   const [customVerse, setCustomVerse] = useState('');
 
-  // Show lists scoped to current study and book (no chapter filter)
-  const displayLists = lists.filter(l => {
+  // Show lists scoped to current study and book (no chapter filter). Memoized
+  // because the verse-text effect below depends on it and sets state: a new
+  // array on every render would re-run that effect forever.
+  const displayLists = useMemo(() => lists.filter(l => {
     const studyMatch = l.studyId == null || l.studyId === activeStudyId;
     const bookMatch = l.scope?.book == null || l.scope.book === currentBook;
     return studyMatch && bookMatch;
-  });
+  }), [lists, activeStudyId, currentBook]);
 
   // Update activeTab when initialTab changes (e.g., when opened from quick action)
   useEffect(() => {
