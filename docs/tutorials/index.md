@@ -39,7 +39,7 @@ Recommended viewing order. Status: `scripted` → `recorded` → `published`.
 | 01 | Getting Started | [01-getting-started.md](01-getting-started.md) | ~2min | scripted | — |
 | 02 | Accounts & Sync | [02-accounts-sync.md](02-accounts-sync.md) | ~2min | planned | — |
 | 03 | Create a Study | [03-create-a-study.md](03-create-a-study.md) | ~90s | planned | — |
-| 04 | Marking Key words | [04-marking-keywords.md](04-marking-keywords.md) | ~2min | scripted | — |
+| 04 | Marking Key Words | [04-marking-keywords.md](04-marking-keywords.md) | ~2min | scripted | — |
 | 05 | People, Places & Time | [05-people-places-time.md](05-people-places-time.md) | ~2min | planned | — |
 | 06 | Lists & Flow | [06-lists-and-flow.md](06-lists-and-flow.md) | ~2min | planned | — |
 | 07 | The Analyze Tab | [07-analyze-tab.md](07-analyze-tab.md) | ~2min | planned | — |

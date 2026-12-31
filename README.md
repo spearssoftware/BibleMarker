@@ -172,7 +172,7 @@ biblemarker/
 The app includes toggleable debug logging for development:
 
 1. Go to **Settings → Help → Debug Logging**
-2. Enable "Key word Matching" or "Verse Text Rendering"
+2. Enable "Key Word Matching" or "Verse Text Rendering"
 3. Open browser/dev console to see detailed logs
 
 This is useful for troubleshooting key word matching issues or rendering problems.

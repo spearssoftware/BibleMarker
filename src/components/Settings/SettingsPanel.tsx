@@ -177,7 +177,7 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                 <div className="mb-4">
                   <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Developer</h3>
                   <p className="text-xs text-scripture-muted mb-4">
-                    Enable detailed console logging for debugging keyword matching and verse rendering issues.
+                    Enable detailed console logging for debugging key word matching and verse rendering issues.
                   </p>
                   
                   <div className="space-y-3">

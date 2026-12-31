@@ -347,7 +347,7 @@ export async function renderObservationIntoDoc(doc: JsPDFDoc, input: BuildObserv
     return markCountFor(p) > 0 || usedPresetIds.has(p.id); // global keyword: only if used here
   });
   if (legend.length > 0) {
-    writer.sectionHeading('Keywords');
+    writer.sectionHeading('Key Words');
     for (const p of legend) {
       const count = markCountFor(p);
       const meta = [p.category ? capitalize(p.category) : null, count ? `${count} marked` : null]

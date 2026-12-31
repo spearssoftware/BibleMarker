@@ -912,7 +912,7 @@ function KeyWordEditor({
                       ${symbol === key ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
                     title={key}
                   >
-                    <SymbolIcon symbol={key} size={18} color={color ? markInk(color) : undefined} />
+                    <SymbolIcon symbol={key} size={18} color={color && symbol !== key ? markInk(color) : undefined} />
                   </button>
                 ))}
               </div>
