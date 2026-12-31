@@ -16,6 +16,7 @@ import type {
 import { BibleApiError } from './types';
 import type { VerseRef, WordStrongs } from '@/types';
 import { getVerseCount, BIBLE_BOOKS } from '@/types';
+import { noteRestoredSpaces } from '@/lib/realignMarks';
 import { loadFromZip, getVerseRaw, type SwordModuleFiles } from './sword-ztext';
 
 /** Copyright text for NASB editions */
@@ -32,6 +33,8 @@ interface SwordModuleInfo {
   abbreviation: string;
   /** URL for single-zip download (most modules) */
   downloadUrl?: string;
+  /** The module's data has no spaces around added (italicized) words, so reading it must put them in. */
+  addedWordsUnspaced?: boolean;
   /** Resource filename for modules bundled with the app */
   bundledResource?: string;
   /**
@@ -106,6 +109,7 @@ const MODULE_REGISTRY: SwordModuleInfo[] = [
     abbreviation: 'ASV',
     downloadUrl: `${CROSSWIRE_BASE}/ASV.zip`,
     bundledResource: 'sword-ASV.zip',
+    addedWordsUnspaced: true,
     copyright: null,
     copyrightUrl: null,
     language: 'en',
@@ -188,6 +192,28 @@ export function stripOsis(text: string): string {
     result = result.replace(/<[^>]+>/g, '');
   } while (result !== previous);
   return result.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Put back the space a module is missing on either side of an added word, as in
+ * `who</w><transChange type="added"><w>is</w></transChange><w>against`. Text
+ * that already has a space or a hyphen there is left alone.
+ */
+export function spaceAddedWords(osisText: string): string {
+  return osisText.replace(
+    /([\p{L}\p{N}’])((?:<[^>]+>)*<\/?transChange\b[^>]*>(?:<[^>]+>)*)(?=[\p{L}\p{N}])/gu,
+    '$1$2 '
+  );
+}
+
+/** A verse's plain text, with any known fault in the module's data corrected. */
+function verseText(moduleId: string, raw: string): string {
+  if (!getModuleInfo(moduleId)?.addedWordsUnspaced) return stripOsis(raw);
+  const spaced = spaceAddedWords(raw);
+  const text = stripOsis(spaced);
+  // Marks made before the spaces were restored need to know where they went.
+  if (spaced !== raw) noteRestoredSpaces(stripOsis(raw), text);
+  return text;
 }
 
 /** Extract cross-references from OSIS XML */
@@ -539,7 +565,7 @@ export async function searchModuleText(
       const verseCount = getVerseCount(book.id, ch);
       for (let v = 1; v <= verseCount; v++) {
         const raw = getVerseRaw(files, book.id, ch, v, bufCache);
-        const text = stripOsis(raw);
+        const text = verseText(moduleId, raw);
         if (!text) continue;
 
         const lowerText = text.toLowerCase();
@@ -606,7 +632,7 @@ class SwordClient implements BibleApiClient {
     for (let v = 1; v <= verseCount; v++) {
       const raw = getVerseRaw(files, book, chapter, v, bufCache);
       const words = raw.includes('lemma="strong:') ? extractWordsWithStrongs(raw) : undefined;
-      const text = stripOsis(raw);
+      const text = verseText(moduleId, raw);
       if (v === 1) {
         console.log(`[SWORD] ${moduleId} ${book} ${chapter}:1 raw=${raw.substring(0, 80)}... text=${text.substring(0, 80)}...`);
       }
@@ -639,7 +665,7 @@ class SwordClient implements BibleApiClient {
     const files = await ensureLoaded(moduleId);
     const bufCache = getBufferCache(moduleId);
     const raw = getVerseRaw(files, ref.book, ref.chapter, ref.verse, bufCache);
-    const text = stripOsis(raw);
+    const text = verseText(moduleId, raw);
     return { book: ref.book, chapter: ref.chapter, verse: ref.verse, text, html: text };
   }
 
@@ -650,7 +676,7 @@ class SwordClient implements BibleApiClient {
     const verses: VerseResponse[] = [];
     for (let v = startRef.verse; v <= endRef.verse; v++) {
       const raw = getVerseRaw(files, startRef.book, startRef.chapter, v, bufCache);
-      const text = stripOsis(raw);
+      const text = verseText(moduleId, raw);
       if (text) {
         verses.push({ book: startRef.book, chapter: startRef.chapter, verse: v, text, html: text });
       }

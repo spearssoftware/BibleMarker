@@ -6,6 +6,7 @@
 
 import { CheckIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
+import type { InlineDraft } from '@/hooks/useInlineDrafts';
 import type { SectionHeading } from '@/types';
 
 interface SectionHeadingEditorProps {
@@ -18,6 +19,8 @@ interface SectionHeadingEditorProps {
    */
   isEditing?: boolean;
   onEditingChange?: (editing: boolean) => void;
+  /** Keeps typed text while this editor is off the page. */
+  draft?: InlineDraft;
   onSave?: (heading: SectionHeading) => void;
   onDelete?: (id: string) => void;
   readOnly?: boolean;
@@ -27,17 +30,21 @@ export function SectionHeadingEditor({
   heading,
   isEditing: isEditingProp,
   onEditingChange,
+  draft,
   onSave,
   onDelete,
   readOnly
 }: SectionHeadingEditorProps) {
   const [localEditing, setLocalEditing] = useState(false);
   const isEditing = isEditingProp ?? localEditing;
+  // Text brought back from a draft must not raise the keyboard.
+  const [resumed, setResumed] = useState(() => !!draft?.read());
   const setIsEditing = (editing: boolean) => {
+    if (!editing) setResumed(false);
     setLocalEditing(editing);
     onEditingChange?.(editing);
   };
-  const [editText, setEditText] = useState(heading.title);
+  const [editText, setEditText] = useState(() => draft?.read() || heading.title);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Sync editText when heading prop changes (but not while editing)
@@ -86,13 +93,13 @@ export function SectionHeadingEditor({
         <input
           type="text"
           value={editText}
-          onChange={(e) => setEditText(e.target.value)}
+          onChange={(e) => { setEditText(e.target.value); draft?.write(e.target.value); }}
           onKeyDown={handleKeyDown}
           onBlur={handleSave}
           className="flex-1 bg-scripture-elevated border border-scripture-border rounded px-3 py-2
                      text-scripture-text font-ui text-sm focus:outline-none focus:border-scripture-accent"
           placeholder="Enter section heading..."
-          autoFocus
+          autoFocus={!resumed}
         />
         <button
           onClick={handleSave}

@@ -141,6 +141,9 @@ export function ExportPopover({ translation, book, chapter, verses, onClose, tri
         exclusions,
         activeStudyId,
         isStudyMode,
+        studyIds: useStudyStore.getState().studiesLoaded
+          ? new Set(useStudyStore.getState().studies.map((s) => s.id))
+          : undefined,
       };
 
       // Both selected → one combined PDF. Otherwise the single chosen section.

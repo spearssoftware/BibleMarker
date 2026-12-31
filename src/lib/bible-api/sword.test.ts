@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stripOsis, extractCrossRefs, extractWordsWithStrongs } from './sword';
+import { stripOsis, spaceAddedWords, extractCrossRefs, extractWordsWithStrongs } from './sword';
 
 describe('stripOsis', () => {
   it('returns empty string for empty input', () => {
@@ -49,6 +49,28 @@ describe('stripOsis', () => {
   it('strips cross-reference notes', () => {
     const osis = 'God<note type="crossReference"><reference osisRef="Gen.1.1">Gen 1:1</reference></note> said';
     expect(stripOsis(osis)).toBe('God said');
+  });
+});
+
+describe('spaceAddedWords', () => {
+  const read = (osis: string) => stripOsis(spaceAddedWords(osis));
+  const added = (text: string) => `<transChange type="added"><w lemma="strong:G2316">${text}</w></transChange>`;
+
+  it('puts the missing spaces around added words', () => {
+    expect(read(`<w>If</w> <w>God</w>${added('is')}<w>for</w> <w>us</w>, <w>who</w>${added('is')}<w>against</w> <w>us</w>?`))
+      .toBe('If God is for us, who is against us?');
+    expect(read(`goats’${added('hair')}for`)).toBe('goats’ hair for');
+  });
+
+  it('leaves text that is already spaced, hyphenated or punctuated alone', () => {
+    expect(read(`was ${added('the')} son`)).toBe('was the son');
+    expect(read(`first-${added('fruits')}, <w>and</w>`)).toBe('first-fruits, and');
+    expect(read(`(${added('For')} the men`)).toBe('(For the men');
+    expect(read(`the ${added('stone')}-heap`)).toBe('the stone-heap');
+  });
+
+  it('does not split words outside an added one', () => {
+    expect(read('<w>day</w><w>time</w>')).toBe('daytime');
   });
 });
 

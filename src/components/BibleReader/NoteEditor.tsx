@@ -6,6 +6,7 @@
 
 import { NoteIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
+import type { InlineDraft } from '@/hooks/useInlineDrafts';
 import type { Note } from '@/types';
 import { Button, Textarea } from '@/components/shared';
 
@@ -21,6 +22,8 @@ interface NoteEditorProps {
    */
   isEditing?: boolean;
   onEditingChange?: (editing: boolean) => void;
+  /** Keeps typed text while this editor is off the page. */
+  draft?: InlineDraft;
   onSave?: (note: Note) => void;
   onDelete?: (id: string) => void;
 }
@@ -29,16 +32,20 @@ export function NoteEditor({
   note,
   isEditing: isEditingProp,
   onEditingChange,
+  draft,
   onSave,
   onDelete
 }: NoteEditorProps) {
   const [localEditing, setLocalEditing] = useState(false);
   const isEditing = isEditingProp ?? localEditing;
+  // Text brought back from a draft must not raise the keyboard.
+  const [resumed, setResumed] = useState(() => !!draft?.read());
   const setIsEditing = (editing: boolean) => {
+    if (!editing) setResumed(false);
     setLocalEditing(editing);
     onEditingChange?.(editing);
   };
-  const [editContent, setEditContent] = useState(note.content);
+  const [editContent, setEditContent] = useState(() => draft?.read() || note.content);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Sync editContent when note prop changes (but not while editing)
@@ -89,12 +96,12 @@ export function NoteEditor({
           <div className="flex-1 min-w-0">
             <Textarea
               value={editContent}
-              onChange={(e) => setEditContent(e.target.value)}
+              onChange={(e) => { setEditContent(e.target.value); draft?.write(e.target.value); }}
               onKeyDown={handleKeyDown}
               onBlur={handleSave}
               className="w-full min-h-[80px]"
               placeholder="Enter your note..."
-              autoFocus
+              autoFocus={!resumed}
             />
           </div>
         </div>
