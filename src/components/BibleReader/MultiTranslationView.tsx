@@ -827,7 +827,11 @@ export function MultiTranslationView() {
             {translationBand}
           </>
         )}
-          <div key={layoutKey} ref={setVerseContentEl} className={`px-6 py-4 space-y-1.5`}>
+          <div
+            key={layoutKey}
+            ref={setVerseContentEl}
+            className={`px-6 py-4 space-y-1.5${readHides && translationList.length === 1 ? ' max-w-2xl mx-auto' : ''}`}
+          >
             {sortedVerseNumbers.map(verseNum => {
               const heading = getHeadingBefore(verseNum);
               const verseNotes = getVerseNotes(verseNum);
