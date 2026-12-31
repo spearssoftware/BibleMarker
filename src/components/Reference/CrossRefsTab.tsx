@@ -71,10 +71,8 @@ export function CrossRefsTab({ initialVerse }: CrossRefsTabProps) {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-[13px] text-scripture-muted">
-              {showAll ? allRefs.length : crossRefs.length} cross-reference{crossRefs.length !== 1 ? 's' : ''}
-              {!showAll && allRefs.length > crossRefs.length && (
-                <span className="text-scripture-muted"> of {allRefs.length}</span>
-              )}
+              {crossRefs.length < allRefs.length && `${crossRefs.length} of `}
+              {allRefs.length} cross-reference{allRefs.length !== 1 ? 's' : ''}
             </p>
             <SegmentedControl
               options={[{ value: 'top', label: 'Top' }, { value: 'all', label: 'All' }]}
