@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { ChapterPlanEntry } from '@/lib/readingPlans';
 import { bookName } from '@/lib/readingPlans';
 import { Button } from '@/components/shared';
@@ -13,8 +14,20 @@ interface ReaderPlanEndActionsProps {
 
 /** What each plan offers at the end of the chapter, stacked in list order. */
 export function ReaderPlanEndActions({ entries, onComplete, pending }: ReaderPlanEndActionsProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const countRef = useRef(entries.length);
+
+  // Completing one of two plans removes the pressed button; its focus goes to the plan that is left.
+  useEffect(() => {
+    const removed = entries.length < countRef.current;
+    countRef.current = entries.length;
+    if (removed && document.activeElement === document.body) {
+      ref.current?.querySelector('button')?.focus({ preventScroll: true });
+    }
+  }, [entries.length]);
+
   return (
-    <div className="select-none mt-6 space-y-4" data-reader-plan-actions>
+    <div ref={ref} className="select-none mt-6 space-y-4" data-reader-plan-actions>
       {entries.map(({ planId, name, day, nextInDay }) => (
         <section key={planId} aria-label={name} className="space-y-2">
           {/* Two plans on one chapter would otherwise show two buttons that look the same. */}

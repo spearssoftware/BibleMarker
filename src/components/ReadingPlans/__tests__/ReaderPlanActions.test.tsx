@@ -70,6 +70,21 @@ describe('reader plan end actions', () => {
     expect(db.saveReadingPlanDay).toHaveBeenCalledTimes(1);
   });
 
+  it('moves focus to the plan that is left when the first of two is completed', async () => {
+    setPlans(
+      makePlan({ id: 'old', createdAt: new Date(1000) }),
+      makePlan({ id: 'new', days: 20, createdAt: new Date(2000) })
+    );
+    render(<Harness />);
+    const [first] = screen.getAllByRole('button', { name: 'Mark day 1 complete' });
+    first.focus();
+    fireEvent.click(first);
+
+    await waitFor(() => expect(screen.getAllByRole('button')).toHaveLength(1));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mark day 1 complete' }));
+    expect(usePlanPageStore.getState().open).toBe(false);
+  });
+
   it('stacks two plans on the same chapter in list order, each under its name', () => {
     setPlans(
       makePlan({ id: 'old', createdAt: new Date(1000) }),
