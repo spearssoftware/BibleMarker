@@ -4,11 +4,13 @@ import type { ReadingPlanScope } from '@/types';
 import { Button, Input, ReadOnlyField, SegmentedControl, Select } from '@/components/shared';
 import { FORM_GROUP_SPACING, Label } from '@/components/shared/Form';
 import { useBibleStore } from '@/stores/bibleStore';
-import { selectionChapters } from '@/lib/readingPlans';
+import { chapterCount as countChapters } from '@/lib/readingPlans';
 import { startPlan } from './planActions';
 import { chaptersPerDayLabel } from './chaptersPerDay';
+import { defaultDays, suggestedDays } from './suggestedDays';
 
-type Kind = ReadingPlanScope['kind'];
+type Kind = Exclude<ReadingPlanScope['kind'], 'chronological'>;
+type Order = 'book' | 'chronological';
 
 const KIND_OPTIONS: { value: Kind; label: string }[] = [
   { value: 'bible', label: 'Whole Bible' },
@@ -17,37 +19,41 @@ const KIND_OPTIONS: { value: Kind; label: string }[] = [
   { value: 'book', label: 'One book' },
 ];
 
-const BOOK_OPTIONS = BIBLE_BOOKS.map((book) => ({ value: book.id, label: book.name }));
+const ORDER_OPTIONS: { value: Order; label: string }[] = [
+  { value: 'book', label: 'Book by book' },
+  { value: 'chronological', label: 'Chronological' },
+];
 
-const SUGGESTED_DAYS: Record<Kind, number[]> = {
-  bible: [90, 180, 365],
-  ot: [30, 90, 180],
-  nt: [30, 90, 180],
-  book: [7, 14, 30],
-};
+const BOOK_OPTIONS = BIBLE_BOOKS.map((book) => ({ value: book.id, label: book.name }));
 
 interface NewPlanFormProps {
   initialScope?: ReadingPlanScope;
-  initialDays?: number;
   onCancel: () => void;
   onCreated: () => void;
 }
 
-export function NewPlanForm({ initialScope, initialDays, onCancel, onCreated }: NewPlanFormProps) {
-  const [kind, setKind] = useState<Kind>(initialScope?.kind ?? 'bible');
+export function NewPlanForm({ initialScope, onCancel, onCreated }: NewPlanFormProps) {
+  const [kind, setKind] = useState<Kind>(
+    !initialScope || initialScope.kind === 'chronological' ? 'bible' : initialScope.kind
+  );
+  const [order, setOrder] = useState<Order>(initialScope?.kind === 'chronological' ? 'chronological' : 'book');
   const [bookId, setBookId] = useState(() =>
     initialScope?.kind === 'book' ? initialScope.bookId : useBibleStore.getState().currentBook
   );
-  const [daysText, setDaysText] = useState(initialDays ? String(initialDays) : '');
+  // What the reader typed or tapped for this selection; until then the default shows.
+  const [typedDays, setTypedDays] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const submittingRef = useRef(false);
 
-  const scope: ReadingPlanScope = kind === 'book' ? { kind, bookId } : { kind };
-  const chapterCount = selectionChapters(scope).length;
+  const chronological = kind === 'bible' && order === 'chronological';
+  const scope: ReadingPlanScope =
+    kind === 'book' ? { kind, bookId } : { kind: chronological ? 'chronological' : kind };
+  const chapterCount = countChapters(scope);
+  const daysText = typedDays ?? String(defaultDays(scope));
   const days = Number(daysText);
   const valid = /^\d+$/.test(daysText) && days >= 1 && days <= chapterCount;
   const showError = daysText !== '' && !valid;
-  const chips = SUGGESTED_DAYS[kind].filter((value) => value <= chapterCount);
+  const chips = suggestedDays(scope);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -69,12 +75,35 @@ export function NewPlanForm({ initialScope, initialDays, onCancel, onCreated }: 
           columns={2}
           options={KIND_OPTIONS}
           value={kind}
-          onChange={setKind}
+          onChange={(value) => {
+            setKind(value);
+            setTypedDays(null);
+          }}
         />
       </div>
 
+      {kind === 'bible' && (
+        <div className="space-y-1">
+          <Label>Order</Label>
+          <SegmentedControl ariaLabel="Order" columns={2} options={ORDER_OPTIONS} value={order} onChange={setOrder} />
+          {chronological && (
+            <p className="text-sm text-scripture-muted">
+              Follows events in time, so each day can mix books. Some dates are uncertain; those follow tradition.
+            </p>
+          )}
+        </div>
+      )}
+
       {kind === 'book' && (
-        <Select label="Book" options={BOOK_OPTIONS} value={bookId} onChange={(e) => setBookId(e.target.value)} />
+        <Select
+          label="Book"
+          options={BOOK_OPTIONS}
+          value={bookId}
+          onChange={(e) => {
+            setBookId(e.target.value);
+            setTypedDays(null);
+          }}
+        />
       )}
 
       <Input
@@ -84,7 +113,7 @@ export function NewPlanForm({ initialScope, initialDays, onCancel, onCreated }: 
         min={1}
         max={chapterCount}
         value={daysText}
-        onChange={(e) => setDaysText(e.target.value)}
+        onChange={(e) => setTypedDays(e.target.value)}
         error={showError ? `Choose between 1 and ${chapterCount} days.` : undefined}
       />
 
@@ -95,7 +124,7 @@ export function NewPlanForm({ initialScope, initialDays, onCancel, onCreated }: 
               key={value}
               type="button"
               aria-pressed={daysText === String(value)}
-              onClick={() => setDaysText(String(value))}
+              onClick={() => setTypedDays(String(value))}
               className={`min-h-[44px] px-3 py-1.5 text-sm font-ui rounded-lg transition-colors ${
                 daysText === String(value)
                   ? 'bg-scripture-accent text-scripture-bg'

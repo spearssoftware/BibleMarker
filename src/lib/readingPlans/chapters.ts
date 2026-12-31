@@ -1,6 +1,7 @@
 import { BIBLE_BOOKS, KJV_VERSE_COUNTS, getBookById, getNTBooks, getOTBooks } from '@/types/bible';
 import type { BookInfo } from '@/types/bible';
 import type { ReadingPlanScope } from '@/types/readingPlan';
+import { CHRONOLOGICAL_ORDER } from './chronological';
 
 export interface ChapterRef {
   bookId: string;
@@ -10,13 +11,14 @@ export interface ChapterRef {
 export function isValidScope(value: unknown): value is ReadingPlanScope {
   if (typeof value !== 'object' || value === null) return false;
   const { kind, bookId } = value as { kind?: unknown; bookId?: unknown };
-  if (kind === 'bible' || kind === 'ot' || kind === 'nt') return true;
+  if (kind === 'bible' || kind === 'chronological' || kind === 'ot' || kind === 'nt') return true;
   return kind === 'book' && typeof bookId === 'string' && getBookById(bookId) !== undefined;
 }
 
 function booksFor(scope: ReadingPlanScope): BookInfo[] {
   switch (scope.kind) {
     case 'bible':
+    case 'chronological':
       return BIBLE_BOOKS;
     case 'ot':
       return getOTBooks();
@@ -27,8 +29,15 @@ function booksFor(scope: ReadingPlanScope): BookInfo[] {
   }
 }
 
-/** Every chapter of the selection in canonical order. */
+function parseChapterRange(range: string): ChapterRef[] {
+  const [bookId, chapters] = range.split(' ');
+  const [first, last = first] = chapters.split('-').map(Number);
+  return Array.from({ length: last - first + 1 }, (_, i) => ({ bookId, chapter: first + i }));
+}
+
+/** Every chapter of the selection in reading order: canonical, except for a chronological plan. */
 export function selectionChapters(scope: ReadingPlanScope): ChapterRef[] {
+  if (scope.kind === 'chronological') return CHRONOLOGICAL_ORDER.flatMap(parseChapterRange);
   return booksFor(scope).flatMap((book) =>
     Array.from({ length: KJV_VERSE_COUNTS[book.id].length }, (_, i) => ({
       bookId: book.id,
@@ -50,6 +59,8 @@ export function selectionName(scope: ReadingPlanScope): string {
   switch (scope.kind) {
     case 'bible':
       return 'Whole Bible';
+    case 'chronological':
+      return 'Chronological Bible';
     case 'ot':
       return 'Old Testament';
     case 'nt':

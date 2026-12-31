@@ -28,7 +28,7 @@ Ships as three stacked PRs into `discovery`:
 
 Deferred:
 
-- Fixed plans (M'Cheyne, chronological, topical). The tables allow them later.
+- Fixed plans (M'Cheyne, topical). The tables allow them later.
 - Reminders and notifications.
 - Streaks, badges, statistics.
 - Sharing a plan or reading with others.
@@ -50,7 +50,7 @@ Decided by the owner before 4.0.0 shipped: with a plan active, plan information 
 The plan page:
 
 - Choosing Plan opens the plan page over the text, which keeps its place. The app starts on it when it was last left in Plan.
-- With no plan it is headed "Start a reading plan" and offers "Whole Bible" (365 days), "New Testament" (90) and "John" (21), each opening the form filled in, plus "Choose my own".
+- With no plan it is headed "Start a reading plan" and offers "Whole Bible" (365 days), "Chronological Bible" (365), "New Testament" (90) and "John" (21), each opening the form filled in, plus "Choose my own".
 - With a reading due it is headed "Today's reading": the plan's name and day, up to five days around it, the chapters with their checkboxes and "Start reading". When behind it also shows "{k} days behind" and "Shift my dates".
 - Once the day is complete it is headed "Done for today" and shows the next reading, with "Tomorrow" or its date, and "Read ahead".
 - With several plans they are stacked, those with a reading due first.
@@ -62,6 +62,41 @@ Reading from a plan:
 - "Start reading", "Read ahead" or a chapter's name opens the text, still in Plan. It behaves like Read, including the Discover handle.
 - The end of the chapter shows "Continue to {Book} {chapter}" or "Mark day {d} complete". Completing the day returns to the plan page, unless another plan still has that chapter to finish.
 - Choosing Plan again returns to the plan page. Choosing Read or Study keeps the chapter and drops everything about plans.
+
+### Amendment, 2026-12-31: chronological order and default days
+
+Asked for by the owner. Where this section and the rest of the spec differ, this section wins.
+
+Chronological order:
+
+- "Whole Bible" in the form has an "Order": "Book by book" or "Chronological". The plan is named "Chronological Bible in {n} days" and may take any number of days the whole Bible may.
+- Its scope is `{ kind: 'chronological' }`. Nothing else about the stored or synced data changes. A build without this scope lists the plan as needing a newer version.
+- The order is a list of whole chapters in `src/lib/readingPlans/chronological.ts`, each used once, split into days by the same rule as every plan. Moving a chapter would move the days of started plans, so the list is frozen; a different order needs a new scope kind or schedule version.
+- A day whose chapters do not follow on is labelled as a list: "1 Samuel 23; Psalms 54, 11–13".
+- The order is the app's own, not a published plan. It follows the reigns and years the text names, parallel accounts and psalm headings. Where the text gives no date:
+
+| Placed | Where | Why, and the main alternative |
+|---|---|---|
+| Job | After Genesis 11 | Its patriarchal setting; the date of writing is disputed |
+| 1 Chronicles 1–9 | Before 1 Samuel | The family lines lead up to Saul and are kept together; some lists run past the exile |
+| Psalms with no dated heading | By author or theme: David's life, the temple singers, the exile, the return | Most have no agreed date |
+| Joel | Reign of Joash | Traditional early date; many scholars place it after the exile |
+| Obadiah | After Jerusalem's fall in 586 BC | Edom's conduct in verses 10–14; some date it to about 845 BC |
+| Isaiah 40–66 | With Isaiah, under Hezekiah | One prophet, by tradition; many scholars place it in and after the exile |
+| Proverbs 25–31 | Hezekiah's reign | 25:1; chapters 30–31 are undated |
+| Daniel | By the reigns it names | Many scholars date its writing to the second century BC |
+| John 5 and 7–11 | Among the other Gospels, by the feasts John names | John 5's feast is unnamed |
+| Galatians | After Acts 14 | Early date; others place it around Acts 19 |
+| James | After Acts 12 | Early date; others place it in the 60s |
+| Hebrews, 2 Peter, Jude, John's letters | After Acts, Revelation last | Undated; the traditional order |
+
+- Chapters are never split, so a chapter spanning several events (2 Chronicles 36, 1 Kings 22, Luke 9) sits at one of them.
+
+Default days:
+
+- "How many days" is never empty when the form opens. One book gets a chapter a day up to 31 days (Jude 1, Ruth 4, John 21, Genesis and Psalms 31), the New Testament 90, the Old Testament 270 and the whole Bible 365; the last three are about the same pace.
+- A typed number stays until "What to read" or the book changes, which fills in the new default. Changing the order keeps it, since the chapters are the same.
+- The chips are the default and its alternatives: whole Bible 90, 180, 365; Old Testament 90, 180, 270; New Testament 30, 90, 180; a book 7, 14 and its default. When only the default fits, no chips show.
 
 ### Starting a plan
 
@@ -130,7 +165,7 @@ Three tables, all synced, cleared on reset, in backups and not study-scoped. `SC
 | Field | Meaning |
 |---|---|
 | `id` | UUID |
-| `scope` | `{ kind: 'bible' }`, `{ kind: 'ot' }`, `{ kind: 'nt' }` or `{ kind: 'book', bookId }`, where `bookId` is a `BIBLE_BOOKS` id such as `'Gen'` |
+| `scope` | `{ kind: 'bible' }`, `{ kind: 'chronological' }`, `{ kind: 'ot' }`, `{ kind: 'nt' }` or `{ kind: 'book', bookId }`, where `bookId` is a `BIBLE_BOOKS` id such as `'Gen'` |
 | `days` | whole number ≥ 1 |
 | `startDate` | local calendar date `YYYY-MM-DD` on which day 1 is due |
 | `scheduleVersion` | `1` |
@@ -271,7 +306,7 @@ Two opt-in events with no details: `plan_started` and `plan_day_completed`. Both
 ## Open questions
 
 1. Should a plan be able to start on a date other than today? (Kevin)
-2. Should "Whole Bible" offer an order other than canonical (for example Old and New Testament side by side)? That is a fixed-plan feature and is deferred. (Kevin)
+2. Should "Whole Bible" offer further orders, such as Old and New Testament side by side? Chronological was added on 2026-12-31. (Kevin)
 3. Wording: "Shift my dates", "{k} days behind", "Mark day {d} complete". (Kevin)
 4. The telemetry worker must be deployed before a build that sends `plan_started` or `plan_day_completed`, or whole batches are rejected. Nothing in the build enforces that order; it is a release step. (Kevin)
 

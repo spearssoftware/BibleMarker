@@ -41,11 +41,20 @@ describe('labels', () => {
     ).toBe('Genesis 50 – Exodus 2');
   });
 
+  it('lists chapters that do not follow on from each other', () => {
+    const label = (...refs: [string, number][]) =>
+      readingLabel({ day: 1, chapters: refs.map(([bookId, chapter]) => ({ bookId, chapter })) });
+    expect(label(['1Sam', 23], ['Ps', 54], ['Ps', 11], ['Ps', 12], ['Ps', 13])).toBe('1 Samuel 23; Psalms 54, 11–13');
+    expect(label(['2Chr', 36], ['Ezra', 1], ['Ezra', 2], ['Ps', 126])).toBe('2 Chronicles 36 – Ezra 2; Psalms 126');
+    expect(label(['Matt', 28], ['Luke', 1])).toBe('Matthew 28; Luke 1');
+  });
+
   it('names plans, including one day and a malformed scope', () => {
     expect(planName(plan({ days: 21 }))).toBe('John in 21 days');
     expect(planName(plan({ scope: { kind: 'bible' }, days: 365 }))).toBe('Whole Bible in 365 days');
+    expect(planName(plan({ scope: { kind: 'chronological' }, days: 365 }))).toBe('Chronological Bible in 365 days');
     expect(planName(plan({ scope: { kind: 'nt' }, days: 1 }))).toBe('New Testament in 1 day');
-    const malformed = plan({ scope: { kind: 'chronological' } as unknown as ReadingPlan['scope'], days: 7 });
+    const malformed = plan({ scope: { kind: 'topical' } as unknown as ReadingPlan['scope'], days: 7 });
     expect(planName(malformed)).toBe('Reading plan in 7 days');
   });
 });
