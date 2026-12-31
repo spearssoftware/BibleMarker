@@ -74,6 +74,8 @@ describe('NewPlanForm', () => {
     typeDays('200');
     fireEvent.click(screen.getByRole('radio', { name: 'Chronological' }));
     expect(value()).toBe('200');
+    fireEvent.click(screen.getByRole('radio', { name: 'Whole Bible' }));
+    expect(value()).toBe('200');
 
     chooseBook('Ruth');
     expect(value()).toBe('4');

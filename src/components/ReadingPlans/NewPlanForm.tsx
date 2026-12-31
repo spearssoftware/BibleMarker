@@ -76,6 +76,7 @@ export function NewPlanForm({ initialScope, onCancel, onCreated }: NewPlanFormPr
           options={KIND_OPTIONS}
           value={kind}
           onChange={(value) => {
+            if (value === kind) return;
             setKind(value);
             setTypedDays(null);
           }}
