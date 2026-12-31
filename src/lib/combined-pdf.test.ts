@@ -19,6 +19,7 @@ const passage: BuildPassagePdfInput = {
   notes: [],
   sectionHeadings: [],
   chapterTitle: null,
+  isStudyMode: true,
 };
 
 describe('chapterAndStudyFilename', () => {

@@ -83,14 +83,14 @@ describe('renderPassageIntoDoc study filter', () => {
     internal: { pageSize: { getWidth: () => 612, getHeight: () => 792 } },
   } as unknown as JsPDFDoc;
 
-  async function renderedIds(activeStudyId: string | null): Promise<string[]> {
+  async function renderedIds(activeStudyId: string | null, isStudyMode = true): Promise<string[]> {
     renderedAnnotations.current = [];
     await expect(
       renderPassageIntoDoc(doc, {
         translation: NASB,
         book: 'Gen',
         chapter: 1,
-        verses: [{ ref: makeVerseRef(), text: 'In the beginning' }],
+        verses: [{ ref: makeVerseRef(), text: 'In the beginning God' }],
         annotations: [
           makeHighlightAnnotation({ id: 'plain' }),
           makeHighlightAnnotation({ id: 'romans-only', studyId: 'study-1' }),
@@ -99,18 +99,33 @@ describe('renderPassageIntoDoc study filter', () => {
         notes: [],
         sectionHeadings: [],
         chapterTitle: null,
-        presets: [makeMarkingPreset({ id: 'preset-study', word: undefined, studyId: 'study-1' })],
+        presets: [
+          makeMarkingPreset({ id: 'preset-study', word: undefined, studyId: 'study-1' }),
+          makeMarkingPreset({ id: 'global', word: 'God', highlight: { style: 'highlight', color: 'purple' } }),
+          makeMarkingPreset({
+            id: 'reading',
+            word: 'beginning',
+            symbol: undefined,
+            highlight: { style: 'underline', color: 'blue' },
+            scopes: [{ book: 'Gen', chapter: 1 }],
+          }),
+        ],
         activeStudyId,
+        isStudyMode,
       })
     ).rejects.toThrow('stop after the annotation pass');
-    return renderedAnnotations.current.map((a) => a.id).sort();
+    return renderedAnnotations.current.map((a) => (a.id.startsWith('virtual-') ? a.presetId ?? a.id : a.id)).sort();
   }
 
   it('leaves out annotations that belong to a study that is not in effect', async () => {
-    expect(await renderedIds(null)).toEqual(['plain']);
+    expect([...new Set(await renderedIds(null))]).toEqual(['global', 'plain', 'reading']);
+  });
+
+  it('leaves out key words when exporting from Read or Plan', async () => {
+    expect(await renderedIds(null, false)).toEqual(['plain', 'reading']);
   });
 
   it('keeps the selected study\'s annotations and hides no-study plain highlights', async () => {
-    expect(await renderedIds('study-1')).toEqual(['romans-only', 'via-preset']);
+    expect([...new Set(await renderedIds('study-1'))]).toEqual(['global', 'reading', 'romans-only', 'via-preset']);
   });
 });

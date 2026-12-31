@@ -14,7 +14,7 @@ import { useAnnotationStore } from '@/stores/annotationStore';
 import { useAnnotations } from '@/hooks/useAnnotations';
 import { getAllTranslations, type ApiTranslation, fetchChapter } from '@/lib/bible-api';
 import { getChapterAnnotations, getChapterHeadings, getChapterTitle, getChapterNotes } from '@/lib/database';
-import { filterAnnotationsByStudy } from '@/lib/studyFilter';
+import { filterAnnotationsForMode } from '@/lib/studyFilter';
 import { VerseText } from './VerseText';
 import { SectionHeadingEditor } from './SectionHeadingEditor';
 import { SectionHeadingCreator } from './SectionHeadingCreator';
@@ -171,17 +171,17 @@ export function MultiTranslationView() {
     setChaptersByTranslation(entries);
   }, [translationChapters, setChaptersByTranslation]);
 
-  // Filter annotations by active study (passed to VerseText)
+  // Filter annotations by mode and active study (passed to VerseText)
   const filteredAnnotationsByTranslation = useMemo(() => {
     const result = new Map<string, Annotation[]>();
     annotationsByTranslation.forEach((anns, translationId) => {
       result.set(
         translationId,
-        filterAnnotationsByStudy(anns, presetMap, activeStudyId)
+        filterAnnotationsForMode(anns, presetMap, activeStudyId, isStudyMode)
       );
     });
     return result;
-  }, [annotationsByTranslation, presetMap, activeStudyId]);
+  }, [annotationsByTranslation, presetMap, activeStudyId, isStudyMode]);
   const { autoPopulateFromChapter: autoPopulatePlacesFromChapter } = usePlaceStore();
   const { autoPopulateFromChapter: autoPopulateTimeFromChapter } = useTimeStore();
   const { autoPopulateFromChapter: autoPopulatePeopleFromChapter } = usePeopleStore();

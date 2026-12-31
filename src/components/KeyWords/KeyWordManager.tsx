@@ -10,7 +10,7 @@ import { useBibleStore } from '@/stores/bibleStore';
 import { useStudyStore } from '@/stores/studyStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
 import { createMarkingPreset, KEY_WORD_CATEGORIES, getCategoryForSymbol, scopeLabel, MARKING_STYLE_OPTIONS, type KeyWordCategory, type MarkingPreset, type MarkingStyle, type PresetScope, type Variant } from '@/types';
-import { filterPresetsByStudy } from '@/lib/studyFilter';
+import { filterPresetsForMode } from '@/lib/studyFilter';
 import { SYMBOLS, SYMBOL_LABELS, SYMBOL_CATEGORIES, isLetterOrNumberSymbol, getHighlightColorHex, HIGHLIGHT_COLORS, HIGHLIGHT_COLORS_SORTED, getRandomHighlightColor, type SymbolKey, type HighlightColor } from '@/types';
 import { markInk } from '@/lib/markInk';
 import { SymbolIcon } from '@/lib/symbolDisplay';
@@ -149,7 +149,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
     }
   }
 
-  // Filter presets by active study (null = global only; study = global + study) and scope, then sort
+  // Filter presets by mode, active study (null = global only; study = global + study) and scope, then sort
   const filteredPresets = useMemo(() => {
     // Simple mode has no Filters bar, so a category filter left over from the
     // full toolkit must not silently hide marks: apply only the search box.
@@ -161,7 +161,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
           (p.variants || []).some(v => (typeof v === 'string' ? v : v.text).toLowerCase().includes(query))
         )
       : getFilteredPresets();
-    let filtered = filterPresetsByStudy(searched, activeStudyId);
+    let filtered = filterPresetsForMode(searched, activeStudyId, !simple);
     
     // Filter by scope
     if (!simple && filterScope !== 'all') {
@@ -463,11 +463,11 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
           <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4 custom-scrollbar">
             {filteredPresets.length === 0 ? (
               <div className="text-center py-8">
-                {searchQuery || filterCategory !== 'all' || filterScope !== 'all' ? (
+                {searchQuery || (!simple && (filterCategory !== 'all' || filterScope !== 'all')) ? (
                   <p className="text-scripture-muted text-sm">No key words match your filters</p>
                 ) : (
                   <Button variant="primary" onClick={handleCreate}>
-                    Create Your First Key Word
+                    {simple ? 'Mark a Word' : 'Create Your First Key Word'}
                   </Button>
                 )}
               </div>

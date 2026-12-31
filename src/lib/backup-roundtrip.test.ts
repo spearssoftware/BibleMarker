@@ -294,7 +294,8 @@ describe('restoreBackup', () => {
   it('skips invalid reading plan rows but keeps plans from a newer version', async () => {
     const backup = makeFullBackup()
     backup.data.readingPlans!.push(
-      { ...backup.data.readingPlans![0], id: 'future', scope: { kind: 'chronological' } as never, scheduleVersion: 2 },
+      { ...backup.data.readingPlans![0], id: 'future', scope: { kind: 'topical' } as never, scheduleVersion: 2 },
+      { ...backup.data.readingPlans![0], id: 'chronological', scope: { kind: 'chronological' }, days: 365 },
       { ...backup.data.readingPlans![0], id: 'bad', startDate: 'tomorrow' },
     )
     backup.data.readingPlanDays!.push({ ...backup.data.readingPlanDays![0], id: 'wrong-id' })
@@ -302,7 +303,7 @@ describe('restoreBackup', () => {
     await restoreBackup(backup)
 
     const importedData = mockImportAllData.mock.calls[0][0]
-    expect(importedData.readingPlans.map((p: { id: string }) => p.id)).toEqual(['plan-1', 'future'])
+    expect(importedData.readingPlans.map((p: { id: string }) => p.id)).toEqual(['plan-1', 'future', 'chronological'])
     expect(importedData.readingPlanDays).toHaveLength(2)
     expect(importedData.readingPlanChapters).toHaveLength(1)
   })

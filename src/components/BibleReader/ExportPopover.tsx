@@ -23,6 +23,7 @@ import {
 } from '@/lib/database';
 import { useStudyStore } from '@/stores/studyStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
+import { useIsStudyMode } from '@/lib/effectiveMode';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useKeywordExclusionStore } from '@/stores/keywordExclusionStore';
 import {
@@ -54,6 +55,7 @@ type ActionState =
 
 export function ExportPopover({ translation, book, chapter, verses, onClose, triggerRef }: ExportPopoverProps) {
   const activeStudyId = useEffectiveStudyId();
+  const isStudyMode = useIsStudyMode();
   const activeStudy = useStudyStore((s) => s.studies.find((st) => st.id === activeStudyId) ?? null);
   const presets = useMarkingPresetStore((s) => s.presets);
   const exclusions = useKeywordExclusionStore((s) => s.exclusions);
@@ -138,6 +140,7 @@ export function ExportPopover({ translation, book, chapter, verses, onClose, tri
         presets,
         exclusions,
         activeStudyId,
+        isStudyMode,
       };
 
       // Both selected → one combined PDF. Otherwise the single chosen section.

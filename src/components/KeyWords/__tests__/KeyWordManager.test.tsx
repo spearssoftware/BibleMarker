@@ -92,7 +92,16 @@ describe('KeyWordManager simple mode', () => {
     ];
     renderManager();
 
-    expect(await screen.findByText('No key words match your filters')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Mark a Word' })).toBeTruthy();
+    expect(screen.queryByText('Jesus')).toBeNull();
+  });
+
+  it('leaves out a global key word, which the page does not show outside Study', async () => {
+    db.presets = [createMarkingPreset({ word: 'God', symbol: 'triangle', category: 'identity' })];
+    renderManager();
+
+    expect(await screen.findByRole('button', { name: 'Mark a Word' })).toBeTruthy();
+    expect(screen.queryByText('God')).toBeNull();
   });
 
   it('shows only word, marking style and color when creating', async () => {

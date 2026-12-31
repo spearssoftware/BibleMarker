@@ -14,8 +14,9 @@ import { CrossReferencePopup } from './CrossReferencePopup';
 import { VerseOverlay } from './VerseOverlay';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
+import { useIsStudyMode } from '@/lib/effectiveMode';
 import { findKeywordMatches } from '@/lib/keywordMatching';
-import { filterPresetsByStudy } from '@/lib/studyFilter';
+import { filterPresetsForMode } from '@/lib/studyFilter';
 import { getDebugFlagsSync } from '@/lib/debug';
 import { useKeywordExclusionStore } from '@/stores/keywordExclusionStore';
 import { useUndoToastStore } from '@/stores/undoToastStore';
@@ -72,12 +73,13 @@ export function VerseText({ verse, annotations, moduleId, isSelected, onRemoveAn
   // Get all marking presets for cross-translation keyword highlighting
   const { presets } = useMarkingPresetStore();
   const activeStudyId = useEffectiveStudyId();
+  const isStudyMode = useIsStudyMode();
   const { exclusions } = useKeywordExclusionStore();
 
-  // Filter presets by active study (null = global only; study = global + study)
+  // Study shows key words (global + active study); Read and Plan only their own marks
   const filteredPresets = useMemo(
-    () => filterPresetsByStudy(presets, activeStudyId),
-    [presets, activeStudyId]
+    () => filterPresetsForMode(presets, activeStudyId, isStudyMode),
+    [presets, activeStudyId, isStudyMode]
   );
   
   // Get debug flags once for this component
