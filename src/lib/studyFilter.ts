@@ -14,10 +14,17 @@ import type { Annotation } from '@/types';
 /**
  * True if a preset-less annotation is visible under activeStudyId, based on
  * its own studyId — falling back to the legacy default-bucket rule
- * (`!activeStudyId`) for annotations created before studyId existed.
+ * (`!activeStudyId`) for annotations created before studyId existed, and for
+ * those whose study has been deleted. `studyIds` is every study there is; leave
+ * it out until they have loaded.
  */
-function presetlessAnnotationVisible(studyId: string | undefined, activeStudyId: string | null): boolean {
-  if (studyId) return studyId === activeStudyId;
+function presetlessAnnotationVisible(
+  studyId: string | undefined,
+  activeStudyId: string | null,
+  studyIds: ReadonlySet<string> | undefined
+): boolean {
+  const deleted = !!studyId && !!studyIds && !studyIds.has(studyId);
+  if (studyId && !deleted) return studyId === activeStudyId;
   return !activeStudyId;
 }
 
@@ -45,19 +52,21 @@ export function filterPresetsByStudy(
  * - With a presetId: study comes from the preset (preset.studyId null = global, always visible)
  * - Without a presetId: study comes from ann.studyId
  *   - ann.studyId set: visible only when it matches activeStudyId
- *   - ann.studyId unset (legacy data predating this field): default-bucket
+ *   - ann.studyId unset (legacy data predating this field) or of a deleted
+ *     study: default-bucket
  *     rule — visible only when activeStudyId is null
  */
 export function filterAnnotationsByStudy(
   annotations: Annotation[],
   presetMap: Map<string, MarkingPreset>,
-  activeStudyId: string | null
+  activeStudyId: string | null,
+  studyIds?: ReadonlySet<string>
 ): Annotation[] {
   return annotations.filter((ann) => {
     const presetId = 'presetId' in ann ? ann.presetId : undefined;
 
     if (!presetId) {
-      return presetlessAnnotationVisible(ann.studyId, activeStudyId);
+      return presetlessAnnotationVisible(ann.studyId, activeStudyId, studyIds);
     }
 
     const preset = presetMap.get(presetId);
@@ -100,9 +109,10 @@ export function filterAnnotationsForMode(
   annotations: Annotation[],
   presetMap: Map<string, MarkingPreset>,
   activeStudyId: string | null,
-  isStudyMode: boolean
+  isStudyMode: boolean,
+  studyIds?: ReadonlySet<string>
 ): Annotation[] {
-  const visible = filterAnnotationsByStudy(annotations, presetMap, activeStudyId);
+  const visible = filterAnnotationsByStudy(annotations, presetMap, activeStudyId, studyIds);
   if (isStudyMode) return visible;
   return visible.filter((ann) => {
     if (ann.type === 'symbol') return false;

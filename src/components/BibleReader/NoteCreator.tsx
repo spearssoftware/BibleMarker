@@ -7,9 +7,11 @@
 import { NoteIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Button, Textarea } from '@/components/shared';
+import type { InlineDraft } from '@/hooks/useInlineDrafts';
 
 interface NoteCreatorProps {
   verseNum: number;
+  draft: InlineDraft;
   range?: { startVerse: number; endVerse: number };
   onSave: (content: string) => void;
   onCancel: () => void;
@@ -17,11 +19,14 @@ interface NoteCreatorProps {
 
 export function NoteCreator({ 
   verseNum,
+  draft,
   range,
   onSave, 
   onCancel 
 }: NoteCreatorProps) {
-  const [content, setContent] = useState('');
+  const [content, setContent] = useState(draft.read);
+  // Reopening a draft on the way back to its chapter must not raise the keyboard.
+  const [startedEmpty] = useState(content === '');
 
   const handleSave = () => {
     if (content.trim()) {
@@ -46,11 +51,11 @@ export function NoteCreator({
           <Textarea
             id={`note-textarea-${verseNum}`}
             value={content}
-            onChange={(e) => setContent(e.target.value)}
+            onChange={(e) => { setContent(e.target.value); draft.write(e.target.value); }}
             onKeyDown={handleKeyDown}
             className="w-full min-h-[80px]"
             placeholder="Enter your note... (Cmd/Ctrl+Enter to save)"
-            autoFocus
+            autoFocus={startedEmpty}
             aria-label="Note content"
           />
         </div>

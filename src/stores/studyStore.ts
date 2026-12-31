@@ -15,6 +15,9 @@ interface StudyState {
   
   // Studies list (cached)
   studies: Study[];
+
+  // Whether `studies` has been read from the database yet
+  studiesLoaded: boolean;
   
   // Actions
   setActiveStudy: (studyId: string | null) => Promise<void>;
@@ -30,6 +33,7 @@ export const useStudyStore = create<StudyState>()(
     (set, get) => ({
       activeStudyId: null,
       studies: [],
+      studiesLoaded: false,
       
       setActiveStudy: async (studyId) => {
         // Ensure only one study is active at a time
@@ -50,6 +54,7 @@ export const useStudyStore = create<StudyState>()(
         const activeStudy = studies.find(s => s.isActive);
         set({ 
           studies,
+          studiesLoaded: true,
           activeStudyId: activeStudy?.id || null,
         });
       },

@@ -369,6 +369,8 @@ export default function App() {
 
   // Load chapter when location or module changes
   useEffect(() => {
+    // A slow load must not replace the chapter the reader has since moved to.
+    let current = true;
     async function load() {
       if (!currentModuleId) {
         return; // Don't load if no module selected
@@ -379,14 +381,16 @@ export default function App() {
       setChapter(null);
       try {
         const chapter = await loadChapter(currentModuleId, currentBook, currentChapter);
-        setChapter(chapter);
+        if (current) setChapter(chapter);
       } catch (err) {
+        if (!current) return;
         console.error('[App] Error loading chapter:', err);
         setError(err instanceof Error ? err.message : 'Failed to load');
         setLoading(false);
       }
     }
     load();
+    return () => { current = false; };
   }, [currentBook, currentChapter, currentModuleId, setChapter, setLoading, setError]);
 
   return (

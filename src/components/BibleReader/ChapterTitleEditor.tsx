@@ -6,23 +6,40 @@
 
 import { CheckIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
+import type { InlineDraft } from '@/hooks/useInlineDrafts';
 import type { ChapterTitle } from '@/types';
 
 interface ChapterTitleEditorProps {
   title: ChapterTitle;
+  /** Controlled editing state; provide together with onEditingChange. */
+  isEditing?: boolean;
+  onEditingChange?: (editing: boolean) => void;
+  /** Keeps typed text while this editor is off the page. */
+  draft?: InlineDraft;
   onSave?: (title: ChapterTitle) => void;
   onDelete?: (id: string) => void;
   readOnly?: boolean;
 }
 
 export function ChapterTitleEditor({ 
-  title, 
+  title,
+  isEditing: isEditingProp,
+  onEditingChange,
+  draft,
   onSave, 
   onDelete,
   readOnly
 }: ChapterTitleEditorProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [editText, setEditText] = useState(title.title);
+  const [localEditing, setLocalEditing] = useState(false);
+  const isEditing = isEditingProp ?? localEditing;
+  // Text brought back from a draft must not raise the keyboard.
+  const [resumed, setResumed] = useState(() => !!draft?.read());
+  const setIsEditing = (editing: boolean) => {
+    if (!editing) setResumed(false);
+    setLocalEditing(editing);
+    onEditingChange?.(editing);
+  };
+  const [editText, setEditText] = useState(() => draft?.read() || title.title);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Sync editText when title prop changes (but not while editing)
@@ -79,13 +96,13 @@ export function ChapterTitleEditor({
         <input
           type="text"
           value={editText}
-          onChange={(e) => setEditText(e.target.value)}
+          onChange={(e) => { setEditText(e.target.value); draft?.write(e.target.value); }}
           onKeyDown={handleKeyDown}
           onBlur={handleSave}
           className="min-w-0 flex-1 bg-scripture-elevated border border-scripture-border rounded px-3 py-2
                      text-scripture-text font-ui text-base focus:outline-none focus:border-scripture-accent"
           placeholder="Enter chapter title..."
-          autoFocus
+          autoFocus={!resumed}
         />
         <button
           onClick={handleSave}

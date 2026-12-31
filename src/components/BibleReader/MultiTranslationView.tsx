@@ -15,6 +15,8 @@ import { useAnnotations } from '@/hooks/useAnnotations';
 import { getAllTranslations, type ApiTranslation, fetchChapter } from '@/lib/bible-api';
 import { getChapterAnnotations, getChapterHeadings, getChapterTitle, getChapterNotes } from '@/lib/database';
 import { filterAnnotationsForMode } from '@/lib/studyFilter';
+import { realignAnnotations } from '@/lib/realignMarks';
+import { useInlineDrafts } from '@/hooks/useInlineDrafts';
 import { VerseText } from './VerseText';
 import { SectionHeadingEditor } from './SectionHeadingEditor';
 import { SectionHeadingCreator } from './SectionHeadingCreator';
@@ -28,6 +30,7 @@ import { useTimeStore } from '@/stores/timeStore';
 import { usePeopleStore } from '@/stores/peopleStore';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
+import { useStudyStore } from '@/stores/studyStore';
 import { getBookById } from '@/types';
 import { useCurrentVerseTracker } from '@/hooks/useCurrentVerseTracker';
 import { useRestoreReadingPosition } from '@/hooks/useRestoreReadingPosition';
@@ -153,6 +156,13 @@ export function MultiTranslationView() {
     enabled: discoveryEnabled,
   });
 
+  const studies = useStudyStore(s => s.studies);
+  const studiesLoaded = useStudyStore(s => s.studiesLoaded);
+  const studyIds = useMemo(
+    () => (studiesLoaded ? new Set(studies.map(s => s.id)) : undefined),
+    [studies, studiesLoaded]
+  );
+
   // Build preset map for annotation filtering
   const presetMap = useMemo(
     () => new Map(presets.map((p) => [p.id, p])),
@@ -177,40 +187,47 @@ export function MultiTranslationView() {
     annotationsByTranslation.forEach((anns, translationId) => {
       result.set(
         translationId,
-        filterAnnotationsForMode(anns, presetMap, activeStudyId, isStudyMode)
+        realignAnnotations(
+          filterAnnotationsForMode(
+            anns.filter(ann => {
+              const ref = ann.type === 'symbol' ? ann.ref : ann.startRef;
+              return ref.book === currentBook && ref.chapter === currentChapter;
+            }),
+            presetMap,
+            activeStudyId,
+            isStudyMode,
+            studyIds
+          ),
+          translationChapters.get(translationId)?.chapter?.verses ?? []
+        )
       );
     });
     return result;
-  }, [annotationsByTranslation, presetMap, activeStudyId, isStudyMode]);
+  }, [annotationsByTranslation, translationChapters, presetMap, activeStudyId, isStudyMode, studyIds, currentBook, currentChapter]);
   const { autoPopulateFromChapter: autoPopulatePlacesFromChapter } = usePlaceStore();
   const { autoPopulateFromChapter: autoPopulateTimeFromChapter } = useTimeStore();
   const { autoPopulateFromChapter: autoPopulatePeopleFromChapter } = usePeopleStore();
   
   const [sectionHeadings, setSectionHeadings] = useState<SectionHeading[]>([]);
-  const [chapterTitle, setChapterTitle] = useState<ChapterTitle | null>(null);
+  const [loadedChapterTitle, setChapterTitle] = useState<ChapterTitle | null>(null);
+  // What was loaded for the last chapter stays in state until this one's arrives,
+  // so everything drawn is checked against the chapter on the page.
+  const inThisChapter = (ref: { book: string; chapter: number }) =>
+    ref.book === currentBook && ref.chapter === currentChapter;
+  const chapterTitle = loadedChapterTitle && inThisChapter(loadedChapterTitle) ? loadedChapterTitle : null;
   const [notes, setNotes] = useState<Note[]>([]);
-  const [creatingHeadingAt, setCreatingHeadingAt] = useState<number | null>(null);
-  const [creatingChapterTitle, setCreatingChapterTitle] = useState(false);
-  const [creatingNoteAt, setCreatingNoteAt] = useState<number | null>(null);
-  // Editing state for notes/headings lives here (not in the editor components)
-  // because the verse list below re-keys on resize/panel changes, remounting
-  // every child. Local editor state would be wiped by that remount — which
-  // made the note editor close the instant the on-screen keyboard resized
-  // the window on mobile.
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [editingHeadingId, setEditingHeadingId] = useState<string | null>(null);
+  // Editing state lives here (not in the editor components) because the verse
+  // list below re-keys on resize/panel changes, remounting every child. Local
+  // editor state would be wiped by that remount — which made the note editor
+  // close the instant the on-screen keyboard resized the window on mobile.
+  const drafts = useInlineDrafts(currentBook, currentChapter, activeStudyId);
+  const creatingChapterTitle = isStudyMode && drafts.isOpen('title');
+  const editingProps = (id: string) => ({
+    isEditing: drafts.isOpen(`edit:${id}`),
+    onEditingChange: (editing: boolean) => (editing ? drafts.start(`edit:${id}`) : drafts.finish(`edit:${id}`)),
+    draft: drafts.draftFor(`edit:${id}`),
+  });
   const [verseMenuAt, setVerseMenuAt] = useState<{ verseNum: number; translationId: string } | null>(null);
-  // Titles and headings are only editable in Study, so abandon any open
-  // creator or editor when the mode leaves it.
-  const [prevIsStudyMode, setPrevIsStudyMode] = useState(isStudyMode);
-  if (isStudyMode !== prevIsStudyMode) {
-    setPrevIsStudyMode(isStudyMode);
-    if (!isStudyMode) {
-      setCreatingHeadingAt(null);
-      setCreatingChapterTitle(false);
-      setEditingHeadingId(null);
-    }
-  }
   // The verse number is the only way into its menu, so hiding numbers closes an open menu.
   const [prevNumbersVisible, setPrevNumbersVisible] = useState(numbersVisible);
   if (numbersVisible !== prevNumbersVisible) {
@@ -251,21 +268,15 @@ export function MultiTranslationView() {
   // user's unsaved text — on mobile, focusing an editor opens the on-screen
   // keyboard, which fires a resize, which would re-key and kill the editor.
   // Defer bumps while an editor is open and apply them once it closes.
-  // Ignore a lingering editing id whose note/heading no longer exists
-  // (deleted on another device, chapter changed, etc.).
-  const activeNoteEditId =
-    editingNoteId !== null && notes.some(n => n.id === editingNoteId)
-      ? editingNoteId
-      : null;
-  const activeHeadingEditId =
-    editingHeadingId !== null && sectionHeadings.some(h => h.id === editingHeadingId)
-      ? editingHeadingId
-      : null;
+  // Only what is drawn counts: headings are editable in Study alone, a row being
+  // edited may be gone, and the chapter title sits outside the re-keyed block.
   const inlineEditorOpen =
-    activeNoteEditId !== null ||
-    activeHeadingEditId !== null ||
-    creatingNoteAt !== null ||
-    creatingHeadingAt !== null;
+    notes.some(n => inThisChapter(n.ref) && drafts.isOpen(`edit:${n.id}`)) ||
+    drafts.anyOpen('note') ||
+    (isStudyMode && (
+      sectionHeadings.some(h => inThisChapter(h.beforeRef) && drafts.isOpen(`edit:${h.id}`)) ||
+      drafts.anyOpen('heading')
+    ));
   const inlineEditorOpenRef = useRef(false);
   const pendingLayoutBumpRef = useRef(false);
   const bumpLayoutKey = useCallback(() => {
@@ -319,14 +330,22 @@ export function MultiTranslationView() {
   const lastLoadedRef = useRef<{ book: string; chapter: number } | null>(null);
   const isLoadingRef = useRef<boolean>(false);
   const pendingLoadRef = useRef<string | null>(null);
+  // Each loader numbers its runs. A run that finds a newer one has started was
+  // for a chapter the reader has left, and must not put its result on the page.
+  const loadRunsRef = useRef({ chapters: 0, annotations: 0, headings: 0, title: 0, notes: 0 });
+  const startLoad = useCallback((loader: keyof typeof loadRunsRef.current) => {
+    const run = ++loadRunsRef.current[loader];
+    return () => loadRunsRef.current[loader] === run;
+  }, []);
   // Track which chapters have been auto-populated to avoid doing it multiple times
   const autoPopulatedRef = useRef<Set<string>>(new Set());
 
   // Load section headings, chapter title, and notes for primary translation
   const loadSectionHeadings = useCallback(async () => {
+    const isCurrent = startLoad('headings');
     const headings = await getChapterHeadings(null, currentBook, currentChapter, activeStudyId);
-    setSectionHeadings(headings);
-  }, [currentBook, currentChapter, activeStudyId]);
+    if (isCurrent()) setSectionHeadings(headings);
+  }, [startLoad, currentBook, currentChapter, activeStudyId]);
   
   const loadChapterTitle = useCallback(async () => {
     // Prevent duplicate calls for the same book/chapter
@@ -342,9 +361,10 @@ export function MultiTranslationView() {
     isLoadingRef.current = true;
     lastLoadedRef.current = { book: currentBook, chapter: currentChapter };
     
+    const isCurrent = startLoad('title');
     try {
       const title = await getChapterTitle(null, currentBook, currentChapter, activeStudyId);
-      setChapterTitle(title || null);
+      if (isCurrent()) setChapterTitle(title || null);
     } finally {
       isLoadingRef.current = false;
       // Clear pending ref after a brief delay to allow the state update to propagate
@@ -354,16 +374,18 @@ export function MultiTranslationView() {
         }
       }, 50);
     }
-  }, [currentBook, currentChapter, activeStudyId]);
+  }, [startLoad, currentBook, currentChapter, activeStudyId]);
   
   const loadNotes = useCallback(async () => {
     if (!primaryTranslationId) return;
+    const isCurrent = startLoad('notes');
     const notesData = await getChapterNotes(primaryTranslationId, currentBook, currentChapter);
-    setNotes(notesData);
-  }, [primaryTranslationId, currentBook, currentChapter]);
+    if (isCurrent()) setNotes(notesData);
+  }, [startLoad, primaryTranslationId, currentBook, currentChapter]);
 
   const loadAnnotations = useCallback(async () => {
     if (!activeView) return;
+    const isCurrent = startLoad('annotations');
     const newAnnotations = new Map<string, Annotation[]>();
     for (const translationId of activeView.translationIds) {
       try {
@@ -374,19 +396,20 @@ export function MultiTranslationView() {
         newAnnotations.set(translationId, []);
       }
     }
-    setAnnotationsByTranslation(newAnnotations);
-  }, [activeView, currentBook, currentChapter]);
+    if (isCurrent()) setAnnotationsByTranslation(newAnnotations);
+  }, [startLoad, activeView, currentBook, currentChapter]);
 
   // Outside Study: a tap opens the mark in Key Words, never an inductive panel or a new list.
   const handleKeywordTap = getKeywordTapHandler(isStudyMode);
 
   // Helper functions
   function getHeadingBefore(verseNum: number): SectionHeading | undefined {
-    return sectionHeadings.find(h => h.beforeRef.verse === verseNum);
+    return sectionHeadings.find(h => inThisChapter(h.beforeRef) && h.beforeRef.verse === verseNum);
   }
   
   function getVerseNotes(verseNum: number): Note[] {
     return notes.filter(note => {
+      if (!inThisChapter(note.ref)) return false;
       if (note.range) {
         return verseNum >= note.range.start.verse && verseNum <= note.range.end.verse;
       }
@@ -401,6 +424,7 @@ export function MultiTranslationView() {
 
   const loadChapters = async () => {
     if (!activeView || translations.length === 0) return;
+    const isCurrent = startLoad('chapters');
 
     // Publish verse text for the primary translation so ChapterAtAGlance can
     // do keyword matching without an extra API call. No-ops for any other
@@ -480,6 +504,7 @@ export function MultiTranslationView() {
 
       try {
         const chapter = await fetchChapter(translationId, currentBook, currentChapter);
+        if (!isCurrent()) return;
         newChapters.set(translationId, {
           translation,
           chapter,
@@ -492,11 +517,13 @@ export function MultiTranslationView() {
 
         autoPopulatePrimary(translationId);
       } catch (error) {
+        if (!isCurrent()) return;
         // Try KJV as fallback (free, no API key required)
         const FALLBACK_TRANSLATION = 'kjv';
         if (translationId.toLowerCase() !== FALLBACK_TRANSLATION) {
           try {
             const fallbackChapter = await fetchChapter(FALLBACK_TRANSLATION, currentBook, currentChapter);
+            if (!isCurrent()) return;
             console.warn(`[MultiTranslationView] Using KJV fallback for ${translationId}`);
             newChapters.set(translationId, {
               translation,
@@ -506,6 +533,7 @@ export function MultiTranslationView() {
             });
             setTranslationChapters(new Map(newChapters));
           } catch {
+            if (!isCurrent()) return;
             newChapters.set(translationId, {
               translation,
               chapter: null,
@@ -532,6 +560,7 @@ export function MultiTranslationView() {
       );
       if (remainingTranslations.length > 0) {
         await new Promise(resolve => setTimeout(resolve, 100)); // 100ms delay
+        if (!isCurrent()) return;
       }
     }
   };
@@ -750,22 +779,26 @@ export function MultiTranslationView() {
       )}
       {chapterTitle ? (
         <ChapterTitleEditor
+          key={chapterTitle.id}
           title={chapterTitle}
+          {...editingProps(chapterTitle.id)}
           onSave={updateChapterTitle}
           onDelete={removeChapterTitle}
           readOnly={!isStudyMode}
         />
       ) : creatingChapterTitle ? (
         <ChapterTitleCreator
+          key={`${currentBook}:${currentChapter}:${activeStudyId ?? ''}`}
+          draft={drafts.draftFor('title')}
           onSave={async (title) => {
             await createChapterTitle(title);
-            setCreatingChapterTitle(false);
+            drafts.finish('title');
           }}
-          onCancel={() => setCreatingChapterTitle(false)}
+          onCancel={() => drafts.finish('title')}
         />
       ) : canAddTitle ? (
         <button
-          onClick={() => setCreatingChapterTitle(true)}
+          onClick={() => drafts.start('title')}
           className="flex min-h-[44px] items-center gap-1 font-ui text-sm font-medium text-scripture-accent"
         >
           <PlusIcon size={14} weight="bold" aria-hidden />
@@ -838,14 +871,10 @@ export function MultiTranslationView() {
                 {heading && (
                   <div className="mb-2" data-section-heading={heading.id} style={{ scrollMarginTop: '80px' }}>
                     <SectionHeadingEditor
+                      key={heading.id}
                       heading={heading}
                       verseNum={verseNum}
-                      isEditing={activeHeadingEditId === heading.id}
-                      onEditingChange={(editing) =>
-                        setEditingHeadingId((current) =>
-                          editing ? heading.id : current === heading.id ? null : current
-                        )
-                      }
+                      {...editingProps(heading.id)}
                       onSave={updateSectionHeading}
                       onDelete={removeSectionHeading}
                       readOnly={!isStudyMode}
@@ -854,15 +883,17 @@ export function MultiTranslationView() {
                 )}
                 
                 {/* Section heading creator */}
-                {creatingHeadingAt === verseNum && (
+                {isStudyMode && drafts.isOpen(`heading:${verseNum}`) && (
                   <div className="mb-2">
                     <SectionHeadingCreator
+                      key={`${currentBook}:${currentChapter}:${activeStudyId ?? ''}`}
                       verseNum={verseNum}
+                      draft={drafts.draftFor(`heading:${verseNum}`)}
                       onSave={async (title) => {
                         await createSectionHeading(verseNum, title);
-                        setCreatingHeadingAt(null);
+                        drafts.finish(`heading:${verseNum}`);
                       }}
-                      onCancel={() => setCreatingHeadingAt(null)}
+                      onCancel={() => drafts.finish(`heading:${verseNum}`)}
                     />
                   </div>
                 )}
@@ -916,11 +947,11 @@ export function MultiTranslationView() {
                                   <VerseNumberMenu
                                     verseNum={verseNum}
                                     onAddHeading={menuItems.has('heading') && !getHeadingBefore(verseNum) ? () => {
-                                      setCreatingHeadingAt(verseNum);
+                                      drafts.start(`heading:${verseNum}`);
                                       setVerseMenuAt(null);
                                     } : undefined}
                                     onAddNote={() => {
-                                      setCreatingNoteAt(verseNum);
+                                      drafts.start(`note:${verseNum}`);
                                       setVerseMenuAt(null);
                                     }}
                                     onAddObservation={menuItems.has('observation') ? () => {
@@ -985,12 +1016,7 @@ export function MultiTranslationView() {
                       verseNum={verseNum}
                       book={currentBook}
                       chapter={currentChapter}
-                      isEditing={activeNoteEditId === note.id}
-                      onEditingChange={(editing) =>
-                        setEditingNoteId((current) =>
-                          editing ? note.id : current === note.id ? null : current
-                        )
-                      }
+                      {...editingProps(note.id)}
                       onSave={async (updated) => {
                         // Optimistically reflect the edit in the displayed notes
                         // so it appears immediately, not only after the next
@@ -1018,10 +1044,12 @@ export function MultiTranslationView() {
               )}
 
               {/* Note creator */}
-              {creatingNoteAt === verseNum && primaryTranslationId && (
+              {drafts.isOpen(`note:${verseNum}`) && primaryTranslationId && (
                 <div className="mt-2 mb-2">
                   <NoteCreator
+                    key={`${currentBook}:${currentChapter}`}
                     verseNum={verseNum}
+                    draft={drafts.draftFor(`note:${verseNum}`)}
                     range={verseRange}
                     onSave={async (content) => {
                       const note = await createNote(verseNum, content, verseRange);
@@ -1032,9 +1060,9 @@ export function MultiTranslationView() {
                       if (note) {
                         setNotes((prev) => (prev.some((n) => n.id === note.id) ? prev : [...prev, note]));
                       }
-                      setCreatingNoteAt(null);
+                      drafts.finish(`note:${verseNum}`);
                     }}
-                    onCancel={() => setCreatingNoteAt(null)}
+                    onCancel={() => drafts.finish(`note:${verseNum}`)}
                   />
                 </div>
               )}
