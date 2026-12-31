@@ -12,7 +12,7 @@ sync (Cloudflare server + email-OTP accounts) and opt-in anonymous usage counts.
 |------|------|---------------|---------------------|---------|
 | Install UUID + app version + platform | Every launch, **all users** | `GET /config` → Cloudflare Flagship | Yes, once the user signs in to sync (see next row). Otherwise no | App functionality / remote config |
 | Install UUID with the account | Only if user signs in to sync | D1 (`sessions`, `devices`) and the R2 paths of synced files, all keyed to account | Yes | App functionality (cross-device sync) |
-| IP address | Any server call (`/config`, `/auth`, `/sync`, `/modules`) | Cloudflare edge | Not used to identify; abuse-prevention only | Security / rate limiting |
+| IP address | Any server call (`/config`, `/auth`, `/sync`, `/modules`, and `/events` when usage sharing is on) | Cloudflare edge | Not used to identify; abuse-prevention only | Security / rate limiting |
 | Email address | Only if user creates a sync account | D1 (`accounts`) + Cloudflare Email Sending (delivery) | Yes | Account / authentication |
 | Study content (annotations, notes, keywords, studies) | Only if user creates an account **and** enables sync | R2 blobs keyed to account | Yes (linked to account email) | App functionality (cross-device sync) |
 | Session tokens (hashed) | After sign-in | D1 (`sessions`, SHA-256 only) | Yes | Authentication |
