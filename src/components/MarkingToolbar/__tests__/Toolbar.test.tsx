@@ -24,7 +24,7 @@ import { DEFAULT_MARKING_PREFERENCES } from '@/types';
 vi.mock('@/lib/database', () => ({ clearDatabase: vi.fn(), updatePreferences: vi.fn(async () => {}) }));
 vi.mock('@/lib/storeReset', () => ({ resetAllStores: vi.fn() }));
 vi.mock('@/lib/studyFilter', () => ({
-  filterPresetsForMode: (presets: unknown[]) => presets,
+  filterPresetsForMode: (presets: unknown[], _studyId: string | null, isStudyMode: boolean) => (isStudyMode ? presets : []),
 }));
 
 // Hooks
@@ -100,11 +100,12 @@ vi.mock('@/lib/telemetry', () => ({
 // Mock child components as simple stubs
 vi.mock('../SelectionMenu', () => ({
   SelectionMenu: (props: {
+    presets: unknown[];
     onOpenKeyWordManager: () => void;
     onMarkChapter?: (match: { word: string; variants: string[] }, style: 'highlight', color: 'yellow') => void;
     onClose: () => void;
   }) => (
-    <div data-testid="selection-menu">
+    <div data-testid="selection-menu" data-preset-count={props.presets.length}>
       <button
         data-testid="mark-chapter-button"
         onClick={() => props.onMarkChapter?.({ word: 'God', variants: [] }, 'highlight', 'yellow')}
@@ -272,6 +273,15 @@ describe('Toolbar', () => {
       const panelState = usePanelStore.getState();
       expect(panelState.keywordInitialWord).toBe('love');
     });
+  });
+
+  it('offers the marking sheet only the key words the mode shows', () => {
+    markingPresetState.presets = [{ id: 'global', word: 'God', variants: [] }];
+    useAnnotationStore.setState({ selection: makeSelection('God') });
+    render(<Toolbar />);
+    expect(screen.getByTestId('selection-menu').dataset.presetCount).toBe('1');
+    act(() => useAppModeStore.setState({ mode: 'read' }));
+    expect(screen.getByTestId('selection-menu').dataset.presetCount).toBe('0');
   });
 
   describe('marking a word in the chapter', () => {

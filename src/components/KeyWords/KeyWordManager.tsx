@@ -469,7 +469,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
           <div className="flex-1 min-h-0 overflow-y-auto p-4 custom-scrollbar">
             {filteredPresets.length === 0 ? (
               <div className="text-center py-8">
-                {searchQuery || filterCategory !== 'all' ? (
+                {searchQuery || (!simple && filterCategory !== 'all') ? (
                   <p className="text-scripture-muted text-sm">No key words match your filters</p>
                 ) : (
                   <Button variant="primary" onClick={handleCreate}>

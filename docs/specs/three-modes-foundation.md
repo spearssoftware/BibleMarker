@@ -30,7 +30,7 @@ Decided by Kevin before 4.0.0 shipped. It builds on the amendment above and wins
 
 ## Amendment, 2026-12-31: key words show only in Study
 
-Decided by Kevin before 4.0.0 shipped, because key word marks distract while reading. It wins where it differs from the rest of the spec. Nothing saved is changed; this is only about what is drawn.
+Kevin decided before 4.0.0 shipped that key words are hidden in Read and Plan, because they distract while reading, and that Study stays as it is. The remaining rules below are agent defaults. This section wins where it differs from the rest of the spec. Nothing saved is changed; this is only about what is drawn.
 
 - Read and Plan show only the marks they can make: highlights, underlines and text colors, and words marked "every one in this chapter". Key words, global ones included, and symbols are hidden there. Study is unchanged.
 - A mark does not record the mode that made it, so a word mark counts as a reading mark by its shape: no study, no symbol, no category, and pinned to one chapter. Adding any of those in Study, or widening its scope, makes it a key word, and it leaves Read and Plan. A mark of that same shape made in Study shows in Read and Plan.
