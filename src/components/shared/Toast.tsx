@@ -6,6 +6,8 @@
  * stay a little longer and can be dismissed manually.
  */
 
+import { XIcon } from '@phosphor-icons/react';
+import { IconButton } from './IconButton';
 import { useEffect, useRef } from 'react';
 import { useToastStore, type Toast as ToastData } from '@/stores/toastStore';
 
@@ -36,13 +38,7 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
       className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border border-scripture-border border-l-4 ${VARIANT_ACCENT[toast.variant]} bg-scripture-elevated shadow-lg animate-in fade-in slide-in-from-bottom-4 duration-200`}
     >
       <span className="text-sm text-scripture-text">{toast.message}</span>
-      <button
-        onClick={onDismiss}
-        className="p-1 -mr-1 text-scripture-muted hover:text-scripture-text"
-        aria-label="Dismiss"
-      >
-        ✕
-      </button>
+      <IconButton icon={XIcon} label="Dismiss" onClick={onDismiss} className="-my-2 -mr-3" />
     </div>
   );
 }

@@ -138,6 +138,25 @@ export function parseOsisRef(ref: string): { book: string; chapter: number; vers
   return { book: parts[0], chapter, verse: verse !== undefined && !isNaN(verse) ? verse : undefined };
 }
 
+/**
+ * An OSIS reference or range ("Phil.4.13", "Phil.4.13–Phil.4.15") the way people write
+ * it ("Philippians 4:13–15"). Text that isn't a reference comes back as it is.
+ */
+export function formatOsisRef(ref: string, { withBook = true } = {}): string {
+  const [startText, endText] = ref.split(/[–-]/);
+  const start = parseOsisRef(startText);
+  if (!start) return ref;
+  const place = (r: { chapter: number; verse?: number }) => (r.verse ? `${r.chapter}:${r.verse}` : `${r.chapter}`);
+  const book = (id: string) => getBookById(id)?.name ?? id;
+  const first = withBook ? `${book(start.book)} ${place(start)}` : place(start);
+
+  const end = endText ? parseOsisRef(endText) : null;
+  if (!end) return first;
+  if (end.book !== start.book) return `${first}–${book(end.book)} ${place(end)}`;
+  if (end.chapter !== start.chapter || !end.verse) return `${first}–${place(end)}`;
+  return end.verse === start.verse ? first : `${first}–${end.verse}`;
+}
+
 export function parseVerseRef(refString: string): { book: string; chapter: number; verse: number } | null {
   // Try OSIS format: Book.Chapter.Verse
   const osisMatch = refString.match(/^(\w+)\.(\d+)\.(\d+)$/);

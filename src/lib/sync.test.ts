@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getSyncStatusMessage, getSyncStatusIcon } from './sync';
+import { getSyncStatusMessage } from './sync';
 import { makeSyncStatus } from './__test__/factories';
 
 describe('getSyncStatusMessage', () => {
@@ -64,27 +64,5 @@ describe('getSyncStatusMessage', () => {
   it('returns "Sync disabled" for disabled state', () => {
     const status = makeSyncStatus({ state: 'disabled' });
     expect(getSyncStatusMessage(status)).toBe('Sync disabled');
-  });
-});
-
-describe('getSyncStatusIcon', () => {
-  it('returns checkmark for synced', () => {
-    expect(getSyncStatusIcon(makeSyncStatus())).toBe('\u2713');
-  });
-
-  it('returns refresh for syncing', () => {
-    expect(getSyncStatusIcon(makeSyncStatus({ state: 'syncing' }))).toBe('\u21BB');
-  });
-
-  it('returns circle for offline', () => {
-    expect(getSyncStatusIcon(makeSyncStatus({ state: 'offline' }))).toBe('\u25CB');
-  });
-
-  it('returns warning for error', () => {
-    expect(getSyncStatusIcon(makeSyncStatus({ state: 'error' }))).toBe('\u26A0');
-  });
-
-  it('returns minus for disabled', () => {
-    expect(getSyncStatusIcon(makeSyncStatus({ state: 'disabled' }))).toBe('\u2212');
   });
 });

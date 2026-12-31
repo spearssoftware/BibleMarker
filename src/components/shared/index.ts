@@ -18,6 +18,8 @@ export { SheetAction, SheetActionGroup } from './SheetAction';
 export type { ButtonVariant, ButtonSize } from './Button';
 export { Input, Textarea, Select, Label, FormField, ReadOnlyField, Checkbox, Radio, RadioGroup } from './Form';
 export { DropdownSelect } from './DropdownSelect';
+export { Notice } from './Notice';
+export { SyncStatusIcon } from './SyncStatusIcon';
 export { SyncStatusIndicator } from './SyncStatusIndicator';
 export { UpdateBanner } from './UpdateBanner';
 export { ModesBanner } from './ModesBanner';

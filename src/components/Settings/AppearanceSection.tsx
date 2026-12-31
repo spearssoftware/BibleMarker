@@ -92,7 +92,7 @@ export function AppearanceSection() {
             </p>
           </div>
 
-          <div className="border-t border-scripture-border/30 my-4"></div>
+          <hr className="mx-4 border-scripture-border/40" />
 
           <div className="p-4">
             <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Multi-Word Keyword Marking</h3>
@@ -108,7 +108,7 @@ export function AppearanceSection() {
             </p>
           </div>
 
-          <div className="border-t border-scripture-border/30 my-4"></div>
+          <hr className="mx-4 border-scripture-border/40" />
 
           <div className="p-4">
             <div className="flex items-baseline justify-between mb-3">
@@ -137,7 +137,7 @@ export function AppearanceSection() {
             </p>
           </div>
 
-          <div className="border-t border-scripture-border/30 my-4"></div>
+          <hr className="mx-4 border-scripture-border/40" />
 
           <div className="p-4">
             <div className="flex items-baseline justify-between mb-3">
@@ -163,7 +163,7 @@ export function AppearanceSection() {
             </p>
           </div>
 
-          <div className="border-t border-scripture-border/30 my-4"></div>
+          <hr className="mx-4 border-scripture-border/40" />
           </>
         )}
 
@@ -181,7 +181,7 @@ export function AppearanceSection() {
           </p>
         </div>
 
-        <div className="border-t border-scripture-border/30 my-4"></div>
+        <hr className="mx-4 border-scripture-border/40" />
 
         <div className="p-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Accessibility</h3>

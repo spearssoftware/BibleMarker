@@ -131,19 +131,19 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                 />
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <GettingStartedSection />
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <KeyboardShortcutsHelp />
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <div className="mb-4">
@@ -171,7 +171,7 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                 </div>
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <div className="mb-4">
@@ -271,7 +271,7 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                 </div>
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Bible Translations</h3>

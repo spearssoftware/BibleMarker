@@ -17,7 +17,7 @@ import { SelectionMenu, type ApplyScope } from './SelectionMenu';
 import { useListStore } from '@/stores/listStore';
 import { useBibleStore } from '@/stores/bibleStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
-import { usePanelStore } from '@/stores/panelStore';
+import { panelFillsPage, usePanelStore } from '@/stores/panelStore';
 import { useChromeStore, useTopBarHidden } from '@/stores/chromeStore';
 import { useDiscoveryStore } from '@/stores/discoveryStore';
 import { useMultiTranslationStore } from '@/stores/multiTranslationStore';
@@ -138,6 +138,7 @@ export function Toolbar() {
   const activeChapter = useActiveChapterStore();
   const isStudyMode = useIsStudyMode();
   const onPlanPage = usePlanPageShowing();
+  const readerCovered = usePanelStore(panelFillsPage);
   const discoveryEnabled = useDiscoveryEnabled();
   const barVisible = useBottomBarVisible();
   const [installedTranslationCount, setInstalledTranslationCount] = useState(0);
@@ -445,7 +446,7 @@ export function Toolbar() {
 
   return (
     <>
-      {!onPlanPage && <ChapterArrows arrowBottom={arrowBottom} />}
+      {!onPlanPage && !readerCovered && <ChapterArrows arrowBottom={arrowBottom} />}
 
       <div className="fixed left-0 right-0 z-30"
            style={{

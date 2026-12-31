@@ -6,6 +6,7 @@
  * config/statistics loading; renders its own confirmation dialogs.
  */
 
+import { ArrowCounterClockwiseIcon, ExportIcon, FloppyDiskIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
 import { toast } from '@/stores/toastStore';
 import { confirmDialog } from '@/stores/confirmDialogStore';
@@ -24,7 +25,7 @@ import {
   getBackupLocation,
   type StoredBackup,
 } from '@/lib/autoBackup';
-import { Button, ConfirmationDialog, Input, ToggleSwitch } from '@/components/shared';
+import { Button, ConfirmationDialog, Input, ToggleSwitch, Notice } from '@/components/shared';
 import { BASE_INPUT_CLASSES } from '@/components/shared/Form';
 import { resetAllStores } from '@/lib/storeReset';
 import {
@@ -582,14 +583,14 @@ export function DataSection() {
           </p>
 
           {/* Cloud sync account UI */}
-          <div className="mb-4 p-4 bg-scripture-elevated/50 rounded-lg border border-scripture-border/50 space-y-3">
+          <div className="mb-4 space-y-3">
             {renderCloudSyncAccount()}
           </div>
 
           {/* Sync status (shown for all backends) */}
           {syncStatus ? (
             <div className="space-y-3">
-              <div className="p-3 bg-scripture-elevated/50 rounded-lg border border-scripture-border/50 space-y-2">
+              <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className={`inline-block w-2.5 h-2.5 rounded-full ${
                     syncStatus.state === 'synced' ? 'bg-scripture-success' :
@@ -615,30 +616,25 @@ export function DataSection() {
               </div>
               <div className="flex items-center gap-2">
                 {(syncStatus.state === 'synced' || syncStatus.state === 'syncing') && (
-                  <button
+                  <Button variant="secondary"
                     onClick={async () => {
                       setSyncLoading(true);
                       try { await triggerSync(); }
                       finally { setSyncLoading(false); }
                     }}
                     disabled={syncLoading}
-                    className="px-3 py-1.5 text-xs font-ui bg-scripture-elevated hover:bg-scripture-border/50
-                             border border-scripture-border/50 text-scripture-text rounded-lg transition-colors
-                             disabled:opacity-50"
                   >
                     {syncLoading ? 'Syncing...' : 'Sync Now'}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button variant="secondary"
                   onClick={loadSyncDiagnostics}
-                  className="px-3 py-1.5 text-xs font-ui bg-scripture-elevated hover:bg-scripture-border/50
-                           border border-scripture-border/50 text-scripture-muted rounded-lg transition-colors"
                 >
                   Diagnostics
-                </button>
+                </Button>
               </div>
               {showSyncDiagnostics && syncDiagnostics && (
-                <div className="p-3 bg-scripture-elevated/50 rounded-lg border border-scripture-border/50 space-y-1">
+                <div className="space-y-1">
                   <div className="text-xs font-medium text-scripture-muted mb-1">Sync Diagnostics</div>
                   <div className="text-xs text-scripture-muted font-mono">
                     Schema version: {syncDiagnostics.schemaVersion}
@@ -656,13 +652,13 @@ export function DataSection() {
               )}
             </div>
           ) : (
-            <div className="p-3 bg-scripture-elevated/50 rounded-lg border border-scripture-border/50">
+            <div >
               <div className="text-sm text-scripture-muted">Sync not configured.</div>
             </div>
           )}
         </div>
 
-        <div className="border-t border-scripture-border/30 my-4"></div>
+        <hr className="mx-4 border-scripture-border/40" />
 
         {/* Backup & Restore Section */}
         <div className="p-4">
@@ -686,12 +682,9 @@ export function DataSection() {
               </div>
 
               <div className="flex gap-3">
-                <button
+                <Button className="flex-1 flex items-center justify-center gap-2"
                   onClick={handleExport}
                   disabled={isExporting}
-                  className="flex-1 px-3 py-2 bg-scripture-accent text-scripture-onAccent rounded-lg hover:bg-scripture-accent/90
-                           disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
-                           font-ui text-sm shadow-md flex items-center justify-center gap-2"
                 >
                   {isExporting ? (
                     <>
@@ -700,18 +693,15 @@ export function DataSection() {
                     </>
                   ) : (
                     <>
-                      <span>📥</span>
+                      <ExportIcon size={18} aria-hidden />
                       <span>Export Data Backup (JSON)</span>
                     </>
                   )}
-                </button>
+                </Button>
 
-                <button
+                <Button className="flex-1 flex items-center justify-center gap-2"
                   onClick={handleImportSelect}
                   disabled={isImporting}
-                  className="flex-1 px-3 py-2 bg-scripture-accent text-scripture-onAccent rounded-lg hover:bg-scripture-accent/90
-                           disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
-                           font-ui text-sm shadow-md flex items-center justify-center gap-2"
                 >
                   {isImporting ? (
                     <>
@@ -720,38 +710,38 @@ export function DataSection() {
                     </>
                   ) : (
                     <>
-                      <span>📤</span>
+                      <ArrowCounterClockwiseIcon size={18} aria-hidden />
                       <span>Restore from Backup</span>
                     </>
                   )}
-                </button>
+                </Button>
               </div>
 
               {exportSuccess && (
-                <div className="mt-3 p-3 bg-scripture-successBg border border-scripture-success/30 rounded-lg text-scripture-successText text-sm">
-                  ✓ Backup exported successfully!{typeof exportSuccess === 'string' && (
+                <Notice tone="success" className="mt-3">
+                  Backup exported successfully!{typeof exportSuccess === 'string' && (
                     <> Saved to Documents/{exportSuccess}</>
                   )}
-                </div>
+                </Notice>
               )}
 
               {exportError && (
-                <div className="mt-3 p-3 bg-scripture-errorBg border border-scripture-error/30 rounded-lg text-scripture-errorText text-sm">
-                  ✗ {exportError}
-                </div>
+                <Notice tone="error" className="mt-3">
+                  {exportError}
+                </Notice>
               )}
 
               {importError && (
-                <div className="mt-3 p-3 bg-scripture-errorBg border border-scripture-error/30 rounded-lg text-scripture-errorText text-sm">
-                  ✗ {importError}
-                </div>
+                <Notice tone="error" className="mt-3">
+                  {importError}
+                </Notice>
               )}
             </>
           )}
 
           {importStep === 'preview' && backupPreview && previewCounts && (
             <div className="space-y-4">
-              <div className="p-4 bg-scripture-surface border border-scripture-border/50 shadow-sm rounded-xl">
+              <div className="py-3">
                 <div className="text-sm text-scripture-muted mb-2">
                   Backup created: {new Date(backupPreview.timestamp).toLocaleString()}
                 </div>
@@ -779,7 +769,7 @@ export function DataSection() {
                 </div>
               )}
 
-              <div className="bg-scripture-surface border border-scripture-border/50 shadow-sm rounded-xl p-4">
+              <div className="">
                 <div className="mb-4">
                   <p className="text-sm text-scripture-muted mb-3">
                     This will replace all your existing data with the backup data. This action cannot be undone.
@@ -787,25 +777,21 @@ export function DataSection() {
                 </div>
 
                 <div className="flex gap-3">
-                  <button
+                  <Button variant="secondary" className="flex-1"
                     onClick={handleRestore}
-                    className="flex-1 px-3 py-2 bg-scripture-warning text-scripture-onAccent rounded-lg hover:bg-scripture-warning/90
-                             transition-all duration-200 font-ui text-sm shadow-md"
                   >
-                    ⚠️ Restore Backup
-                  </button>
-                  <button
+                    Restore Backup
+                  </Button>
+                  <Button variant="secondary"
                     onClick={handleCancelImport}
-                    className="px-3 py-2 bg-scripture-elevated hover:bg-scripture-border/50 border border-scripture-border/50
-                             text-scripture-text rounded-lg transition-all duration-200 font-ui text-sm"
                   >
                     Cancel
-                  </button>
+                  </Button>
                 </div>
 
-                <div className="mt-3 p-3 bg-scripture-warningBg border border-scripture-warning/30 rounded-lg text-scripture-warningText text-sm">
-                  ⚠️ Warning: This will replace all your existing data. This action cannot be undone.
-                </div>
+                <Notice tone="warning" className="mt-3">
+                  This will replace all your existing data. This action cannot be undone.
+                </Notice>
                 {syncStatus && syncStatus.state !== 'disabled' && (
                   <div className="mt-2 p-3 bg-scripture-surface border border-scripture-border/50 rounded-lg text-scripture-muted text-sm">
                     Sync is enabled — restoring will sync the restored data to all your connected devices.
@@ -826,19 +812,19 @@ export function DataSection() {
           )}
 
           {restoreSuccess && (
-            <div className="mt-3 p-3 bg-scripture-successBg border border-scripture-success/30 rounded-lg text-scripture-successText text-sm">
-              ✓ Backup restored successfully! The page will reload shortly.
-            </div>
+            <Notice tone="success" className="mt-3">
+              Backup restored successfully! The page will reload shortly.
+            </Notice>
           )}
 
           {importError && importStep !== 'restoring' && (
-            <div className="mt-3 p-3 bg-scripture-errorBg border border-scripture-error/30 rounded-lg text-scripture-errorText text-sm">
-              ✗ {importError}
-            </div>
+            <Notice tone="error" className="mt-3">
+              {importError}
+            </Notice>
           )}
         </div>
 
-        <div className="border-t border-scripture-border/30 my-4"></div>
+        <hr className="mx-4 border-scripture-border/40" />
 
         {/* Auto-Backup Section */}
         <div className="p-4">
@@ -940,7 +926,7 @@ export function DataSection() {
                 />
 
                 {/* Backup Statistics */}
-                <div className="p-3 bg-scripture-elevated/50 rounded-lg border border-scripture-border/50">
+                <div >
                   <div className="text-sm font-medium text-scripture-text mb-2">Backup Statistics</div>
                   <div className="space-y-1 text-sm">
                     <div className="flex justify-between">
@@ -996,14 +982,12 @@ export function DataSection() {
                               {(b.size / 1024).toFixed(1)} KB
                             </div>
                           </div>
-                          <button
+                          <Button variant="secondary" className="shrink-0"
                             onClick={() => handleRestoreStoredBackup(b.id)}
                             disabled={isCreatingBackup || savingAutoBackup}
-                            className="shrink-0 px-3 py-1.5 text-sm font-ui bg-scripture-warningBg text-scripture-warningText rounded-lg
-                                     hover:bg-scripture-warningBg/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                           >
                             Restore
-                          </button>
+                          </Button>
                         </div>
                       ))}
                     </div>
@@ -1011,7 +995,7 @@ export function DataSection() {
                 )}
 
                 {/* Manual Backup Button */}
-                <button
+                <Button fullWidth className="flex items-center justify-center gap-2"
                   onClick={async () => {
                     setIsCreatingBackup(true);
                     try {
@@ -1030,9 +1014,6 @@ export function DataSection() {
                     }
                   }}
                   disabled={isCreatingBackup || savingAutoBackup}
-                  className="w-full px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-onAccent rounded-lg
-                           hover:bg-scripture-accent/90 disabled:opacity-50 disabled:cursor-not-allowed
-                           transition-all duration-200 shadow-md flex items-center justify-center gap-2"
                 >
                   {isCreatingBackup ? (
                     <>
@@ -1041,17 +1022,17 @@ export function DataSection() {
                     </>
                   ) : (
                     <>
-                      <span>💾</span>
+                      <FloppyDiskIcon size={18} aria-hidden />
                       <span>Create Backup Now</span>
                     </>
                   )}
-                </button>
+                </Button>
               </>
             )}
           </div>
         </div>
 
-        <div className="border-t border-scripture-border/30 my-4"></div>
+        <hr className="mx-4 border-scripture-border/40" />
 
         <div className="p-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-1">Clear data</h3>
@@ -1061,45 +1042,37 @@ export function DataSection() {
 
           <div className="space-y-3">
             <div>
-              <button
+              <Button variant="secondary" fullWidth className="flex items-center justify-center gap-2"
                 onClick={handleClearBook}
-                className="w-full px-3 py-2 text-sm font-ui bg-scripture-warningBg
-                         hover:bg-scripture-warningBg/80 text-scripture-warningText rounded-lg
-                         transition-all duration-200 flex items-center justify-center gap-2
-                         border border-scripture-warning/30 shadow-md"
               >
-                <span>🗑️</span>
+                <TrashIcon size={18} aria-hidden />
                 <span>Clear Highlights for {getBookById(currentBook)?.name || currentBook}</span>
-              </button>
+              </Button>
               <p className="text-xs text-scripture-muted mt-2">
                 Remove all highlights and annotations for the current book
               </p>
 
               {clearBookSuccess && (
-                <div className="mt-3 p-3 bg-scripture-successBg border border-scripture-success/30 rounded-lg text-scripture-successText text-sm">
-                  ✓ {clearBookSuccess}
-                </div>
+                <Notice tone="success" className="mt-3">
+                  {clearBookSuccess}
+                </Notice>
               )}
 
               {clearBookError && (
-                <div className="mt-3 p-3 bg-scripture-errorBg border border-scripture-error/30 rounded-lg text-scripture-errorText text-sm">
-                  ✗ {clearBookError}
-                </div>
+                <Notice tone="error" className="mt-3">
+                  {clearBookError}
+                </Notice>
               )}
             </div>
 
             <div>
-              <button
+              <Button variant="secondary" fullWidth className="flex items-center justify-center gap-2"
                 onClick={handleClearDatabase}
                 disabled={isClearing}
-                className="w-full px-3 py-2 text-sm font-ui bg-scripture-errorBg
-                         hover:bg-scripture-errorBg/80 text-scripture-errorText rounded-lg
-                         disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
-                         flex items-center justify-center gap-2 border border-scripture-error/30 shadow-md"
               >
-                <span>🗑️</span>
+                <TrashIcon size={18} aria-hidden />
                 <span>{isClearing ? 'Clearing...' : 'Clear All Data'}</span>
-              </button>
+              </Button>
               <p className="text-xs text-scripture-muted mt-2">
                 Remove all annotations, notes, and cached Bible text from this device
               </p>
@@ -1107,7 +1080,7 @@ export function DataSection() {
           </div>
         </div>
 
-        <div className="border-t border-scripture-border/30 my-4"></div>
+        <hr className="mx-4 border-scripture-border/40" />
 
         {/* Privacy Section */}
         <div className="p-4">

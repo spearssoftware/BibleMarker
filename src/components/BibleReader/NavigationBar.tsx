@@ -19,10 +19,10 @@ import { ModeSwitch } from './ModeSwitch';
 import { TextOptionsPanel } from './TextOptionsPanel';
 import { usePanelStore } from '@/stores/panelStore';
 import { usePlanPageStore } from '@/stores/planPageStore';
-import { ToolbarPopover } from '@/components/shared';
+import { ToolbarPopover, SyncStatusIcon } from '@/components/shared';
 import { SyncDetailsPanel } from '@/components/shared/SyncStatusIndicator';
 import { useSyncStatus, getStatusColorClass } from '@/hooks/useSyncStatus';
-import { getSyncStatusIcon, getSyncStatusMessage } from '@/lib/sync';
+import { getSyncStatusMessage } from '@/lib/sync';
 import { toast } from '@/stores/toastStore';
 import { useChromeHold, useChromeStore, useTopBarHidden } from '@/stores/chromeStore';
 import { topBarCanHide, useEffectiveMode, usePlanPageShowing } from '@/lib/appMode';
@@ -576,9 +576,7 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                            text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
                 title={getSyncStatusMessage(syncStatus)}
               >
-                <span className={`text-lg flex-shrink-0 ${getStatusColorClass(syncStatus.state)} ${syncStatus.state === 'syncing' ? 'animate-spin' : ''}`}>
-                  {getSyncStatusIcon(syncStatus)}
-                </span>
+                <SyncStatusIcon state={syncStatus.state} />
                 <span className="flex-1 min-w-0">Sync</span>
                 <span className="text-xs text-scripture-muted truncate max-w-[45%]">{getSyncStatusMessage(syncStatus)}</span>
               </button>

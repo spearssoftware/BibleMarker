@@ -1,3 +1,4 @@
+import { DisclosureCaret } from '@/components/shared';
 import { useState } from 'react';
 import { useBibleStore } from '@/stores/bibleStore';
 import { useChapterEntities } from '@/hooks/useGnosis';
@@ -31,21 +32,18 @@ function Section({ title, items, type, onSelect }: SectionProps) {
   const [open, setOpen] = useState(true);
 
   return (
-    <div className="border border-scripture-border/30 rounded-lg overflow-hidden">
+    <div>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-3 py-2 bg-scripture-elevated hover:bg-scripture-border/30 transition-colors text-left"
+        aria-expanded={open}
+        className="flex min-h-[44px] w-full items-center gap-2 text-left font-ui"
       >
-        <span className="text-sm font-medium text-scripture-text">{title}</span>
-        <span className="flex items-center gap-2">
-          <span className="text-xs px-1.5 py-0.5 rounded bg-scripture-border/50 text-scripture-muted">
-            {items.length}
-          </span>
-          <span className="text-scripture-muted text-xs">{open ? '▲' : '▼'}</span>
-        </span>
+        <DisclosureCaret open={open} />
+        <span className="flex-1 text-sm font-medium text-scripture-text">{title}</span>
+        <span className="text-[13px] text-scripture-muted">{items.length}</span>
       </button>
       {open && (
-        <div className="p-2 space-y-1">
+        <div className="pb-2 pl-[22px]">
           {items.length === 0 ? (
             <p className="text-xs text-scripture-muted px-1 py-1">None found</p>
           ) : (
@@ -53,7 +51,7 @@ function Section({ title, items, type, onSelect }: SectionProps) {
               <button
                 key={slug}
                 onClick={() => onSelect(type, slug)}
-                className="w-full text-left px-2 py-1 rounded text-sm text-scripture-text hover:bg-scripture-elevated transition-colors"
+                className="block min-h-[40px] w-full text-left text-sm text-scripture-text hover:text-scripture-accent transition-colors"
               >
                 {formatSlug(slug)}
               </button>

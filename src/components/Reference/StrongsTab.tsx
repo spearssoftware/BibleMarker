@@ -60,14 +60,14 @@ export function StrongsTab({ initialNumber }: StrongsTabProps) {
 
           {entry.definition && (
             <div>
-              <h4 className="text-xs font-medium text-scripture-muted uppercase tracking-wide mb-1">Definition</h4>
+              <h4 className="font-ui text-[13px] font-medium text-scripture-muted mb-1">Definition</h4>
               <p className="text-sm text-scripture-text leading-relaxed">{entry.definition}</p>
             </div>
           )}
 
           {entry.kjvUsage && (
             <div>
-              <h4 className="text-xs font-medium text-scripture-muted uppercase tracking-wide mb-1">KJV Usage</h4>
+              <h4 className="font-ui text-[13px] font-medium text-scripture-muted mb-1">KJV Usage</h4>
               <p className="text-sm text-scripture-text">{entry.kjvUsage}</p>
             </div>
           )}

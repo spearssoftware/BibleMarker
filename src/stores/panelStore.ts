@@ -85,6 +85,11 @@ const DEFAULT_ANALYZE_TAB: AnalyzeTab = 'chapter';
 const DEFAULT_REFERENCE_TAB: ReferenceTab = 'chapter';
 const DEFAULT_SETTINGS_TAB: SettingsTab = 'appearance';
 
+/** Settings has nothing to compare with the text, so where it would share a narrow screen it takes all of it. */
+export function panelFillsPage(s: Pick<PanelState, 'activePanel' | 'orientation' | 'isCollapsed'>): boolean {
+  return s.activePanel === 'settings' && s.orientation === 'vertical' && !s.isCollapsed;
+}
+
 export const usePanelStore = create<PanelState>()(
   persist(
     (set, get) => ({

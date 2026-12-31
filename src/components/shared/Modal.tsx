@@ -5,6 +5,8 @@
  * across all modals in the application.
  */
 
+import { XIcon } from '@phosphor-icons/react';
+import { IconButton } from './IconButton';
 import { ReactNode } from 'react';
 import { ModalBackdrop } from './ModalBackdrop';
 import { Z_INDEX } from '@/lib/modalConstants';
@@ -97,25 +99,19 @@ export function Modal({
           aria-modal="true"
           aria-labelledby={title ? 'modal-title' : undefined}
         >
-        <div className="bg-scripture-surface rounded-xl shadow-modal dark:shadow-modal-dark overflow-hidden flex flex-col h-full mx-2 my-2">
+        <div className="bg-scripture-surface rounded-3xl shadow-modal dark:shadow-modal-dark overflow-hidden flex flex-col h-full mx-2 my-2">
           {/* Header */}
           {(title || showCloseButton || headerActions) && (
-            <div className="flex items-center justify-between p-4 border-b border-scripture-border/50 flex-shrink-0">
+            <div className="flex items-center justify-between min-h-[56px] py-1.5 pl-5 pr-4 border-b border-scripture-border/40 flex-shrink-0">
               {title && (
-                <h2 id="modal-title" className="text-xl font-ui font-semibold text-scripture-text">
+                <h2 id="modal-title" className="text-[17px] font-ui font-semibold text-scripture-text">
                   {title}
                 </h2>
               )}
               <div className="flex items-center gap-2 ml-auto">
                 {headerActions}
                 {showCloseButton && (
-                  <button
-                    onClick={onClose}
-                    className="text-scripture-muted hover:text-scripture-text transition-colors p-1"
-                    aria-label="Close"
-                  >
-                    ✕
-                  </button>
+                  <IconButton icon={XIcon} label="Close" onClick={onClose} className="-mr-2" />
                 )}
               </div>
             </div>

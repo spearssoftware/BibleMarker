@@ -7,6 +7,7 @@
  * prompt or lens holds the section open.
  */
 
+import { DisclosureCaret } from '@/components/shared';
 import type { ReactNode } from 'react';
 import { useLookCloserState } from '@/hooks/useLookCloserState';
 import { useDiscoveryPrefsStore } from '@/stores/discoveryPrefsStore';
@@ -39,7 +40,7 @@ export function LookCloserSection({ book, chapter, translationId, children }: Lo
         className="w-full flex items-center justify-between px-1 text-sm font-ui font-semibold text-scripture-text"
       >
         <span>Look closer</span>
-        <span aria-hidden="true" className="text-scripture-muted">{isOpen ? '▾' : '▸'}</span>
+        <DisclosureCaret open={isOpen} />
       </button>
       {isOpen && children}
     </section>

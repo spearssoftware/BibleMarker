@@ -1,3 +1,4 @@
+import { CheckIcon } from '@phosphor-icons/react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox } from '@/components/shared';
 import { useReadingPlanStore } from '@/stores/readingPlanStore';
@@ -107,9 +108,7 @@ export function PlanDetail({ planId, initialDay, onBack }: PlanDetailProps) {
                 <span className="block font-semibold">{day}</span>
                 <span className="block text-xs text-scripture-muted">{date}</span>
                 {complete && (
-                  <span aria-hidden className="absolute top-1 right-1.5 text-xs text-scripture-accent">
-                    ✓
-                  </span>
+                  <CheckIcon size={14} weight="bold" className="absolute top-1 right-1.5 text-scripture-accent" aria-hidden />
                 )}
               </button>
             </li>

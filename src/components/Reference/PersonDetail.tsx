@@ -54,7 +54,7 @@ export function PersonDetail({ slug, onNavigate, onBack }: PersonDetailProps) {
         )}
         {person.nameMeaning && (
           <div className="mt-2 p-3 rounded-lg bg-scripture-elevated border border-scripture-border/30">
-            <h3 className="text-xs font-medium text-scripture-muted uppercase tracking-wide mb-1">About</h3>
+            <h3 className="font-ui text-[13px] font-medium text-scripture-muted mb-1">About</h3>
             <p className="text-sm text-scripture-text leading-relaxed">
               <GnosisText text={person.nameMeaning} />
             </p>

@@ -1,5 +1,5 @@
 import { CaretDownIcon, CaretRightIcon, PushPinIcon, XIcon } from '@phosphor-icons/react';
-import { usePanelStore, type PanelType } from '@/stores/panelStore';
+import { panelFillsPage, usePanelStore, type PanelType } from '@/stores/panelStore';
 import { useAnnotationStore } from '@/stores/annotationStore';
 import { useBibleStore } from '@/stores/bibleStore';
 import { closePanelFromUser, useIsStudyMode } from '@/lib/appMode';
@@ -50,6 +50,7 @@ export function PanelContainer() {
     setPinned,
     setCollapsed,
   } = usePanelStore();
+  const fillsPage = usePanelStore(panelFillsPage);
 
   const { selection, clearSelection } = useAnnotationStore();
   const isStudyMode = useIsStudyMode();
@@ -63,6 +64,7 @@ export function PanelContainer() {
 
   const isHorizontal = orientation === 'horizontal';
   const title = PANEL_TITLES[activePanel];
+  const pinnable = activePanel !== 'discovery' && !fillsPage;
 
   const handleClose = () => {
     // When closing the Reference panel, jump back to original location
@@ -99,8 +101,8 @@ export function PanelContainer() {
       <div className="flex-shrink-0 flex items-center justify-between pl-3 pr-1.5 py-0.5 bg-scripture-surface border-b border-scripture-border/30">
         <span className="pl-1 font-ui text-[17px] font-semibold text-scripture-text">{title}</span>
         <div className="flex items-center">
-          {/* Pinning keeps a panel open while its contents would close it. Nothing in Discover does. */}
-          {activePanel !== 'discovery' && (
+          {/* Pinning keeps a panel open while its contents would close it. Nothing in Discover or full-page Settings does. */}
+          {pinnable && (
             <button
               onClick={() => setPinned(!isPinned)}
               className={`${HEADER_BUTTON_CLASSES} gap-1.5 px-2.5 text-sm font-ui ${isPinned ? 'text-scripture-accent' : 'text-scripture-text'}`}
@@ -113,7 +115,7 @@ export function PanelContainer() {
           )}
 
           {/* Collapse (only when pinned) */}
-          {isPinned && activePanel !== 'discovery' && (
+          {isPinned && pinnable && (
             <button
               onClick={() => setCollapsed(!isCollapsed)}
               className={`${HEADER_BUTTON_CLASSES} text-scripture-text`}
