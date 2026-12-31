@@ -4,6 +4,7 @@
  * Component for recording and displaying people and characters.
  */
 
+import { CalendarBlankIcon } from '@phosphor-icons/react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { usePeopleStore } from '@/stores/peopleStore';
 import { useBibleStore } from '@/stores/bibleStore';
@@ -14,7 +15,7 @@ import { fetchChapter } from '@/lib/bible-api';
 import type { Person } from '@/types';
 import type { VerseRef } from '@/types';
 import { formatVerseRef } from '@/types';
-import { Button, ConfirmationDialog, Input, Textarea } from '@/components/shared';
+import { Button, ConfirmationDialog, Input, Textarea, DisclosureCaret, EditDeleteMenu, IconButton } from '@/components/shared';
 import { toast } from '@/stores/toastStore';
 import { getVerseKey, highlightWords, groupByVerse, groupByKeyword, sortKeywordGroups, sortVerseGroups } from './trackerHelpers';
 
@@ -259,7 +260,7 @@ export function PeopleTracker({
       />
       <div>
         {isCreating && (
-          <div className="mb-4 p-4 bg-scripture-surface rounded-xl border border-scripture-border/50">
+          <div className="mb-4 rounded-2xl bg-scripture-elevated/50 p-4">
             <h3 className="text-sm font-medium text-scripture-text mb-3">New Person</h3>
             <div className="space-y-3">
               <Input
@@ -292,7 +293,7 @@ export function PeopleTracker({
           <div className="text-center py-12">
             <p className="text-scripture-muted text-sm mb-4">No people recorded yet.</p>
             <p className="text-scripture-muted text-xs mb-4">
-              Record people and characters you observe in the text. Use the 👤 or 👥 symbols to mark people, then add details here.
+              Record people and characters you observe in the text. Use the person or group symbols to mark people, then add details here.
             </p>
             <Button onClick={() => setIsCreating(true)}>
               Create Your First Person
@@ -301,7 +302,7 @@ export function PeopleTracker({
         )}
 
         {filteredPeople.length > 0 && (
-          <div className="space-y-4">
+          <div className="divide-y divide-scripture-border/40">
             {keywordGroups.map(({ key, label, items: keywordItems }) => {
               const isExpanded = expandedKeywords.has(key);
               const verseGroups = groupByVerse(keywordItems);
@@ -312,13 +313,14 @@ export function PeopleTracker({
               });
               const isEditingYears = editingGroupYears === key;
               return (
-                <div key={key} className="bg-scripture-surface rounded-xl border border-scripture-border/50 overflow-hidden">
-                  <div className="flex items-center gap-2 p-4 hover:bg-scripture-elevated/50 transition-colors">
+                <div key={key}>
+                  <div className="flex min-h-[52px] items-center gap-2">
                     <button
                       onClick={() => toggleKeyword(key)}
+                      aria-expanded={isExpanded}
                       className="flex-1 text-left flex items-center gap-2"
                     >
-                      <span className="text-xs text-scripture-muted shrink-0">{isExpanded ? '▼' : '▶'}</span>
+                      <DisclosureCaret open={isExpanded} />
                       <h3 className="font-medium text-scripture-text">{label}</h3>
                       {withYears && !isEditingYears && (
                         <span className="text-xs text-scripture-muted">
@@ -327,19 +329,15 @@ export function PeopleTracker({
                           {withYears.yearEnd != null ? `${withYears.yearEnd} ${withYears.yearEndEra ?? 'BC'}` : '?'}
                         </span>
                       )}
-                      <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded">
+                      <span className="text-xs text-scripture-muted bg-scripture-elevated px-2 py-0.5 rounded-full">
                         {verseGroups.size} {verseGroups.size === 1 ? 'verse' : 'verses'}
                       </span>
                     </button>
-                    <button
+                    <IconButton
+                      icon={CalendarBlankIcon}
+                      label={withYears ? 'Edit dates' : 'Add dates'}
                       onClick={(e) => { e.stopPropagation(); handleStartEditGroupYears(key); }}
-                      className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors rounded hover:bg-scripture-elevated shrink-0 flex items-center gap-1"
-                      title="Add or edit life-dates (auto-filled from Gnosis when known)"
-                      aria-label={withYears ? 'Edit dates' : 'Add dates'}
-                    >
-                      <span aria-hidden="true">📅</span>
-                      <span className="hidden sm:inline">{withYears ? 'Dates' : 'Add dates'}</span>
-                    </button>
+                    />
                   </div>
                   {isEditingYears && (
                     <div className="border-t border-scripture-border/30 px-4 py-3">
@@ -351,13 +349,13 @@ export function PeopleTracker({
                             value={groupYearStart}
                             onChange={(e) => setGroupYearStart(e.target.value)}
                             placeholder="e.g. 970"
-                            className="w-20 px-2 py-1 text-xs bg-scripture-bg border border-scripture-border rounded text-scripture-text"
+                            className="w-20 h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
                             autoFocus
                           />
                           <select
                             value={groupYearStartEra}
                             onChange={(e) => setGroupYearStartEra(e.target.value as 'BC' | 'AD')}
-                            className="px-1.5 py-1 text-xs bg-scripture-bg border border-scripture-border rounded text-scripture-text"
+                            className="h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
                           >
                             <option value="BC">BC</option>
                             <option value="AD">AD</option>
@@ -370,41 +368,31 @@ export function PeopleTracker({
                             value={groupYearEnd}
                             onChange={(e) => setGroupYearEnd(e.target.value)}
                             placeholder="e.g. 930"
-                            className="w-20 px-2 py-1 text-xs bg-scripture-bg border border-scripture-border rounded text-scripture-text"
+                            className="w-20 h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
                           />
                           <select
                             value={groupYearEndEra}
                             onChange={(e) => setGroupYearEndEra(e.target.value as 'BC' | 'AD')}
-                            className="px-1.5 py-1 text-xs bg-scripture-bg border border-scripture-border rounded text-scripture-text"
+                            className="h-10 px-2 text-sm bg-scripture-bg border border-scripture-border/70 rounded-lg text-scripture-text"
                           >
                             <option value="BC">BC</option>
                             <option value="AD">AD</option>
                           </select>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() => handleSaveGroupYears(key)}
-                            className="px-3 py-1 text-xs bg-scripture-accent text-scripture-onAccent rounded hover:bg-scripture-accent/90 transition-colors"
-                          >
-                            Save
-                          </button>
-                          <button
-                            onClick={() => setEditingGroupYears(null)}
-                            className="px-3 py-1 text-xs bg-scripture-muted/20 text-scripture-text rounded hover:bg-scripture-muted/30 transition-colors"
-                          >
-                            Cancel
-                          </button>
+                          <Button size="sm" onClick={() => handleSaveGroupYears(key)}>Save</Button>
+                          <Button size="sm" variant="ghost" onClick={() => setEditingGroupYears(null)}>Cancel</Button>
                         </div>
                       </div>
                     </div>
                   )}
                   {isExpanded && (
-                    <div className="border-t border-scripture-border/30 p-3 space-y-3">
+                    <div className="pb-4 pl-[22px] space-y-3">
                       {sortedVerseGroups.map(([verseKey, versePeople]) => {
                         const verseRef = versePeople[0].verseRef;
                         const verseSnippet = verseTexts.get(verseKey);
                         return (
-                          <div key={verseKey} className="bg-scripture-bg/50 rounded-lg border border-scripture-border/30 p-3">
+                          <div key={verseKey}>
                             <div className="flex items-center justify-between mb-2">
                               {onNavigate ? (
                                 <button
@@ -444,16 +432,13 @@ export function PeopleTracker({
                                       <>
                                         <div className="flex items-start gap-2">
                                           <div className="flex-1">
-                                            <span className="text-sm font-medium text-scripture-text">👤 {person.name}</span>
+                                            <span className="text-sm font-medium text-scripture-text">{person.name}</span>
                                           </div>
-                                          <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover/person:opacity-100 transition-opacity">
-                                            <button onClick={() => handleStartEdit(person)} className="px-2 py-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors rounded hover:bg-scripture-elevated" title="Edit person">✏️</button>
-                                            <button onClick={() => handleDeleteClick(person.id)} className="px-2 py-1 text-xs text-highlight-red hover:text-highlight-red/80 transition-colors rounded hover:bg-scripture-elevated" title="Delete person">🗑️</button>
-                                          </div>
+                                          <EditDeleteMenu name={person.name} onEdit={() => handleStartEdit(person)} onDelete={() => handleDeleteClick(person.id)} />
                                         </div>
                                         {person.notes && <div className="mt-1 text-sm text-scripture-text">{person.notes}</div>}
                                         {!isAddingObs && (
-                                          <button onClick={() => { setAddingObservationToId(person.id); setNewObservation(''); }} className="mt-1 text-xs text-scripture-muted hover:text-scripture-accent transition-colors">+ Add observation</button>
+                                          <button onClick={() => { setAddingObservationToId(person.id); setNewObservation(''); }} className="min-h-[36px] text-sm font-medium text-scripture-accent">+ Add observation</button>
                                         )}
                                         {isAddingObs && (
                                           <div className="mt-2">

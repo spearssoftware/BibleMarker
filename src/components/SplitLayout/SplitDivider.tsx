@@ -161,7 +161,7 @@ export function SplitDivider({ containerRef, onPullOpen, onTapClose }: SplitDivi
             closed ? 'mr-3' : ''
           } ${
             isDragging
-              ? 'border-scripture-accent bg-scripture-accent text-scripture-bg'
+              ? 'border-scripture-accent bg-scripture-accent text-scripture-onAccent'
               : 'border-scripture-border bg-scripture-elevated text-scripture-text'
           }`}
         >

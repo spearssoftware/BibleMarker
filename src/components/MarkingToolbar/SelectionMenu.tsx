@@ -9,10 +9,12 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useAnnotationStore, type TextSelection } from '@/stores/annotationStore';
 import type { MarkingPreset, HighlightColor } from '@/types';
 import { getHighlightColorHex, HIGHLIGHT_COLORS, QUICK_HIGHLIGHT_DEFAULTS } from '@/types';
+import { markInk } from '@/lib/markInk';
 import { SymbolIcon } from '@/lib/symbolDisplay';
 import { isCommonPronoun } from '@/types';
 import { scopeLabel } from '@/types';
-import { Button, SegmentedControl } from '@/components/shared';
+import { BookOpenIcon, KeyIcon, ListPlusIcon, MapPinIcon, PlusIcon, UserIcon, NotePencilIcon } from '@phosphor-icons/react';
+import { Button, SegmentedControl, SheetAction, SheetActionGroup } from '@/components/shared';
 import { useDiscoveryPrefsStore, type MarkingStyleChoice } from '@/stores/discoveryPrefsStore';
 import { findPresetMarkingWord, isChapterOnlyPreset, type ChapterWordMatch } from '@/lib/keywordMatching';
 
@@ -97,8 +99,6 @@ export function SelectionMenu({
   // User can opt out for a single action via this toggle.
   const [thisTranslationOnly, setThisTranslationOnly] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const applyKeyWordRef = useRef<HTMLButtonElement>(null);
-  const addVariantRef = useRef<HTMLButtonElement>(null);
 
   // Close menu on Escape key
   useEffect(() => {
@@ -124,7 +124,6 @@ export function SelectionMenu({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
 
   // Quick-highlight row: the reader's own recently-used colors first (most
   // recent first), filled out to 8 total from a hue-spread default set (not
@@ -170,8 +169,6 @@ export function SelectionMenu({
     return { global, book, chapter };
   }, [filteredPresets]);
 
-
-
   const existingChapterPreset = !advanced && chapterWord
     ? findPresetMarkingWord(presets, chapterWord.word, selection.book, selection.chapter)
     : undefined;
@@ -193,14 +190,14 @@ export function SelectionMenu({
         }
         onClose();
       }}
-      className="w-full px-3 py-2 text-left text-sm font-ui text-scripture-text
-               hover:bg-scripture-surface hover:border-l-2 hover:border-l-scripture-accent flex items-center gap-2"
+      className="w-full min-h-[44px] px-3 text-left text-sm font-ui text-scripture-text
+               transition-colors hover:bg-scripture-border/40 flex items-center gap-2"
     >
       {p.symbol && (
         <span
           className="text-base flex-shrink-0"
           style={{
-            color: p.highlight?.color ? getHighlightColorHex(p.highlight.color) : undefined,
+            color: p.highlight?.color ? markInk(p.highlight.color) : undefined,
           }}
         >
           <SymbolIcon symbol={p.symbol} size="1em" />
@@ -227,7 +224,7 @@ export function SelectionMenu({
     if (items.length === 0) return null;
     return (
       <div key={title} className="mb-2">
-        <div className="px-3 py-1 text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider">
+        <div className="px-3 py-1 text-[13px] font-ui font-medium text-scripture-muted">
           {title}
         </div>
         {items.map((p) => renderPresetButton(p, action))}
@@ -235,10 +232,9 @@ export function SelectionMenu({
     );
   };
 
-  const renderKeywordList = (action: 'apply' | 'variant', inline = false) => (
+  const renderKeywordList = (action: 'apply' | 'variant') => (
     <div
-      className={`flex flex-col bg-scripture-elevated border border-scripture-border/30 rounded-lg
-                  ${inline ? 'w-full max-h-64' : 'w-[280px]'}`}
+      className="mt-2 flex max-h-64 w-full flex-col rounded-2xl bg-scripture-elevated"
       onClick={(e) => e.stopPropagation()}
     >
       {action === 'apply' && canPropagate && (
@@ -254,16 +250,17 @@ export function SelectionMenu({
       )}
       <input
         type="search"
-        placeholder="Search keywords..."
+        placeholder="Search key words"
+        aria-label="Search key words"
         value={keywordSearch}
         onChange={(e) => setKeywordSearch(e.target.value)}
-        className="mx-2 mt-2 mb-1 px-2 py-1.5 text-sm bg-scripture-surface border border-scripture-border/50 rounded
+        className="mx-2 mt-2 mb-1 min-h-[40px] rounded-xl border border-scripture-border/50 bg-scripture-surface px-3 text-sm
                    text-scripture-text placeholder:text-scripture-muted focus:outline-none focus:ring-2 focus:ring-scripture-accent"
       />
       <div className="max-h-[60vh] overflow-y-auto py-1.5 custom-scrollbar">
-        {renderScopeSection('All Books', presetsByScope.global, action)}
-        {renderScopeSection('Book', presetsByScope.book, action)}
-        {renderScopeSection('Chapter', presetsByScope.chapter, action)}
+        {renderScopeSection('All books', presetsByScope.global, action)}
+        {renderScopeSection('One book', presetsByScope.book, action)}
+        {renderScopeSection('One chapter', presetsByScope.chapter, action)}
       </div>
     </div>
   );
@@ -281,7 +278,7 @@ export function SelectionMenu({
       <div
         ref={menuRef}
         className="fixed z-50 bottom-0 left-0 right-0 bg-scripture-surface shadow-2xl overflow-visible
-                   rounded-t-2xl animate-slide-up-sheet pb-safe-bottom
+                   rounded-t-3xl animate-slide-up-sheet pb-safe-bottom
                    sm:left-1/2 sm:-translate-x-1/2 sm:max-w-[400px]"
         role="menu"
         aria-label="Text selection options"
@@ -294,7 +291,7 @@ export function SelectionMenu({
         {/* Selected word chip */}
         {selection.text && (
           <div className="px-4 pb-2 flex justify-center">
-            <span className="inline-block px-3 py-1 rounded-full bg-scripture-accent/15 text-scripture-accent text-sm font-ui font-semibold truncate max-w-full">
+            <span className="font-ui text-[17px] font-semibold text-scripture-text truncate max-w-full">
               &ldquo;{selection.text.trim()}&rdquo;
             </span>
           </div>
@@ -314,8 +311,10 @@ export function SelectionMenu({
             />
           )}
 
+          {advanced && <div className="pt-1 font-ui text-[13px] font-medium text-scripture-muted">Mark just here</div>}
+
           {/* Color swatches — the marking surface in both modes. */}
-          <div className="flex flex-wrap gap-2 py-1" role="group" aria-label={`${STYLE_LABELS[markingStyle]} color`}>
+          <div className="flex justify-between py-1.5" role="group" aria-label={`${STYLE_LABELS[markingStyle]} color`}>
             {quickColors.map((color) => (
               <button
                 key={color}
@@ -329,8 +328,8 @@ export function SelectionMenu({
                   }
                   onClose();
                 }}
-                className="w-9 h-9 rounded-full border border-scripture-border/30 shadow-sm
-                         hover:scale-110 transition-transform duration-150 touch-target"
+                className="h-9 w-9 flex-shrink rounded-full border border-scripture-border/50
+                         hover:scale-110 transition-transform duration-150"
                 style={{ backgroundColor: HIGHLIGHT_COLORS[color] }}
                 aria-label={`${STYLE_LABELS[markingStyle]} ${color}`}
                 title={color}
@@ -398,185 +397,103 @@ export function SelectionMenu({
 
           {advanced && (
             <>
-            <div className="border-t border-scripture-border/30 my-1" />
+            {keywordPresets.length > 0 && (
+              <>
+                <div className="grid">
+                  <SheetAction
+                    icon={KeyIcon}
+                    label="Use a key word’s mark"
+                    expanded={showApplyKeyWordSubmenu}
+                    onSelect={() => {
+                      setShowAddVariantSubmenu(false);
+                      setShowApplyKeyWordSubmenu(!showApplyKeyWordSubmenu);
+                    }}
+                  />
+                </div>
+                {showApplyKeyWordSubmenu && renderKeywordList('apply')}
+              </>
+            )}
 
-            {/* Key Word */}
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onOpenKeyWordManager();
-                onClose();
-              }}
-              className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                       transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                       hover:shadow-sm text-scripture-text"
-              role="menuitem"
-              aria-label="Create key word"
-            >
-              <span className="text-lg" aria-hidden="true">➕</span>
-              <span>Key Word</span>
-            </button>
-
-            {/* Add as a Match */}
-            {!isCommonPronoun(selection.text) && keywordPresets.length > 0 && (
-              <div className="relative">
-                <button
-                  ref={addVariantRef}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
+            <SheetActionGroup title="Mark every time it appears">
+              <SheetAction
+                icon={PlusIcon}
+                label="New key word"
+                onSelect={() => {
+                  onOpenKeyWordManager();
+                  onClose();
+                }}
+              />
+              {!isCommonPronoun(selection.text) && keywordPresets.length > 0 && (
+                <SheetAction
+                  icon={ListPlusIcon}
+                  label="Add to a key word"
+                  expanded={showAddVariantSubmenu}
+                  onSelect={() => {
                     setShowApplyKeyWordSubmenu(false);
                     setShowAddVariantSubmenu(!showAddVariantSubmenu);
                   }}
-                  className={`w-full pl-4 pr-3 py-2.5 text-left rounded-lg transition-all duration-200 flex items-center justify-between text-sm font-ui font-medium
-                           hover:shadow-sm text-scripture-text
-                           ${showAddVariantSubmenu
-                             ? 'bg-scripture-accent/20 dark:bg-scripture-accent/30 border border-scripture-accent'
-                             : 'bg-scripture-elevated hover:bg-scripture-border'
-                           }`}
-                  role="menuitem"
-                  aria-label="Add as a match"
-                  aria-expanded={showAddVariantSubmenu}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg" aria-hidden="true">➕</span>
-                    <span>Add as a Match</span>
-                  </div>
-                  <span className="text-xs opacity-70 ml-2">▶</span>
-                </button>
-                {showAddVariantSubmenu && (
-                  <div className="mt-1">{renderKeywordList('variant', true)}</div>
-                )}
-              </div>
-            )}
+                />
+              )}
+            </SheetActionGroup>
+            {showAddVariantSubmenu && renderKeywordList('variant')}
 
-            {/* Apply Key Word */}
-            {keywordPresets.length > 0 && (
-              <div className="relative">
-                <button
-                  ref={applyKeyWordRef}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setShowAddVariantSubmenu(false);
-                    setShowApplyKeyWordSubmenu(!showApplyKeyWordSubmenu);
-                  }}
-                  className={`w-full pl-4 pr-3 py-2.5 text-left rounded-lg transition-all duration-200 flex items-center justify-between text-sm font-ui font-medium
-                           hover:shadow-sm text-scripture-text
-                           ${showApplyKeyWordSubmenu
-                             ? 'bg-scripture-accent/20 dark:bg-scripture-accent/30 border border-scripture-accent'
-                             : 'bg-scripture-elevated hover:bg-scripture-border'
-                           }`}
-                  role="menuitem"
-                  aria-label="Apply key word"
-                  aria-expanded={showApplyKeyWordSubmenu}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg" aria-hidden="true">🔑</span>
-                    <span>Apply Key Word</span>
-                  </div>
-                  <span className="text-xs opacity-70 ml-2">▶</span>
-                </button>
-                {showApplyKeyWordSubmenu && (
-                  <div className="mt-1">{renderKeywordList('apply', true)}</div>
-                )}
-              </div>
-            )}
+            <SheetActionGroup title="Record">
+              <SheetAction
+                icon={UserIcon}
+                label="Person"
+                ariaLabel="Record person"
+                onSelect={() => {
+                  onQuickAddKeyword('person');
+                  onClose();
+                }}
+              />
+              <SheetAction
+                icon={MapPinIcon}
+                label="Place"
+                ariaLabel="Record place"
+                onSelect={() => {
+                  onQuickAddKeyword('place');
+                  onClose();
+                }}
+              />
+              <SheetAction
+                icon={NotePencilIcon}
+                label="Observation"
+                ariaLabel="Record observation"
+                onSelect={() => {
+                  onAddToList();
+                  onClose();
+                }}
+              />
+            </SheetActionGroup>
 
-            {/* Add Person */}
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onQuickAddKeyword('person');
-                onClose();
-              }}
-              className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                       transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                       hover:shadow-sm text-scripture-text"
-              role="menuitem"
-              aria-label="Add person"
-            >
-              <span className="text-lg" aria-hidden="true">👤</span>
-              <span>Add Person</span>
-            </button>
-
-            {/* Add Place */}
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onQuickAddKeyword('place');
-                onClose();
-              }}
-              className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                       transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                       hover:shadow-sm text-scripture-text"
-              role="menuitem"
-              aria-label="Add place"
-            >
-              <span className="text-lg" aria-hidden="true">📍</span>
-              <span>Add Place</span>
-            </button>
-
-            {/* Observe */}
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onAddToList();
-                onClose();
-              }}
-              className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                       transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                       hover:shadow-sm text-scripture-text"
-              role="menuitem"
-              aria-label="Add observation"
-            >
-              <span className="text-lg" aria-hidden="true">🔍</span>
-              <span>Observe</span>
-            </button>
-
-            {/* Reference Lookup */}
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onReferenceLookup();
-                onClose();
-              }}
-              className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                       transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                       hover:shadow-sm text-scripture-text"
-              role="menuitem"
-              aria-label="Look up in study tools"
-            >
-              <span className="text-lg" aria-hidden="true">📖</span>
-              <span>Study Tools</span>
-            </button>
+            <SheetActionGroup title="Learn more">
+              <SheetAction
+                icon={BookOpenIcon}
+                label="Look up this word"
+                onSelect={() => {
+                  onReferenceLookup();
+                  onClose();
+                }}
+              />
+            </SheetActionGroup>
             </>
           )}
 
-          {/* Divider */}
-          <div className="border-t border-scripture-border/30 my-1" />
-
-          {/* Cancel */}
-          <button
+          <Button
+            variant="ghost"
+            fullWidth
+            role="menuitem"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               onCancel();
               onClose();
             }}
-            className="w-full px-4 py-2.5 text-left rounded-lg bg-scripture-elevated hover:bg-scripture-border
-                     transition-all duration-200 flex items-center gap-3 text-sm font-ui font-medium
-                     hover:shadow-sm text-scripture-text"
-            role="menuitem"
             aria-label="Cancel selection"
           >
-            <span>Cancel</span>
-          </button>
+            Cancel
+          </Button>
         </div>
 
         </div>

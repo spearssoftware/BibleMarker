@@ -78,7 +78,7 @@ describe('buildObservationPdf', () => {
     const text = new TextDecoder('latin1').decode(bytes);
     expect(bytes.length).toBeGreaterThan(1000);
     // Section text appears in the (uncompressed) jsPDF content stream.
-    expect(text).toContain('Keywords');
+    expect(text).toContain('Key Words');
     expect(text).toContain('Conclusions');
   });
 

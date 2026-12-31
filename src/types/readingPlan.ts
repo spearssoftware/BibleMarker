@@ -1,5 +1,7 @@
 export type ReadingPlanScope =
   | { kind: 'bible' }
+  /** The whole Bible in the order events happened. */
+  | { kind: 'chronological' }
   | { kind: 'ot' }
   | { kind: 'nt' }
   | { kind: 'book'; bookId: string };

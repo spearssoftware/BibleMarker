@@ -1,7 +1,7 @@
 /**
  * Mode Switch
  *
- * Picks between Read and Study from the top bar. Wide layouts show a
+ * Picks between Read, Plan and Study from the top bar. Wide layouts show a
  * segmented control; narrow ones show a chip that opens a menu. The menu's open
  * state is owned by NavigationBar so its panel bookkeeping covers it.
  */
@@ -52,11 +52,11 @@ export function ModeSwitch({ menuOpen, onMenuOpenChange }: ModeSwitchProps) {
           e.preventDefault();
           e.stopPropagation();
         }}
-        className={`text-sm px-2 h-[36px] rounded-lg font-ui font-semibold transition-all duration-200
-                   border border-scripture-border/30 touch-target select-none
+        className={`text-sm px-4 h-[36px] rounded-full font-ui font-semibold transition-all duration-200
+                   touch-target select-none
                    ${menuOpen
-                     ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                     : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
+                     ? 'bg-scripture-accent text-scripture-onAccent'
+                     : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
         aria-label={`Mode: ${label}`}
         aria-haspopup="menu"
         aria-expanded={menuOpen}

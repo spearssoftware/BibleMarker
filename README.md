@@ -31,12 +31,12 @@ BibleMarker is a local-first Bible app for reading and inductive study: mark key
 
 ## Features
 
-BibleMarker has two modes, chosen from the top bar. **Read** keeps the page simple. **Study** adds the full inductive toolset.
+BibleMarker has three modes, chosen from the top bar. **Read** keeps the page simple. **Plan** has your reading plan. **Study** adds the full inductive toolset.
 
 ### 🧭 Discover the chapter
 - **Discover panel**: See where and when a chapter happens, who is in it, and which passages connect to it. In Read, pull the handle at the edge of the page. In Study, use the toolbar
 - **Commentary beside the text**: Matthew Henry's Concise Commentary follows along as you read, offline
-- **Reading plans**: Read the whole Bible, a testament, or one book in the number of days you choose
+- **Reading plans**: In Plan, read the whole Bible, a testament, or one book in the number of days you choose, with each day's chapters waiting for you
 
 ### 📖 Read and compare Scripture
 - **Ready to read offline**: The American Standard Version is included, and NASB 2020 and NASB 1995 are free downloads
@@ -47,8 +47,8 @@ BibleMarker has two modes, chosen from the top bar. **Read** keeps the page simp
 
 ### ✏️ Mark the text as you study
 - **Flexible markings**: Apply colors, underline styles, and custom symbols to words and phrases
-- **Keyword presets**: Reuse markings and automatically highlight matching words across visible translations
-- **Precise matching**: Use case-sensitive keywords when distinctions matter, such as `LORD` and `Lord`
+- **Key word presets**: Reuse markings and automatically highlight matching words across visible translations
+- **Precise matching**: Use case-sensitive key words when distinctions matter, such as `LORD` and `Lord`
 - **False-positive control**: Dismiss unwanted auto-matches with undo support
 - **Chapter titles and section headings**: Add your own structure to help remember the flow of a passage
 - **Notes**: Add markdown-supported notes to any verse
@@ -59,11 +59,11 @@ BibleMarker has two modes, chosen from the top bar. **Read** keeps the page simp
 - **Chapter analysis**: Record chapter titles, themes, structure, and study notes in one place
 - **Interpretation worksheet**: Work through what the text means
 - **Application worksheet**: Capture personal application without mixing it into your observation notes
-- **Study Tools**: Look up people, places, Strong's entries, and cross-references while you study
+- **Look Up**: Look up people, places, Strong's entries, and cross-references while you study
 
 ### 📚 Organize focused studies
-- **Study system**: Keep keywords, markings, and observations organized by study
-- **Book-scoped keywords**: Limit keywords to specific books for focused studies
+- **Study system**: Keep key words, markings, and observations organized by study
+- **Book-scoped key words**: Limit key words to specific books for focused studies
 - **Book-scoped people and places**: Scope observation entries where they belong
 - **Clear book highlights**: Start fresh on a book while preserving your reusable study structure
 
@@ -78,7 +78,7 @@ BibleMarker has two modes, chosen from the top bar. **Read** keeps the page simp
 - **Native app**: Runs on macOS, Windows, Linux, iOS, and Android through Tauri
 - **Keyboard shortcuts**: Change chapters, search, switch modes, and open the Study tools from the keyboard
 - **Appearance options**: Choose dark, light, or system theme and select from multiple scripture fonts
-- **Touch-friendly workflow**: Read with a clear page, or use the Study toolbar for Discover, Key Words, Observe, Analyze, and Study Tools
+- **Touch-friendly workflow**: Read with a clear page, or use the Study toolbar for Discover, Key Words, Observe, Analyze, and Look Up
 
 ## Download & Installation
 
@@ -132,7 +132,7 @@ For the ESV translation, register for a free API key at [api.esv.org](https://ap
 - `⌘/Ctrl + F` - Search
 - `⌘/Ctrl + 1` - Read
 - `⌘/Ctrl + 2` - Study
-- `1` to `4` - Open Key Words, Observe, Analyze, or Study Tools (in Study)
+- `1` to `4` - Open Key Words, Observe, Analyze, or Look Up (in Study)
 
 View all shortcuts in **Settings → Help → Keyboard Shortcuts**
 
@@ -172,10 +172,10 @@ biblemarker/
 The app includes toggleable debug logging for development:
 
 1. Go to **Settings → Help → Debug Logging**
-2. Enable "Keyword Matching" or "Verse Text Rendering"
+2. Enable "Key Word Matching" or "Verse Text Rendering"
 3. Open browser/dev console to see detailed logs
 
-This is useful for troubleshooting keyword matching issues or rendering problems.
+This is useful for troubleshooting key word matching issues or rendering problems.
 
 ### Scripts
 

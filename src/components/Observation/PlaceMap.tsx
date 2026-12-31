@@ -129,23 +129,26 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
 
   const activeStyle = styles[tileLayer];
 
+  if (groups.length === 0 && gnosisOnly.length === 0) {
+    return (
+      <div className="flex h-full items-center justify-center p-6 text-center font-ui text-sm text-scripture-muted">
+        No places in this chapter yet. Places you record show here on a map.
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full gap-2">
       {/* Sidebar list */}
       <div className="w-44 flex-shrink-0 flex flex-col bg-scripture-surface rounded-xl border border-scripture-border/50 overflow-hidden">
         <div className="px-3 py-2 border-b border-scripture-border/30 flex-shrink-0">
-          <span className="text-xs font-medium text-scripture-muted uppercase tracking-wide">
+          <span className="font-ui text-[13px] font-semibold text-scripture-muted">
             Places ({groups.length + gnosisOnly.length})
           </span>
         </div>
-        {groups.length === 0 && gnosisOnly.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center p-3">
-            <p className="text-xs text-scripture-muted text-center">No places yet.</p>
-          </div>
-        ) : (
           <div className="overflow-y-auto flex-1 custom-scrollbar p-1.5 space-y-0.5">
             {groups.length > 0 && (
-              <div className="px-2 pt-1 pb-1 text-[10px] font-semibold text-scripture-muted uppercase tracking-wider">
+              <div className="px-2 pt-1 pb-1 text-[13px] font-medium text-scripture-muted">
                 Tracked
               </div>
             )}
@@ -164,7 +167,7 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
                     disabled={!hasCoordsMap}
                     className={`w-full text-left px-2.5 pt-2 pb-1 text-sm font-medium transition-colors rounded-lg ${
                       isSelected
-                        ? 'text-scripture-bg'
+                        ? 'text-scripture-onAccent'
                         : hasCoordsMap
                         ? 'hover:bg-scripture-elevated text-scripture-text'
                         : 'text-scripture-muted cursor-default'
@@ -180,14 +183,14 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
                           onClick={() => onNavigate(place.verseRef)}
                           className={`block text-xs transition-colors ${
                             isSelected
-                              ? 'text-scripture-bg/80 hover:text-scripture-bg'
+                              ? 'text-scripture-onAccent/80 hover:text-scripture-onAccent'
                               : 'text-scripture-accent hover:text-scripture-accent/70'
                           }`}
                         >
                           {formatVerseRef(place.verseRef.book, place.verseRef.chapter, place.verseRef.verse)}
                         </button>
                       ) : (
-                        <span key={place.id} className={`block text-xs ${isSelected ? 'text-scripture-bg/70' : 'text-scripture-muted'}`}>
+                        <span key={place.id} className={`block text-xs ${isSelected ? 'text-scripture-onAccent/70' : 'text-scripture-muted'}`}>
                           {formatVerseRef(place.verseRef.book, place.verseRef.chapter, place.verseRef.verse)}
                         </span>
                       )
@@ -197,7 +200,7 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
               );
             })}
             {gnosisOnly.length > 0 && (
-              <div className={`px-2 pb-1 text-[10px] font-semibold text-scripture-muted uppercase tracking-wider ${groups.length > 0 ? 'pt-3' : 'pt-1'}`}>
+              <div className={`px-2 pb-1 text-[13px] font-medium text-scripture-muted ${groups.length > 0 ? 'pt-3' : 'pt-1'}`}>
                 In this chapter
               </div>
             )}
@@ -214,8 +217,8 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
                     onClick={() => setSelectedName(place.name)}
                     className={`w-full text-left px-2.5 py-2 text-sm transition-colors rounded-lg ${
                       isSelected
-                        ? 'text-scripture-bg'
-                        : 'hover:bg-scripture-elevated text-scripture-muted italic'
+                        ? 'text-scripture-onAccent'
+                        : 'hover:bg-scripture-elevated text-scripture-text'
                     }`}
                   >
                     {place.name}
@@ -224,17 +227,17 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
               );
             })}
           </div>
-        )}
       </div>
 
       {/* Map */}
       <div className="flex-1 rounded-xl overflow-hidden border border-scripture-border/50 relative">
-        <MapLayerToggle layer={tileLayer} onToggle={layer => { setTileLayer(layer); setTileError(false); }} />
-        {mappableGroups.length === 0 && gnosisOnly.length === 0 ? (
+        {allCoords.length > 0 && (
+            <MapLayerToggle layer={tileLayer} onToggle={layer => { setTileLayer(layer); setTileError(false); }} />
+        )}
+        {allCoords.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-6">
-            <p className="text-scripture-muted text-sm">No places with coordinates to display.</p>
-            <p className="text-scripture-muted text-xs mt-2">
-              New places are automatically geocoded when created.
+            <p className="text-scripture-muted text-sm">
+              None of these places has a known location to show on the map.
             </p>
           </div>
         ) : (

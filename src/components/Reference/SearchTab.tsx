@@ -42,14 +42,14 @@ function DictionaryDetail({ slug }: { slug: string }) {
       {data.definitions.map((def, i) => (
         <div key={i} className="space-y-1">
           {def.source && (
-            <p className="text-xs text-scripture-muted uppercase tracking-wide">{def.source}</p>
+            <p className="font-ui text-[13px] text-scripture-muted">{def.source}</p>
           )}
           <p className="text-sm text-scripture-text leading-relaxed">{def.text}</p>
         </div>
       ))}
       {data.scriptureRefs.length > 0 && (
         <div>
-          <p className="text-xs text-scripture-muted uppercase tracking-wide mb-1.5">Scripture Refs</p>
+          <p className="font-ui text-[13px] text-scripture-muted mb-1.5">Verses</p>
           <VerseRefList refs={data.scriptureRefs} />
         </div>
       )}
@@ -104,7 +104,7 @@ export function SearchTab({ navigateToDetail, initialQuery }: SearchTabProps) {
               onClick={() => setActiveFilter(filter.id)}
               className={`px-2.5 py-1 rounded-full text-xs font-ui font-medium transition-all
                 ${isActive
-                  ? 'bg-scripture-accent text-scripture-bg'
+                  ? 'bg-scripture-accent text-scripture-onAccent'
                   : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border/50 hover:text-scripture-text'
                 }`}
             >

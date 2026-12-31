@@ -12,14 +12,13 @@ import { AboutSection } from './AboutSection';
 import { AppearanceSection } from './AppearanceSection';
 import { BibleSection } from './BibleSection';
 import { DataSection } from './DataSection';
-import { ReadingPlansSection } from './ReadingPlansSection';
 import { StudiesSection } from './StudiesSection';
 import { GettingStartedSection } from './GettingStartedSection';
 import { useIsStudyMode } from '@/lib/appMode';
-import { Button } from '@/components/shared';
+import { Button, PanelTabs, type PanelTab } from '@/components/shared';
 import { LOCKMAN_URL } from '@/lib/bible-api';
 
-export type SettingsTab = 'appearance' | 'bible' | 'plans' | 'data' | 'studies' | 'help';
+export type SettingsTab = 'appearance' | 'bible' | 'data' | 'studies' | 'help';
 
 interface SettingsPanelProps {
   onClose: () => void;
@@ -65,13 +64,12 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
     loadPrefs();
   }, []);
 
-  const allTabs: { id: SettingsTab; label: string; icon: string }[] = [
-    { id: 'appearance', label: 'Appearance', icon: '🎨' },
-    { id: 'bible', label: 'Bible', icon: '📖' },
-    { id: 'plans', label: 'Reading plans', icon: '📅' },
-    { id: 'data', label: 'Backup & Sync', icon: '💾' },
-    { id: 'studies', label: 'Studies', icon: '📝' },
-    { id: 'help', label: 'Help', icon: '❓' },
+  const allTabs: PanelTab<SettingsTab>[] = [
+    { id: 'appearance', label: 'Appearance' },
+    { id: 'bible', label: 'Bible' },
+    { id: 'data', label: 'Backup & Sync' },
+    { id: 'studies', label: 'Studies' },
+    { id: 'help', label: 'Help' },
   ];
   const tabs = isStudyMode ? allTabs : allTabs.filter(t => t.id !== 'studies');
   const effectiveTab = tabs.some(t => t.id === activeTab) ? activeTab : 'appearance';
@@ -93,32 +91,8 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
         aria-label="Settings"
         aria-modal="true"
       >
-        {/* Tabs */}
-        <div className="flex items-center justify-between px-4 py-2 flex-shrink-0 border-b border-scripture-border/30 min-w-0" role="tablist" aria-label="Settings sections">
-          <div className="flex gap-1 sm:gap-2 overflow-x-auto">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                role="tab"
-                id={`settings-tab-${tab.id}`}
-                aria-selected={effectiveTab === tab.id}
-                aria-controls={`settings-tabpanel-${tab.id}`}
-                title={tab.label}
-                className={`
-                  px-2 sm:px-3 py-1.5 rounded-lg text-sm font-ui font-medium transition-all
-                  flex items-center justify-center gap-1
-                  ${effectiveTab === tab.id
-                    ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                    : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'
-                  }
-                `}
-              >
-                <span className="text-base" aria-hidden="true">{tab.icon}</span>
-                <span className={`text-xs ${effectiveTab === tab.id ? 'inline' : 'hidden'}`}>{tab.label}</span>
-              </button>
-            ))}
-          </div>
+        <div className="flex-shrink-0 border-b border-scripture-border/40">
+          <PanelTabs tabs={tabs} active={effectiveTab} onChange={setActiveTab} idPrefix="settings" ariaLabel="Settings sections" />
         </div>
 
         {/* Content */}
@@ -140,9 +114,6 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
           {/* Bible Tab */}
           {effectiveTab === 'bible' && <BibleSection />}
 
-          {/* Reading Plans Tab */}
-          {effectiveTab === 'plans' && <ReadingPlansSection />}
-
           {/* Data Tab */}
           {effectiveTab === 'data' && <DataSection />}
 
@@ -160,19 +131,19 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                 />
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <GettingStartedSection />
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <KeyboardShortcutsHelp />
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <div className="mb-4">
@@ -200,21 +171,21 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                 </div>
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <div className="mb-4">
                   <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Developer</h3>
                   <p className="text-xs text-scripture-muted mb-4">
-                    Enable detailed console logging for debugging keyword matching and verse rendering issues.
+                    Enable detailed console logging for debugging key word matching and verse rendering issues.
                   </p>
                   
                   <div className="space-y-3">
                     <label className="flex items-center justify-between p-3 bg-scripture-surface border border-scripture-border/50 rounded-lg hover:bg-scripture-elevated transition-colors cursor-pointer">
                       <div className="flex-1">
-                        <div className="text-sm font-medium text-scripture-text">Keyword Matching</div>
+                        <div className="text-sm font-medium text-scripture-text">Key Word Matching</div>
                         <div className="text-xs text-scripture-muted mt-0.5">
-                          Log keyword matching process, matches found, and overlap detection
+                          Log key word matching process, matches found, and overlap detection
                         </div>
                       </div>
                       <input
@@ -300,7 +271,7 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                 </div>
               </div>
 
-              <div className="border-t border-scripture-border/30 my-4"></div>
+              <hr className="mx-4 border-scripture-border/40" />
 
               <div className="p-4">
                 <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Bible Translations</h3>

@@ -5,7 +5,7 @@ import type { ObservationTab } from '@/components/Observation';
 import type { AnalyzeTab } from '@/components/Analyze';
 import type { SettingsTab } from '@/components/Settings';
 
-export type PanelType = 'keywords' | 'observe' | 'analyze' | 'reference' | 'settings' | 'discovery' | 'plans';
+export type PanelType = 'keywords' | 'observe' | 'analyze' | 'reference' | 'settings' | 'discovery';
 
 export type ReferenceEntityType = 'person' | 'place' | 'event' | 'topic';
 export type ReferenceTab = 'chapter' | 'search' | 'cross-refs' | 'original-lang' | 'strongs';
@@ -30,8 +30,6 @@ interface PanelOpenOptions {
   referenceSearchQuery?: string;
   referenceStrongsNumber?: string;
   referenceVerse?: number;
-  // Reading plans
-  plansInitialPlanId?: string;
   // Settings
   settingsInitialTab?: SettingsTab;
   // Shared
@@ -66,8 +64,6 @@ interface PanelState {
   referenceEntityType: ReferenceEntityType | undefined;
   referenceSearchQuery: string | undefined;
   referenceStrongsNumber: string | undefined;
-  /** The plan the Reading plans panel opens on; its list when undefined. */
-  plansInitialPlanId: string | undefined;
   referenceVerse: number | undefined;
   settingsInitialTab: SettingsTab;
   panelSelectedText: string | undefined;
@@ -88,6 +84,11 @@ const DEFAULT_OBSERVE_TAB: ObservationTab = 'lists';
 const DEFAULT_ANALYZE_TAB: AnalyzeTab = 'chapter';
 const DEFAULT_REFERENCE_TAB: ReferenceTab = 'chapter';
 const DEFAULT_SETTINGS_TAB: SettingsTab = 'appearance';
+
+/** Settings has nothing to compare with the text, so where it would share a narrow screen it takes all of it. */
+export function panelFillsPage(s: Pick<PanelState, 'activePanel' | 'orientation' | 'isCollapsed'>): boolean {
+  return s.activePanel === 'settings' && s.orientation === 'vertical' && !s.isCollapsed;
+}
 
 export const usePanelStore = create<PanelState>()(
   persist(
@@ -115,7 +116,6 @@ export const usePanelStore = create<PanelState>()(
       referenceSearchQuery: undefined,
       referenceStrongsNumber: undefined,
       referenceVerse: undefined,
-      plansInitialPlanId: undefined,
       settingsInitialTab: DEFAULT_SETTINGS_TAB,
       panelSelectedText: undefined,
       panelVerseRef: undefined,
@@ -142,7 +142,6 @@ export const usePanelStore = create<PanelState>()(
           referenceSearchQuery: opts?.referenceSearchQuery,
           referenceStrongsNumber: opts?.referenceStrongsNumber,
           referenceVerse: opts?.referenceVerse,
-          plansInitialPlanId: opts?.plansInitialPlanId,
           settingsInitialTab: opts?.settingsInitialTab ?? DEFAULT_SETTINGS_TAB,
           panelSelectedText: opts?.selectedText,
           panelVerseRef: opts?.verseRef,
@@ -167,7 +166,6 @@ export const usePanelStore = create<PanelState>()(
           referenceSearchQuery: undefined,
           referenceStrongsNumber: undefined,
           referenceVerse: undefined,
-          plansInitialPlanId: undefined,
           settingsInitialTab: DEFAULT_SETTINGS_TAB,
           panelSelectedText: undefined,
           panelVerseRef: undefined,

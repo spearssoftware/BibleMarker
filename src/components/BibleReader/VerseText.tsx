@@ -8,13 +8,15 @@ import { useState, useRef, useMemo } from 'react';
 import type { Verse, VerseRef } from '@/types';
 import type { Annotation, TextAnnotation, SymbolAnnotation, SymbolKey } from '@/types';
 import { getHighlightColorHex } from '@/types';
+import { markInk } from '@/lib/markInk';
 import { SymbolIcon, getSymbolMarkup } from '@/lib/symbolDisplay';
 import { CrossReferencePopup } from './CrossReferencePopup';
 import { VerseOverlay } from './VerseOverlay';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
+import { useIsStudyMode } from '@/lib/effectiveMode';
 import { findKeywordMatches } from '@/lib/keywordMatching';
-import { filterPresetsByStudy } from '@/lib/studyFilter';
+import { filterPresetsForMode } from '@/lib/studyFilter';
 import { getDebugFlagsSync } from '@/lib/debug';
 import { useKeywordExclusionStore } from '@/stores/keywordExclusionStore';
 import { useUndoToastStore } from '@/stores/undoToastStore';
@@ -71,12 +73,13 @@ export function VerseText({ verse, annotations, moduleId, isSelected, onRemoveAn
   // Get all marking presets for cross-translation keyword highlighting
   const { presets } = useMarkingPresetStore();
   const activeStudyId = useEffectiveStudyId();
+  const isStudyMode = useIsStudyMode();
   const { exclusions } = useKeywordExclusionStore();
 
-  // Filter presets by active study (null = global only; study = global + study)
+  // Study shows key words (global + active study); Read and Plan only their own marks
   const filteredPresets = useMemo(
-    () => filterPresetsByStudy(presets, activeStudyId),
-    [presets, activeStudyId]
+    () => filterPresetsForMode(presets, activeStudyId, isStudyMode),
+    [presets, activeStudyId, isStudyMode]
   );
   
   // Get debug flags once for this component
@@ -744,11 +747,11 @@ export function VerseText({ verse, annotations, moduleId, isSelected, onRemoveAn
             combinedStyles.push(`background-color: ${getHighlightColorHex(ann.color)}40`);
           }
           if (ann.type === 'textColor') {
-            combinedStyles.push(`color: ${getHighlightColorHex(ann.color)}`);
+            combinedStyles.push(`color: ${markInk(ann.color)}`);
           }
           if (ann.type === 'underline') {
             combinedStyles.push(`text-decoration: underline`);
-            combinedStyles.push(`text-decoration-color: ${getHighlightColorHex(ann.color)}`);
+            combinedStyles.push(`text-decoration-color: ${markInk(ann.color)}`);
             combinedStyles.push(`text-decoration-style: ${ann.underlineStyle || 'solid'}`);
           }
         }
@@ -760,7 +763,7 @@ export function VerseText({ verse, annotations, moduleId, isSelected, onRemoveAn
         if (segment.symbols.length > 0) {
           const symAnn = segment.symbols[0];
           const symbolMarkup = getSymbolMarkup(symAnn.symbol);
-          const symbolColor = symAnn.color ? getHighlightColorHex(symAnn.color) : undefined;
+          const symbolColor = symAnn.color ? markInk(symAnn.color) : undefined;
           annotationIds.push(symAnn.id);
           const classNames = `symbol-inline annotation-group ${annotationIds.map(id => `annotation-${id}`).join(' ')}`;
           const removeButton = `<button class="annotation-remove" data-annotation-ids="${annotationIds.join(',')}" title="Remove annotation" aria-label="Remove annotation"></button>`;
@@ -1007,7 +1010,7 @@ export function VerseText({ verse, annotations, moduleId, isSelected, onRemoveAn
         <span 
           key={`before-${i}`}
           className="symbol mr-1"
-          style={{ color: sym.color ? getHighlightColorHex(sym.color) : undefined }}
+          style={{ color: sym.color ? markInk(sym.color) : undefined }}
         >
           <SymbolIcon symbol={sym.symbol} />
         </span>
@@ -1047,7 +1050,7 @@ export function VerseText({ verse, annotations, moduleId, isSelected, onRemoveAn
         <span 
           key={`after-${i}`}
           className="symbol ml-1"
-          style={{ color: sym.color ? getHighlightColorHex(sym.color) : undefined }}
+          style={{ color: sym.color ? markInk(sym.color) : undefined }}
         >
           <SymbolIcon symbol={sym.symbol} />
         </span>

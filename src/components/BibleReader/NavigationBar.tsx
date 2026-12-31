@@ -5,6 +5,7 @@
  */
 
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { ArrowUUpLeftIcon, CaretDownIcon, DotsThreeIcon, ExportIcon, GearSixIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useBibleStore } from '@/stores/bibleStore';
 import { getBookById } from '@/types';
 import { getAllTranslations, type ApiTranslation } from '@/lib/bible-api';
@@ -17,14 +18,14 @@ import { ExportPopover } from './ExportPopover';
 import { ModeSwitch } from './ModeSwitch';
 import { TextOptionsPanel } from './TextOptionsPanel';
 import { usePanelStore } from '@/stores/panelStore';
-import { useReadingPlanStore } from '@/stores/readingPlanStore';
-import { SwitchTrack, ToolbarPopover } from '@/components/shared';
+import { usePlanPageStore } from '@/stores/planPageStore';
+import { ToolbarPopover, SyncStatusIcon } from '@/components/shared';
 import { SyncDetailsPanel } from '@/components/shared/SyncStatusIndicator';
-import { useSyncStatus, getStatusColorClass } from '@/hooks/useSyncStatus';
-import { getSyncStatusIcon, getSyncStatusMessage } from '@/lib/sync';
+import { useSyncStatus } from '@/hooks/useSyncStatus';
+import { getSyncStatusMessage } from '@/lib/sync';
 import { toast } from '@/stores/toastStore';
 import { useChromeHold, useChromeStore, useTopBarHidden } from '@/stores/chromeStore';
-import { topBarCanHide, useEffectiveMode } from '@/lib/appMode';
+import { topBarCanHide, useEffectiveMode, usePlanPageShowing } from '@/lib/appMode';
 
 interface NavigationBarProps {
   /** Strips shown directly under the bar (update, modes). They move with it. */
@@ -53,8 +54,8 @@ export function NavigationBar({ banners }: NavigationBarProps) {
   const [showTextOptions, setShowTextOptions] = useState(false);
   const wide = usePanelStore(s => s.orientation === 'horizontal');
   const [showSyncPanel, setShowSyncPanel] = useState(false);
-  const hasPlans = useReadingPlanStore(s => s.plans.length > 0);
-  const promptEnabled = useReadingPlanStore(s => s.promptEnabled);
+  // The plan page covers the text, so the controls that act on the text go away.
+  const onPlanPage = usePlanPageShowing();
 
   // Sync status now lives in the overflow menu (keeps the top bar uncluttered).
   const { status: syncStatus, isSyncing, handleSync } = useSyncStatus();
@@ -244,6 +245,13 @@ export function NavigationBar({ banners }: NavigationBarProps) {
     setShowSearch(false);
   };
 
+  // Whatever was open belonged to the text the plan page now covers.
+  const [wasOnPlanPage, setWasOnPlanPage] = useState(onPlanPage);
+  if (onPlanPage !== wasOnPlanPage) {
+    setWasOnPlanPage(onPlanPage);
+    if (onPlanPage) closeAllPanels();
+  }
+
   const openSearch = () => { closeAllPanels(); setShowSearch(true); };
   const openExport = () => { closeAllPanels(); setShowExportPopover(true); };
   // Toggle one panel closed/open, closing every other panel first.
@@ -271,11 +279,11 @@ export function NavigationBar({ banners }: NavigationBarProps) {
       {/* Focus outlines on nav buttons are suppressed while a picker/search is
           open via the [data-modal-open] rule in index.css (kept out of a runtime
           <style> so it carries the CSP nonce). */}
-      <nav className="navigation-bar bg-scripture-surface/80 backdrop-blur-md shadow-sm sticky top-0 z-[45]
+      <nav className="navigation-bar bg-scripture-bg/90 backdrop-blur-md border-b border-scripture-border/40 sticky top-0 z-[45]
                       pt-safe-top pl-safe-left pr-safe-right" data-nav-bar
            data-modal-open={anyPickerOpen || showSearch ? '' : undefined}
            role="navigation" aria-label="Bible navigation">
-        <div className="max-w-4xl mx-auto px-2 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+        <div className="px-2 sm:px-4 py-1.5 flex items-center justify-between gap-2">
         {/* Left: prev chapter, sync status, back, and the location + translation chips */}
         <div className="flex items-center gap-1 sm:gap-2 min-w-0">
 
@@ -291,20 +299,18 @@ export function NavigationBar({ banners }: NavigationBarProps) {
               e.preventDefault();
               e.stopPropagation();
             }}
-            className={`p-2 rounded-lg transition-all duration-200 touch-target select-none flex-shrink-0
+            className={`p-2 rounded-full transition-all duration-200 touch-target select-none flex-shrink-0
                        ${showSearch
-                         ? 'bg-scripture-accent text-scripture-bg shadow-md'
+                         ? 'bg-scripture-accent text-scripture-onAccent'
                          : 'hover:bg-scripture-elevated'}`}
             aria-label="Search (Cmd/Ctrl+F)"
             title="Search (Cmd/Ctrl+F)"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+            <MagnifyingGlassIcon size={20} weight="bold" aria-hidden />
           </button>
 
           {/* Back button (visible when there's navigation history) */}
-          {canGoBack() && (
+          {canGoBack() && !onPlanPage && (
             <button
               onClick={(e) => {
                 e.preventDefault();
@@ -315,14 +321,12 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                 e.preventDefault();
                 e.stopPropagation();
               }}
-              className="p-2 rounded-lg hover:bg-scripture-elevated transition-all duration-200 touch-target
+              className="p-2 rounded-full hover:bg-scripture-elevated transition-all duration-200 touch-target
                          select-none text-scripture-accent flex-shrink-0"
               aria-label="Go back"
               title="Go back"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-              </svg>
+              <ArrowUUpLeftIcon size={20} weight="bold" aria-hidden />
             </button>
           )}
 
@@ -330,65 +334,67 @@ export function NavigationBar({ banners }: NavigationBarProps) {
 
         {/* Center: location + translation chips, centered between the side clusters */}
         <div className="flex-1 flex items-center justify-center gap-1 sm:gap-2 min-w-0">
-          {/* Translation chip (abbreviation) */}
-          <button
-            ref={translationButtonRef}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              togglePanel(showTranslationPicker, setShowTranslationPicker);
-            }}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            className={`px-2 sm:px-3 py-2 rounded-lg font-ui font-semibold text-sm transition-all duration-200
-                       border border-scripture-border/30 touch-target h-[36px] flex items-center justify-center gap-1.5
-                       select-none min-w-0 max-w-[24vw] sm:max-w-[10rem]
-                       ${showTranslationPicker
-                         ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                         : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
-            aria-label={activeView && activeView.translationIds.length > 0
-              ? `${activeView.translationIds.length} translation${activeView.translationIds.length !== 1 ? 's' : ''} selected. Click to change translations.`
-              : 'Select translation'}
-            aria-expanded={showTranslationPicker}
-            aria-haspopup="dialog"
-          >
-            <span className="truncate">{translationAbbrev}</span>
-          </button>
+          {!onPlanPage && (
+            <>
+              {/* Translation chip (abbreviation) */}
+              <button
+                ref={translationButtonRef}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  togglePanel(showTranslationPicker, setShowTranslationPicker);
+                }}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                className={`px-3 py-2 rounded-full font-ui font-semibold text-sm transition-all duration-200
+                           touch-target h-[36px] flex items-center justify-center gap-1.5
+                           select-none min-w-0 max-w-[24vw] sm:max-w-[10rem]
+                           ${showTranslationPicker
+                             ? 'bg-scripture-accent text-scripture-onAccent'
+                             : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
+                aria-label={activeView && activeView.translationIds.length > 0
+                  ? `${activeView.translationIds.length} translation${activeView.translationIds.length !== 1 ? 's' : ''} selected. Click to change translations.`
+                  : 'Select translation'}
+                aria-expanded={showTranslationPicker}
+                aria-haspopup="dialog"
+              >
+                <span className="truncate">{translationAbbrev}</span>
+              </button>
 
-          {/* Location chip (Book Chapter) */}
-          <button
-            ref={referenceButtonRef}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              togglePanel(showUnifiedPicker, setShowUnifiedPicker);
-            }}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            className={`px-2 sm:px-4 py-2 rounded-lg font-ui font-semibold text-sm transition-all duration-200
-                       border border-scripture-border/30 touch-target h-[36px] flex items-center justify-center gap-1
-                       select-none min-w-0
-                       ${showUnifiedPicker
-                         ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                         : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
-            aria-label={`Current location: ${bookInfo?.name || currentBook} ${currentChapter}:${currentVerse || 1}. Click to navigate.`}
-            aria-expanded={showUnifiedPicker}
-            aria-haspopup="dialog"
-          >
-            <span className="truncate">{bookInfo?.name || currentBook} {currentChapter}</span>
-            <svg className="w-3.5 h-3.5 flex-shrink-0 opacity-60" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
+              {/* Location chip (Book Chapter) */}
+              <button
+                ref={referenceButtonRef}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  togglePanel(showUnifiedPicker, setShowUnifiedPicker);
+                }}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                className={`px-3 sm:px-4 py-2 rounded-full font-ui font-semibold text-sm transition-all duration-200
+                           touch-target h-[36px] flex items-center justify-center gap-1
+                           select-none min-w-0
+                           ${showUnifiedPicker
+                             ? 'bg-scripture-accent text-scripture-onAccent'
+                             : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
+                aria-label={`Current location: ${bookInfo?.name || currentBook} ${currentChapter}:${currentVerse || 1}. Click to navigate.`}
+                aria-expanded={showUnifiedPicker}
+                aria-haspopup="dialog"
+              >
+                <span className="truncate">{bookInfo?.name || currentBook} {currentChapter}</span>
+                <CaretDownIcon size={14} weight="bold" className="flex-shrink-0 text-scripture-muted" aria-hidden />
+              </button>
+            </>
+          )}
         </div>
 
         {/* Right: overflow menu and next chapter (sync moved into the overflow menu) */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-          {wide && (
+          {wide && !onPlanPage && (
             <button
               ref={textOptionsButtonRef}
               onClick={(e) => {
@@ -400,12 +406,12 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                 e.preventDefault();
                 e.stopPropagation();
               }}
-              className={`px-3 py-2 rounded-lg font-ui font-semibold text-lg transition-all duration-200
-                         border border-scripture-border/30 touch-target h-[36px] flex items-center justify-center
+              className={`px-3 py-2 rounded-full font-ui font-semibold text-lg transition-all duration-200
+                         touch-target h-[36px] flex items-center justify-center
                          select-none mr-2
                          ${showTextOptions
-                           ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                           : 'hover:bg-scripture-elevated hover:border-scripture-border/50'}`}
+                           ? 'bg-scripture-accent text-scripture-onAccent'
+                           : 'bg-scripture-elevated hover:bg-scripture-border/50'}`}
               aria-label="Text options"
               aria-haspopup="dialog"
               aria-expanded={showTextOptions}
@@ -434,19 +440,15 @@ export function NavigationBar({ banners }: NavigationBarProps) {
               e.preventDefault();
               e.stopPropagation();
             }}
-            className={`p-2 rounded-lg transition-all duration-200 touch-target select-none
+            className={`p-2 rounded-full transition-all duration-200 touch-target select-none
                        ${showOverflowMenu
-                         ? 'bg-scripture-accent text-scripture-bg shadow-md'
+                         ? 'bg-scripture-accent text-scripture-onAccent'
                          : 'hover:bg-scripture-elevated'}`}
             aria-label="More actions"
             aria-haspopup="menu"
             aria-expanded={showOverflowMenu}
           >
-            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <circle cx="5" cy="12" r="2" />
-              <circle cx="12" cy="12" r="2" />
-              <circle cx="19" cy="12" r="2" />
-            </svg>
+            <DotsThreeIcon size={24} weight="bold" aria-hidden />
           </button>
 
         </div>
@@ -462,6 +464,7 @@ export function NavigationBar({ banners }: NavigationBarProps) {
         <Search
           onClose={() => setShowSearch(false)}
           onNavigate={(book, chapter, verse) => {
+            usePlanPageStore.getState().hide();
             setLocation(book, chapter);
             setShowSearch(false);
             // Highlight verse and scroll (like UnifiedPicker) - set after setLocation since it clears navSelectedVerse
@@ -573,55 +576,26 @@ export function NavigationBar({ banners }: NavigationBarProps) {
                            text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
                 title={getSyncStatusMessage(syncStatus)}
               >
-                <span className={`text-lg flex-shrink-0 ${getStatusColorClass(syncStatus.state)} ${syncStatus.state === 'syncing' ? 'animate-spin' : ''}`}>
-                  {getSyncStatusIcon(syncStatus)}
-                </span>
+                <SyncStatusIcon state={syncStatus.state} />
                 <span className="flex-1 min-w-0">Sync</span>
                 <span className="text-xs text-scripture-muted truncate max-w-[45%]">{getSyncStatusMessage(syncStatus)}</span>
               </button>
             )}
-            <button
-              role="menuitem"
-              onClick={openExport}
-              disabled={!exportTranslation || !exportChapter}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left
-                         text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]
-                         disabled:opacity-40 disabled:cursor-not-allowed"
-              title="Export this page (print, save as PDF, or copy)"
-            >
-              <svg className="w-5 h-5 flex-shrink-0 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4" />
-              </svg>
-              Export page…
-            </button>
-            <button
-              role="menuitem"
-              onClick={() => { setShowOverflowMenu(false); usePanelStore.getState().openPanel('plans'); }}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left
-                         text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
-            >
-              <svg className="w-5 h-5 flex-shrink-0 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-              </svg>
-              Reading plans
-            </button>
-            {hasPlans && (
+            {!onPlanPage && (
               <button
-                role="menuitemcheckbox"
-                aria-checked={promptEnabled}
-                onClick={() => { setShowOverflowMenu(false); useReadingPlanStore.getState().setPromptEnabled(!promptEnabled); }}
+                role="menuitem"
+                onClick={openExport}
+                disabled={!exportTranslation || !exportChapter}
                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left
-                           text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
-                title="Show your plan's next reading at the top of the page"
+                           text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]
+                           disabled:opacity-40 disabled:cursor-not-allowed"
+                title="Export this page (print, save as PDF, or copy)"
               >
-                <svg className="w-5 h-5 flex-shrink-0 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-                <span className="flex-1 min-w-0">Reading prompt</span>
-                <SwitchTrack checked={promptEnabled} />
+                <ExportIcon size={20} className="flex-shrink-0 text-scripture-muted" aria-hidden />
+                Export page…
               </button>
             )}
-            {!wide && (
+            {!wide && !onPlanPage && (
               <button
                 role="menuitem"
                 onClick={() => { setShowOverflowMenu(false); setShowTextOptions(true); }}
@@ -638,10 +612,7 @@ export function NavigationBar({ banners }: NavigationBarProps) {
               className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left
                          text-scripture-text hover:bg-scripture-elevated transition-colors min-h-[44px]"
             >
-              <svg className="w-5 h-5 flex-shrink-0 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
+              <GearSixIcon size={20} className="flex-shrink-0 text-scripture-muted" aria-hidden />
               Settings
             </button>
           </div>

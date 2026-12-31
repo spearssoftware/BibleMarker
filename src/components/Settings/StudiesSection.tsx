@@ -4,11 +4,12 @@
  * study notes as a Markdown document. Loads studies from the store on mount.
  */
 
+import { ExportIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
 import { BIBLE_BOOKS, getBookById, type Study } from '@/types';
 import { saveStudyObservationPdf, openSavedPdf } from '@/lib/observation-pdf';
 import { exportStudyData } from '@/lib/export';
-import { Button, ConfirmationDialog, Input, DropdownSelect } from '@/components/shared';
+import { Button, ConfirmationDialog, Input, DropdownSelect, Notice } from '@/components/shared';
 import { useStudyStore } from '@/stores/studyStore';
 
 export function StudiesSection() {
@@ -87,7 +88,7 @@ export function StudiesSection() {
         destructive
       />
       <div className="space-y-0">
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Create New Study</h3>
           <div className="space-y-3">
             <Input
@@ -112,7 +113,7 @@ export function StudiesSection() {
                 ...BIBLE_BOOKS.map(book => ({ value: book.id, label: book.name }))
               ]}
             />
-            <button
+            <Button fullWidth
               onClick={() => {
                 if (!newStudyName.trim()) return;
                 createStudy(newStudyName.trim(), newStudyBook || undefined).then(() => {
@@ -121,28 +122,25 @@ export function StudiesSection() {
                 });
               }}
               disabled={!newStudyName.trim()}
-              className="w-full px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
-                       hover:bg-scripture-accent/90 disabled:opacity-50 disabled:cursor-not-allowed
-                       transition-all duration-200 shadow-md"
             >
               Create Study
-            </button>
+            </Button>
           </div>
         </div>
 
-        <div className="border-t border-scripture-border/30 my-4"></div>
+        <hr className="border-scripture-border/40" />
 
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-4">Your Studies</h3>
           {studyPdfError && (
             <p className="text-sm text-scripture-error mb-3">{studyPdfError}</p>
           )}
-          <div className="mb-2 p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <div className="font-medium text-scripture-text break-words">My Bible</div>
                 {activeStudyId === null && (
-                  <span className="px-2 py-0.5 text-xs bg-scripture-accent text-scripture-bg rounded">Active</span>
+                  <span className="text-[13px] font-medium text-scripture-accent">Active</span>
                 )}
               </div>
               <div className="text-sm text-scripture-muted">Marks you make in Read go here.</div>
@@ -156,11 +154,11 @@ export function StudiesSection() {
           {studies.length === 0 ? (
             <p className="text-scripture-muted text-sm">No studies yet. Create one above to get started.</p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-scripture-border/40 border-t border-scripture-border/40">
               {studies.map(study => (
                 <div
                   key={study.id}
-                  className="p-4 bg-scripture-surface rounded-xl border border-scripture-border/50 shadow-sm flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   {editingStudy?.id === study.id ? (
                     <div className="flex-1 space-y-2">
@@ -196,7 +194,7 @@ export function StudiesSection() {
                         <div className="flex items-center gap-2">
                           <div className="font-medium text-scripture-text break-words">{study.name}</div>
                           {activeStudyId === study.id && (
-                            <span className="px-2 py-0.5 text-xs bg-scripture-accent text-scripture-bg rounded">Active</span>
+                            <span className="text-[13px] font-medium text-scripture-accent">Active</span>
                           )}
                         </div>
                         <div className="text-sm text-scripture-muted">
@@ -205,38 +203,30 @@ export function StudiesSection() {
                       </div>
                       <div className="flex items-center gap-2 flex-wrap sm:flex-shrink-0">
                         {activeStudyId !== study.id && (
-                          <button
+                          <Button
                             onClick={() => setActiveStudy(study.id)}
                             aria-label={`Set ${study.name} active`}
-                            className="px-3 py-2 text-sm font-ui bg-scripture-accent text-scripture-bg rounded-lg
-                                     hover:bg-scripture-accent/90 transition-all duration-200 shadow-md"
                           >
                             Set Active
-                          </button>
+                          </Button>
                         )}
-                        <button
+                        <Button variant="secondary"
                           onClick={() => handleExportStudyPdf(study)}
                           disabled={exportingStudyPdfId === study.id}
-                          className="px-3 py-2 text-sm font-ui bg-scripture-elevated hover:bg-scripture-border/50
-                                   border border-scripture-border/50 text-scripture-text rounded-lg transition-all duration-200
-                                   disabled:opacity-50 disabled:cursor-not-allowed"
                           title="Export this study's observations as a PDF"
                         >
                           {exportingStudyPdfId === study.id ? 'Exporting…' : 'Export PDF'}
-                        </button>
-                        <button
+                        </Button>
+                        <Button variant="secondary"
                           onClick={() => setEditingStudy({ id: study.id, name: study.name, book: study.book })}
-                          className="px-3 py-2 text-sm font-ui bg-scripture-elevated hover:bg-scripture-border/50
-                                   border border-scripture-border/50 text-scripture-text rounded-lg transition-all duration-200"
                         >
                           Edit
-                        </button>
-                        <button
+                        </Button>
+                        <Button variant="ghost" size="sm" className="!text-scripture-errorText"
                           onClick={() => setConfirmDeleteStudyId(study.id)}
-                          className="px-3 py-2 text-sm font-ui text-scripture-errorText hover:text-scripture-error transition-colors underline"
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </>
                   )}
@@ -246,21 +236,18 @@ export function StudiesSection() {
           )}
         </div>
 
-        <div className="border-t border-scripture-border/30 my-4"></div>
+        <hr className="border-scripture-border/40" />
 
         {/* Export study notes (all studies, Markdown) */}
-        <div className="p-4">
+        <div className="py-4">
           <h3 className="text-base font-ui font-semibold text-scripture-text mb-1">Export study notes</h3>
           <p className="text-sm text-scripture-muted mb-4">
             Save all your study notes (observations, interpretations, and applications) as a readable Markdown document, organized by book and chapter. For a single study as a PDF, use Export PDF above.
           </p>
 
-          <button
+          <Button fullWidth className="flex items-center justify-center gap-2"
             onClick={handleExportStudy}
             disabled={isExportingStudy}
-            className="w-full px-3 py-2 bg-scripture-accent text-scripture-bg rounded-lg hover:bg-scripture-accent/90
-                     disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
-                     font-ui text-sm shadow-md flex items-center justify-center gap-2"
           >
             {isExportingStudy ? (
               <>
@@ -269,24 +256,24 @@ export function StudiesSection() {
               </>
             ) : (
               <>
-                <span>📄</span>
+                <ExportIcon size={18} aria-hidden />
                 <span>Export Study Notes (Markdown)</span>
               </>
             )}
-          </button>
+          </Button>
 
           {studyExportSuccess && (
-            <div className="mt-3 p-3 bg-scripture-successBg border border-scripture-success/30 rounded-lg text-scripture-successText text-sm">
-              ✓ Study notes exported successfully!{typeof studyExportSuccess === 'string' && (
+            <Notice tone="success" className="mt-3">
+              Study notes exported successfully!{typeof studyExportSuccess === 'string' && (
                 <> Saved to Documents/{studyExportSuccess}</>
               )}
-            </div>
+            </Notice>
           )}
 
           {studyExportError && (
-            <div className="mt-3 p-3 bg-scripture-errorBg border border-scripture-error/30 rounded-lg text-scripture-errorText text-sm">
-              ✗ {studyExportError}
-            </div>
+            <Notice tone="error" className="mt-3">
+              {studyExportError}
+            </Notice>
           )}
         </div>
       </div>

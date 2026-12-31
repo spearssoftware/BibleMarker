@@ -89,10 +89,11 @@ function setDiscoveryFlag(enabled: boolean) {
   });
 }
 
-const READ_TITLES = ['Navigation Bar', 'Bible Reading', 'Mark as you read', 'Discover', 'Reading plans and more', 'Switch modes'];
+const READ_TITLES = ['Navigation Bar', 'Bible Reading', 'Mark as you read', 'Discover', 'More', 'Switch modes'];
+const PLAN_TITLES = ['Your reading plan', 'More', 'Switch modes'];
 const STUDY_TITLES = [
-  'Navigation Bar', 'Bible Reading', 'Marking Toolbar',
-  'Key Words: Keyword, Match, Apply', 'Observe', 'Analyze', 'Study Tools', 'Search', 'Settings',
+  'Navigation Bar', 'Bible Reading', 'Study toolbar',
+  'Key Words: three ways to mark', 'Observe', 'Analyze', 'Look Up', 'Search', 'Settings',
   'Create a Study', 'Switch modes',
 ];
 
@@ -111,6 +112,7 @@ describe('OnboardingTour', () => {
 
   it.each([
     ['read', READ_TITLES],
+    ['plan', PLAN_TITLES],
     ['study', STUDY_TITLES],
   ] as const)('walks the %s tour in order', async (mode, titles) => {
     useAppModeStore.setState({ mode });
@@ -121,7 +123,7 @@ describe('OnboardingTour', () => {
   });
 
   it('ends every tour on "Switch modes"', async () => {
-    for (const mode of ['read', 'study'] as const) {
+    for (const mode of ['read', 'plan', 'study'] as const) {
       useAppModeStore.setState({ mode });
       const view = render(<OnboardingTour onComplete={vi.fn()} />);
       const titles = await walkTitles();
@@ -179,14 +181,14 @@ describe('OnboardingTour', () => {
     const onComplete = vi.fn();
     render(<OnboardingTour onComplete={onComplete} />);
 
-    for (const title of ['Bible Reading', 'Marking Toolbar']) {
+    for (const title of ['Bible Reading', 'Study toolbar']) {
       await clickNext();
       await waitFor(() => expect(screen.getByText(title)).toBeTruthy());
     }
 
     act(() => useAppModeStore.setState({ mode: 'read' }));
 
-    expect(screen.getByText('Marking Toolbar')).toBeTruthy();
+    expect(screen.getByText('Study toolbar')).toBeTruthy();
     expect(screen.getByText('Step 3 of 11')).toBeTruthy();
 
     for (const title of STUDY_TITLES.slice(3)) {

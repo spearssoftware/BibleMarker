@@ -24,7 +24,7 @@ import { DEFAULT_MARKING_PREFERENCES } from '@/types';
 vi.mock('@/lib/database', () => ({ clearDatabase: vi.fn(), updatePreferences: vi.fn(async () => {}) }));
 vi.mock('@/lib/storeReset', () => ({ resetAllStores: vi.fn() }));
 vi.mock('@/lib/studyFilter', () => ({
-  filterPresetsByStudy: (presets: unknown[]) => presets,
+  filterPresetsForMode: (presets: unknown[], _studyId: string | null, isStudyMode: boolean) => (isStudyMode ? presets : []),
 }));
 
 // Hooks
@@ -100,11 +100,12 @@ vi.mock('@/lib/telemetry', () => ({
 // Mock child components as simple stubs
 vi.mock('../SelectionMenu', () => ({
   SelectionMenu: (props: {
+    presets: unknown[];
     onOpenKeyWordManager: () => void;
     onMarkChapter?: (match: { word: string; variants: string[] }, style: 'highlight', color: 'yellow') => void;
     onClose: () => void;
   }) => (
-    <div data-testid="selection-menu">
+    <div data-testid="selection-menu" data-preset-count={props.presets.length}>
       <button
         data-testid="mark-chapter-button"
         onClick={() => props.onMarkChapter?.({ word: 'God', variants: [] }, 'highlight', 'yellow')}
@@ -274,6 +275,15 @@ describe('Toolbar', () => {
     });
   });
 
+  it('offers the marking sheet only the key words the mode shows', () => {
+    markingPresetState.presets = [{ id: 'global', word: 'God', variants: [] }];
+    useAnnotationStore.setState({ selection: makeSelection('God') });
+    render(<Toolbar />);
+    expect(screen.getByTestId('selection-menu').dataset.presetCount).toBe('1');
+    act(() => useAppModeStore.setState({ mode: 'read' }));
+    expect(screen.getByTestId('selection-menu').dataset.presetCount).toBe('0');
+  });
+
   describe('marking a word in the chapter', () => {
     async function markChapterWord(): Promise<void> {
       const user = userEvent.setup();
@@ -300,11 +310,11 @@ describe('Toolbar', () => {
   });
 
   describe('bottom bar by mode', () => {
-    const TOOL_LABELS = ['Key Words', 'Observe', 'Analyze', 'Study Tools'];
+    const TOOL_LABELS = ['Key Words', 'Observe', 'Analyze', 'Look Up'];
     const tabLabels = () =>
       screen.getAllByRole('button')
-        .map(b => b.getAttribute('aria-label'))
-        .filter(l => l !== null && l !== 'Previous chapter' && l !== 'Next chapter');
+        .filter(b => b.hasAttribute('aria-pressed'))
+        .map(b => b.textContent);
 
     it('renders no tabs in Read but keeps the chapter arrows and selection menu', () => {
       act(() => {
@@ -406,31 +416,31 @@ describe('Toolbar', () => {
   describe('Discover button', () => {
     it('is present in Study', () => {
       render(<Toolbar />);
-      expect(screen.getByLabelText('Discover')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Discover' })).toBeTruthy();
     });
 
     it('is hidden in Study when the Discover kill-switch is off', () => {
       discoveryEnabled = false;
       render(<Toolbar />);
-      expect(screen.queryByLabelText('Discover')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Discover' })).toBeNull();
     });
 
     it('is hidden in Read mode', () => {
       useAppModeStore.setState({ mode: 'read' });
       render(<Toolbar />);
-      expect(screen.queryByLabelText('Discover')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Discover' })).toBeNull();
     });
 
     it('toggles the discovery panel and tracks a tap only when the click opens it', async () => {
       const user = userEvent.setup();
       render(<Toolbar />);
 
-      await user.click(screen.getByLabelText(/discover/i));
+      await user.click(screen.getByRole('button', { name: /discover/i }));
       expect(usePanelStore.getState().activePanel).toBe('discovery');
       expect(trackMock).toHaveBeenCalledWith('discovery_chip_tapped');
       expect(trackMock).toHaveBeenCalledTimes(1);
 
-      await user.click(screen.getByLabelText(/discover/i));
+      await user.click(screen.getByRole('button', { name: /discover/i }));
       expect(usePanelStore.getState().activePanel).toBeNull();
       // Closing the panel must not fire another tap event.
       expect(trackMock).toHaveBeenCalledTimes(1);

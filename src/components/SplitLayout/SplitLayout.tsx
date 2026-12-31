@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, type ReactNode } from 'react';
 import { useAnnotationStore } from '@/stores/annotationStore';
-import { usePanelStore } from '@/stores/panelStore';
+import { panelFillsPage, usePanelStore } from '@/stores/panelStore';
 import { closePanelFromUser, openDiscoverPanel, topBarCanHide, useBottomBarVisible, useDiscoverHandleOffered, useEffectiveMode } from '@/lib/appMode';
 import { track } from '@/lib/telemetry';
 import { SplitDivider } from './SplitDivider';
@@ -41,13 +41,14 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
 
   const barVisible = useBottomBarVisible();
   const showPanel = activePanel && !isCollapsed && panel;
+  const fillsPage = usePanelStore(panelFillsPage) && !!showPanel;
   const isHorizontal = orientation === 'horizontal';
   const handleOffered = useDiscoverHandleOffered();
   const showHandle = handleOffered && !showPanel;
   // The handle comes back in the same place, so tapping it again closes what it opened.
   const tapCloses = handleOffered && activePanel === 'discovery';
   // Read's top bar overlays the page, so a side panel starts below it.
-  const panelTopPad = topBarCanHide(useEffectiveMode()) && isHorizontal ? 'var(--top-chrome-inset, 0px)' : 0;
+  const panelTopPad = topBarCanHide(useEffectiveMode()) && (isHorizontal || fillsPage) ? 'var(--top-chrome-inset, 0px)' : 0;
 
   // Measure container — reads orientation from store directly so the observer is stable
   useEffect(() => {
@@ -79,11 +80,11 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
   }, []);
 
   const handleSize = isHorizontal ? SIDE_HANDLE_PX : HANDLE_PX;
-  const dividerSize = showPanel ? DIVIDER_PX : showHandle ? handleSize : 0;
+  const dividerSize = fillsPage ? 0 : showPanel ? DIVIDER_PX : showHandle ? handleSize : 0;
   const availableSize = containerSize - dividerSize;
   // MIN_PANE_PX keeps the divider grabbable even if the persisted ratio is
   // at an extreme or the toolbar measurement is briefly stale.
-  const scriptureSize = showPanel ? clampPaneSize(availableSize, splitRatio, MIN_PANE_PX) : availableSize;
+  const scriptureSize = showPanel && !fillsPage ? clampPaneSize(availableSize, splitRatio, MIN_PANE_PX) : availableSize;
   const panelSize = showPanel ? availableSize - scriptureSize : 0;
 
   const scriptureSizeStyle = containerSize > 0 && showPanel
@@ -122,10 +123,13 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
     >
       <div
         ref={containerRef}
-        className={`flex-1 min-h-0 flex ${isHorizontal ? 'flex-row' : 'flex-col'}`}
+        className={`relative flex-1 min-h-0 flex ${isHorizontal ? 'flex-row' : 'flex-col'}`}
       >
         <div
-          className="relative min-h-0 min-w-0 shrink-0"
+          // Isolated while covered, so nothing in the page shows over the panel. The panel itself
+          // stays in the root stacking order, or its dialogs would open under the bars.
+          className={`relative min-h-0 min-w-0 shrink-0 ${fillsPage ? 'isolate' : ''}`}
+          inert={fillsPage}
           style={{
             ...scriptureSizeStyle,
             flex: scriptureSizeStyle ? undefined : '1 0 0%',
@@ -141,7 +145,7 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
         </div>
 
         {/* One element for both states, so a drag that opens the panel keeps its pointer. */}
-        {(showPanel || showHandle) && (
+        {(showPanel || showHandle) && !fillsPage && (
           <SplitDivider
             containerRef={containerRef}
             onPullOpen={showPanel ? undefined : openFromHandle}
@@ -151,8 +155,8 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
 
         {showPanel && (
           <div
-            className="relative min-h-0 min-w-0 shrink-0"
-            style={{
+            className={fillsPage ? 'absolute inset-0' : 'relative min-h-0 min-w-0 shrink-0'}
+            style={fillsPage ? undefined : {
               ...panelSizeStyle,
               transition: isDragging ? undefined : isHorizontal ? 'width 300ms ease-out' : 'height 300ms ease-out',
             }}

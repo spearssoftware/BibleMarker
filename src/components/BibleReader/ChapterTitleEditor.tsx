@@ -4,6 +4,7 @@
  * Displays and allows editing of user-created chapter titles.
  */
 
+import { CheckIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState, useEffect } from 'react';
 import type { ChapterTitle } from '@/types';
 
@@ -74,23 +75,24 @@ export function ChapterTitleEditor({
 
   if (isEditing && !readOnly) {
     return (
-      <div className="chapter-title-editor mb-4 flex items-center gap-2">
+      <div className="chapter-title-editor flex min-w-0 flex-1 items-center gap-1">
         <input
           type="text"
           value={editText}
           onChange={(e) => setEditText(e.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={handleSave}
-          className="flex-1 bg-scripture-elevated border border-scripture-border rounded px-3 py-2
+          className="min-w-0 flex-1 bg-scripture-elevated border border-scripture-border rounded px-3 py-2
                      text-scripture-text font-ui text-base focus:outline-none focus:border-scripture-accent"
           placeholder="Enter chapter title..."
           autoFocus
         />
         <button
           onClick={handleSave}
-          className="p-2 text-scripture-accent hover:bg-scripture-elevated rounded"
+          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-scripture-accent hover:bg-scripture-elevated"
+          aria-label="Save chapter title"
         >
-          ✓
+          <CheckIcon size={20} weight="bold" aria-hidden />
         </button>
         {onDelete && (
           <button
@@ -99,9 +101,10 @@ export function ChapterTitleEditor({
               // Prevent input blur from firing before delete
               e.preventDefault();
             }}
-            className="p-2 text-highlight-red hover:bg-scripture-elevated rounded"
+            className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-scripture-error hover:bg-scripture-elevated"
+            aria-label="Delete chapter title"
           >
-            ✗
+            <TrashIcon size={20} aria-hidden />
           </button>
         )}
       </div>
@@ -110,15 +113,14 @@ export function ChapterTitleEditor({
 
   return (
     <div 
-      className={`chapter-title px-4 font-ui text-2xl font-bold text-scripture-accent
-                 transition-all duration-200 flex items-center justify-center group relative
-                 bg-transparent${readOnly ? '' : ' cursor-pointer'}`}
+      className={`chapter-title font-scripture text-2xl font-semibold leading-snug text-scripture-accent
+                 flex items-baseline gap-2 group${readOnly ? '' : ' cursor-pointer'}`}
       onClick={readOnly ? undefined : () => setIsEditing(true)}
       title={readOnly ? undefined : 'Click to edit'}
     >
-      <span className="tracking-wide">{title.title}</span>
+      <span>{title.title}</span>
       {!readOnly && (
-        <span className="absolute right-4 text-xs text-scripture-muted opacity-0 group-hover:opacity-100 transition-opacity font-normal">
+        <span className="font-ui text-xs text-scripture-muted opacity-0 group-hover:opacity-100 transition-opacity font-normal">
           Edit
         </span>
       )}

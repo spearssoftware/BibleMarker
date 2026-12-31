@@ -4,6 +4,7 @@
  * Inline form for creating a new chapter title.
  */
 
+import { CheckIcon, XIcon } from '@phosphor-icons/react';
 import { useState, useRef, useEffect } from 'react';
 
 interface ChapterTitleCreatorProps {
@@ -42,7 +43,7 @@ export function ChapterTitleCreator({
   };
 
   return (
-    <div className="chapter-title-creator px-4 flex items-center justify-center gap-2 animate-slide-up" role="dialog" aria-label="Create chapter title">
+    <div className="chapter-title-creator flex min-w-0 flex-1 items-center gap-1 animate-slide-up" role="dialog" aria-label="Create chapter title">
       <label htmlFor="chapter-title-input" className="sr-only">
         Chapter title
       </label>
@@ -54,27 +55,27 @@ export function ChapterTitleCreator({
         onChange={(e) => setEditText(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleSave}
-        className="text-center bg-transparent border-none outline-none px-3 py-2
-                   text-scripture-accent font-ui text-2xl font-bold tracking-wide 
-                   focus:outline-none placeholder:text-scripture-muted/50"
-        placeholder="Enter chapter title..."
+        className="min-w-0 flex-1 bg-transparent border-none outline-none py-2
+                   text-scripture-accent font-scripture text-2xl font-semibold 
+                   focus:outline-none placeholder:text-scripture-muted"
+        placeholder="Chapter title"
         aria-label="Chapter title"
       />
       <button
         onClick={handleSave}
-        className="p-2 text-scripture-accent hover:bg-scripture-accent/20 rounded-lg transition-colors"
+        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-scripture-accent hover:bg-scripture-elevated transition-colors"
         title="Save (Enter)"
         aria-label="Save chapter title"
       >
-        <span aria-hidden="true">✓</span>
+        <CheckIcon size={20} weight="bold" aria-hidden />
       </button>
       <button
         onClick={onCancel}
-        className="p-2 text-scripture-muted hover:bg-scripture-accent/20 rounded-lg transition-colors"
+        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-scripture-muted hover:bg-scripture-elevated transition-colors"
         title="Cancel (Esc)"
         aria-label="Cancel creating chapter title"
       >
-        <span aria-hidden="true">✗</span>
+        <XIcon size={20} weight="bold" aria-hidden />
       </button>
     </div>
   );

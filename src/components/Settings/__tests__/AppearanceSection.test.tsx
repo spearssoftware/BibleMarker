@@ -18,7 +18,7 @@ vi.mock('@/lib/textSettings', async importOriginal => ({
 
 afterEach(cleanup);
 
-const STUDY_ONLY = ['Symbol Position', 'Multi-Word Keyword Marking', 'Symbol Visibility', 'Symbol Size'];
+const STUDY_ONLY = ['Symbol Position', 'Marking Phrases', 'Symbol Visibility', 'Symbol Size'];
 const EVERY_MODE = ['Theme', 'Accessibility'];
 const MOVED_TO_TEXT_OPTIONS = ['Font Size', 'Scripture Font'];
 
@@ -53,8 +53,8 @@ describe('AppearanceSection modes', () => {
     for (const name of EVERY_MODE) {
       expect(screen.getByRole('heading', { name })).toBeTruthy();
     }
-    expect(container.querySelectorAll('.border-t')).toHaveLength(EVERY_MODE.length - 1);
-    expect(container.querySelector('.space-y-0')?.firstElementChild?.classList.contains('border-t')).toBe(false);
+    expect(container.querySelectorAll('hr')).toHaveLength(EVERY_MODE.length - 1);
+    expect(container.querySelector('.space-y-0')?.firstElementChild?.tagName).not.toBe('HR');
   });
 });
 

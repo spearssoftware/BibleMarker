@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#1a1a1a" />
+    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11131a" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="format-detection" content="telephone=no, date=no, email=no, address=no" />
@@ -13,9 +14,9 @@
     <!-- Theme-aware background applied via CSS before any JS runs. 
          Prevents white flash while WKWebView initializes. -->
     <style>
-      html, body { margin: 0; padding: 0; background-color: #ffffff; color: #000000; }
+      html, body { margin: 0; padding: 0; background-color: #fbfaf7; color: #1c1b19; }
       @media (prefers-color-scheme: dark) {
-        html, body { background-color: #000000; color: #ffffff; }
+        html, body { background-color: #11131a; color: #eceae4; }
       }
     </style>
     <script>
@@ -35,8 +36,8 @@
           const isDark = effectiveTheme === 'dark';
           
           // Set background on html (body doesn't exist yet in <head>)
-          html.style.backgroundColor = isDark ? '#000000' : '#ffffff';
-          html.style.color = isDark ? '#ffffff' : '#000000';
+          html.style.backgroundColor = isDark ? '#11131a' : '#fbfaf7';
+          html.style.color = isDark ? '#eceae4' : '#1c1b19';
           
           // Apply dark class if needed
           if (isDark) {
@@ -46,16 +47,16 @@
           // Apply CSS variables immediately
           const themeColors = isDark
             ? {
-                '--scripture-bg': '#000000',
-                '--scripture-surface': '#1c1c1e',
-                '--scripture-text': '#ffffff',
-                '--scripture-accent': '#0a84ff',
+                '--scripture-bg': '#11131a',
+                '--scripture-surface': '#1a1d26',
+                '--scripture-text': '#eceae4',
+                '--scripture-accent': '#9ab8f2',
               }
             : {
-                '--scripture-bg': '#ffffff',
+                '--scripture-bg': '#fbfaf7',
                 '--scripture-surface': '#ffffff',
-                '--scripture-text': '#000000',
-                '--scripture-accent': '#007aff',
+                '--scripture-text': '#1c1b19',
+                '--scripture-accent': '#1f3f77',
               };
           
           Object.entries(themeColors).forEach(([key, value]) => {

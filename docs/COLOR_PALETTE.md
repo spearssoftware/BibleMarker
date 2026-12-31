@@ -4,79 +4,40 @@
 
 This document defines the consistent color palette used throughout the application. All colors are theme-aware and adapt to light/dark mode.
 
+The light theme is warm cream with navy; the dark theme is deep navy with a pale blue accent. The values live in `src/index.css` and `src/lib/theme.ts` (which sets them inline), with the page background repeated in `index.html` so the first paint matches. Change all three together. High contrast has its own two sets in the same files.
+
+Every text and background pair is at least 4.5:1.
+
 ## Base Colors
 
-### Light Theme
-- **Background**: `#ffffff` - Main app background
-- **Surface**: `#ffffff` - Card/panel backgrounds
-- **Elevated**: `#f2f2f7` - Elevated surfaces (iOS gray)
-- **Border**: `#c6c6c8` - Borders and dividers
-- **Text**: `#000000` - Primary text
-- **Muted**: `#8e8e93` - Secondary/muted text
-
-### Dark Theme
-- **Background**: `#000000` - Main app background (true black)
-- **Surface**: `#1c1c1e` - Card/panel backgrounds
-- **Elevated**: `#2c2c2e` - Elevated surfaces
-- **Border**: `#646464` (RGB: 100 100 100) - Borders and dividers (lighter grey for better visibility, works well with opacity variants like /30 and /50)
-- **Text**: `#ffffff` - Primary text
-- **Muted**: `#98989d` - Secondary/muted text
-
-## Accent Colors
-
-### Light Theme
-- **Accent**: `#007aff` - Primary action color (iOS blue)
-- **Accent Muted**: `#0051d5` - Secondary accent
-
-### Dark Theme
-- **Accent**: `#0a84ff` - Primary action color (iOS blue)
-- **Accent Muted**: `#409cff` - Secondary accent
+| Variable | Light | Dark | Used for |
+|---|---|---|---|
+| `scripture-bg` | `#fbfaf7` | `#11131a` | Page background |
+| `scripture-surface` | `#ffffff` | `#1a1d26` | Panels, sheets and bars |
+| `scripture-elevated` | `#f1efe9` | `#262a35` | Chips, inputs and quiet buttons |
+| `scripture-border` | `#d6d1c7` | `#4a5060` | Rules and outlines |
+| `scripture-text` | `#1c1b19` | `#eceae4` | Text |
+| `scripture-muted` | `#69655d` | `#a6a8b2` | Secondary text and icons |
+| `scripture-accent` | `#1f3f77` | `#9ab8f2` | Actions, links and the selected item |
+| `scripture-accent-muted` | `#16305c` | `#b9cdf6` | Secondary accent |
+| `scripture-on-accent` | `#ffffff` | `#11131a` | Text and icons on accent |
 
 ## Semantic Colors
 
-### Error (Red)
-**Light Theme:**
-- Error: `#ff3b30` - Error text/icons
-- Error Background: `#ffe5e3` - Error backgrounds
-- Error Text: `#d70015` - Error text on backgrounds
-
-**Dark Theme:**
-- Error: `#ff453a` - Error text/icons
-- Error Background: `#3d1f1f` - Error backgrounds
-- Error Text: `#ff6961` - Error text on backgrounds
-
-### Warning (Orange)
-**Light Theme:**
-- Warning: `#ff9500` - Warning text/icons
-- Warning Background: `#fff4e5` - Warning backgrounds
-- Warning Text: `#d68910` - Warning text on backgrounds
-
-**Dark Theme:**
-- Warning: `#ff9f0a` - Warning text/icons
-- Warning Background: `#3d2f1f` - Warning backgrounds
-- Warning Text: `#ffb340` - Warning text on backgrounds
-
-### Success (Green)
-**Light Theme:**
-- Success: `#34c759` - Success text/icons
-- Success Background: `#e5f9ed` - Success backgrounds
-- Success Text: `#248a3d` - Success text on backgrounds
-
-**Dark Theme:**
-- Success: `#30d158` - Success text/icons
-- Success Background: `#1f3d2f` - Success backgrounds
-- Success Text: `#66d98f` - Success text on backgrounds
-
-### Info (Blue)
-**Light Theme:**
-- Info: `#007aff` - Info text/icons (same as accent)
-- Info Background: `#e5f2ff` - Info backgrounds
-- Info Text: `#0051d5` - Info text on backgrounds
-
-**Dark Theme:**
-- Info: `#0a84ff` - Info text/icons (same as accent)
-- Info Background: `#1f2f3d` - Info backgrounds
-- Info Text: `#64b5ff` - Info text on backgrounds
+| Variable | Light | Dark | Used for |
+|---|---|---|---|
+| `scripture-error` | `#c4281c` | `#ff7a70` | Error text and icons |
+| `scripture-error-bg` | `#fbe6e3` | `#3f1f20` | Error background |
+| `scripture-error-text` | `#a31515` | `#ffb0a8` | Text on that background |
+| `scripture-warning` | `#9a5700` | `#ffb340` | Warning text and icons |
+| `scripture-warning-bg` | `#faeeda` | `#3b2d18` | Warning background |
+| `scripture-warning-text` | `#7f4700` | `#ffcf85` | Text on that background |
+| `scripture-success` | `#20763a` | `#5fd68a` | Success text and icons |
+| `scripture-success-bg` | `#e3f3e6` | `#183526` | Success background |
+| `scripture-success-text` | `#1b6331` | `#9be8b6` | Text on that background |
+| `scripture-info` | `#1f3f77` | `#9ab8f2` | Info text and icons |
+| `scripture-info-bg` | `#e4eaf6` | `#1f2b47` | Info background |
+| `scripture-info-text` | `#1f3f77` | `#b9cdf6` | Text on that background |
 
 ## Usage Guidelines
 
@@ -122,10 +83,11 @@ text-scripture-errorText
 
 ## Highlight Colors (Annotations)
 
-Highlight colors are user-selected and remain constant across themes:
+Highlight colors are user-selected and stored the same in every theme:
 - These are defined in `src/types/annotation.ts`
 - Used for text highlighting and annotations
-- Not theme-aware (intentional - preserves user's color choice)
+- Highlight bands and swatches show the chosen color as it is
+- Where a mark is a line, a symbol or colored text, `markInk()` in `src/lib/markInk.ts` darkens or lightens the color until it is readable on the theme (4.5:1, or 7:1 in high contrast). Symbols are then faded by the Symbol Visibility setting: 85% by default, and full strength in high contrast
 
 ## Migration Status
 

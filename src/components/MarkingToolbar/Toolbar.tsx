@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { BooksIcon, CaretLeftIcon, CaretRightIcon, ChartBarIcon, CompassIcon, HighlighterIcon, ListMagnifyingGlassIcon, type Icon } from '@phosphor-icons/react';
 import { useAnnotationStore } from '@/stores/annotationStore';
 import { useMarkingPresetStore } from '@/stores/markingPresetStore';
 import { useAnnotations } from '@/hooks/useAnnotations';
@@ -16,13 +17,13 @@ import { SelectionMenu, type ApplyScope } from './SelectionMenu';
 import { useListStore } from '@/stores/listStore';
 import { useBibleStore } from '@/stores/bibleStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
-import { usePanelStore } from '@/stores/panelStore';
+import { panelFillsPage, usePanelStore } from '@/stores/panelStore';
 import { useChromeStore, useTopBarHidden } from '@/stores/chromeStore';
 import { useDiscoveryStore } from '@/stores/discoveryStore';
 import { useMultiTranslationStore } from '@/stores/multiTranslationStore';
 import { useActiveChapterStore } from '@/stores/activeChapterStore';
 import { useUndoToastStore } from '@/stores/undoToastStore';
-import { useIsStudyMode, useBottomBarVisible, getEffectiveMode, toggleDiscoverPanel, closeUnofferedPanel } from '@/lib/appMode';
+import { useIsStudyMode, usePlanPageShowing, useBottomBarVisible, getEffectiveMode, toggleDiscoverPanel, closeUnofferedPanel } from '@/lib/appMode';
 import { useDiscoveryEnabled } from '@/lib/discovery-config';
 import { track } from '@/lib/telemetry';
 import { deleteAnnotation } from '@/lib/database';
@@ -32,19 +33,45 @@ import { getChapterWordMatch, type ChapterWordMatch } from '@/lib/keywordMatchin
 import type { MarkingStyleChoice } from '@/stores/discoveryPrefsStore';
 import { getRandomHighlightColor, presetHasDecoration, normalizeVariants } from '@/types';
 import { createBookScopedKeywordPreset } from '@/lib/discoveryActions';
-import { filterPresetsByStudy } from '@/lib/studyFilter';
+import { filterPresetsForMode } from '@/lib/studyFilter';
 import { stripSymbols } from '@/lib/textUtils';
 import { usePeopleStore } from '@/stores/peopleStore';
 import { usePlaceStore } from '@/stores/placeStore';
 import type { ObservationTab } from '@/components/Observation';
 import type { AnalyzeTab } from '@/components/Analyze';
 
-const TOOLS: { type: 'keywords' | 'observe' | 'analyze' | 'reference'; icon: string; label: string }[] = [
-  { type: 'keywords', icon: '✏️', label: 'Key Words' },
-  { type: 'observe', icon: '🔍', label: 'Observe' },
-  { type: 'analyze', icon: '📊', label: 'Analyze' },
-  { type: 'reference', icon: '📖', label: 'Study Tools' },
+const TOOLS: { type: 'keywords' | 'observe' | 'analyze' | 'reference'; icon: Icon; label: string }[] = [
+  { type: 'keywords', icon: HighlighterIcon, label: 'Key Words' },
+  { type: 'observe', icon: ListMagnifyingGlassIcon, label: 'Observe' },
+  { type: 'analyze', icon: ChartBarIcon, label: 'Analyze' },
+  { type: 'reference', icon: BooksIcon, label: 'Look Up' },
 ];
+
+interface ToolTabProps {
+  icon: Icon;
+  label: string;
+  active: boolean;
+  /** Hook the onboarding tour points at. */
+  dataAttribute: string;
+  onClick: () => void;
+}
+
+function ToolTab({ icon: Glyph, label, active, dataAttribute, onClick }: ToolTabProps) {
+  return (
+    <button
+      {...{ [dataAttribute]: true }}
+      onClick={onClick}
+      aria-pressed={active}
+      className={`group flex min-h-[44px] min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1 font-ui transition-colors
+                  ${active ? 'text-scripture-accent' : 'text-scripture-muted hover:text-scripture-text'}`}
+    >
+      <span className={`rounded-full px-4 py-0.5 transition-colors ${active ? 'bg-scripture-accent/15' : 'group-hover:bg-scripture-elevated'}`}>
+        <Glyph size={24} weight={active ? 'fill' : 'regular'} aria-hidden />
+      </span>
+      <span className="whitespace-nowrap text-[11px] font-medium leading-tight">{label}</span>
+    </button>
+  );
+}
 
 /** Its own component so the top bar hiding re-renders only the arrows, not the whole toolbar. */
 function ChapterArrows({ arrowBottom }: { arrowBottom: string }) {
@@ -57,12 +84,13 @@ function ChapterArrows({ arrowBottom }: { arrowBottom: string }) {
   return (
     <>
       {/* Chapter arrows — faint, floated at the screen edges (YouVersion-style),
-          so they take no layout space. Sit just above the bottom tab bar. */}
+          so they take no layout space. The glyphs fit in the text's side margin,
+          so they never cover a verse. Sit just above the bottom tab bar. */}
       <button
         onClick={() => previousChapter()}
         disabled={!canGoPrevious()}
         onFocus={reveal}
-        className={`fixed left-0 z-20 pl-0.5 pr-2 py-3 text-scripture-muted/40 hover:text-scripture-text
+        className={`fixed left-0 z-20 !justify-start py-3 text-scripture-muted/75 hover:text-scripture-text
                    disabled:opacity-0 transition-opacity motion-reduce:!transition-none touch-target ${arrowHiddenClass}`}
         style={{
           bottom: arrowBottom,
@@ -71,15 +99,13 @@ function ChapterArrows({ arrowBottom }: { arrowBottom: string }) {
         }}
         aria-label="Previous chapter"
       >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
+        <CaretLeftIcon size={20} weight="bold" aria-hidden />
       </button>
       <button
         onClick={() => nextChapter()}
         disabled={!canGoNext()}
         onFocus={reveal}
-        className={`fixed right-0 z-20 pr-0.5 pl-2 py-3 text-scripture-muted/40 hover:text-scripture-text
+        className={`fixed right-0 z-20 !justify-end py-3 text-scripture-muted/75 hover:text-scripture-text
                    disabled:opacity-0 transition-opacity motion-reduce:!transition-none touch-target ${arrowHiddenClass}`}
         style={{
           bottom: arrowBottom,
@@ -88,9 +114,7 @@ function ChapterArrows({ arrowBottom }: { arrowBottom: string }) {
         }}
         aria-label="Next chapter"
       >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
+        <CaretRightIcon size={20} weight="bold" aria-hidden />
       </button>
     </>
   );
@@ -113,6 +137,8 @@ export function Toolbar() {
   const chaptersByTranslation = useMultiTranslationStore(s => s.chaptersByTranslation);
   const activeChapter = useActiveChapterStore();
   const isStudyMode = useIsStudyMode();
+  const onPlanPage = usePlanPageShowing();
+  const readerCovered = usePanelStore(panelFillsPage);
   const discoveryEnabled = useDiscoveryEnabled();
   const barVisible = useBottomBarVisible();
   const [installedTranslationCount, setInstalledTranslationCount] = useState(0);
@@ -308,7 +334,7 @@ export function Toolbar() {
       loadedVerses,
     );
 
-    const label = preset.word ? `${preset.word} keyword applied` : 'Keyword applied';
+    const label = preset.word ? `${preset.word} key word applied` : 'Key word applied';
 
     if (createdIds.length > 0) {
       useUndoToastStore.getState().show(label, async () => {
@@ -395,13 +421,15 @@ export function Toolbar() {
   };
 
   // Keyboard shortcuts for toolbar tools (number keys 1-4). Indexed against
-  // the fixed TOOLS order (1=Key Words, 2=Observe, 3=Analyze, 4=Study Tools),
+  // the fixed TOOLS order (1=Key Words, 2=Observe, 3=Analyze, 4=Look Up),
   // not visibleTools position — otherwise "1" would trigger whatever tool
-  // happens to be first among the currently-visible ones (Study Tools, outside
+  // happens to be first among the currently-visible ones (Look Up, outside
   // Study), contradicting the on-screen numbering and the
   // shortcuts help text. Only act if that fixed-position tool is currently
   // visible, so 1-3 stay inert outside Study.
   useKeyboardShortcuts({
+    // The app shell handles these; twice would turn two chapters.
+    chapterKeys: false,
     onToolbarTool: (toolIndex: number) => {
       const tool = TOOLS[toolIndex];
       if (tool && visibleTools.includes(tool)) {
@@ -418,7 +446,7 @@ export function Toolbar() {
 
   return (
     <>
-      <ChapterArrows arrowBottom={arrowBottom} />
+      {!onPlanPage && !readerCovered && <ChapterArrows arrowBottom={arrowBottom} />}
 
       <div className="fixed left-0 right-0 z-30"
            style={{
@@ -433,7 +461,7 @@ export function Toolbar() {
         {selection && (
           <SelectionMenu
             selection={selection}
-            presets={filterPresetsByStudy(presets, activeStudyId)}
+            presets={filterPresetsForMode(presets, activeStudyId, isStudyMode)}
             canPropagate={installedTranslationCount > 1}
             advanced={isStudyMode}
             onApplyPreset={applyPresetToSelection}
@@ -513,54 +541,32 @@ export function Toolbar() {
         )}
 
         {barVisible && (
-        <div className="bg-scripture-surface/80 backdrop-blur-md border-t border-scripture-border/30"
+        <div className="bg-scripture-surface/90 backdrop-blur-md border-t border-scripture-border/40"
              style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
           <div className="max-w-lg mx-auto px-2 py-1.5 flex items-center justify-around">
             {discoveryEnabled && (
-              <button
-                data-toolbar-discover
+              <ToolTab
+                icon={CompassIcon}
+                label="Discover"
+                active={discoveryActive}
+                dataAttribute="data-toolbar-discover"
                 onClick={() => {
                   const willOpen = !discoveryActive;
                   toggleDiscoverPanel();
                   if (willOpen) track('discovery_chip_tapped');
                 }}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg
-                           transition-all duration-200 touch-target
-                           border border-scripture-border/30 hover:border-scripture-border/50
-                           ${discoveryActive
-                             ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                             : 'hover:bg-scripture-elevated'}`}
-                aria-label="Discover"
-              >
-                <span className="text-lg">🧭</span>
-                <span className="text-[10px] font-ui font-medium leading-tight">Discover</span>
-              </button>
+              />
             )}
-            {visibleTools.map((tool) => {
-              const isActive = activePanel === tool.type && !isCollapsed;
-              const dataAttr = tool.type === 'keywords' ? 'data-toolbar-keywords'
-                : tool.type === 'observe' ? 'data-toolbar-observe'
-                : tool.type === 'analyze' ? 'data-toolbar-analyze'
-                : tool.type === 'reference' ? 'data-toolbar-reference'
-                : undefined;
-              return (
-                <button
-                  key={tool.type}
-                  {...(dataAttr ? { [dataAttr]: true } : {})}
-                  onClick={() => handleToolClick(tool.type)}
-                  className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg
-                             transition-all duration-200 touch-target
-                             border border-scripture-border/30 hover:border-scripture-border/50
-                             ${isActive
-                               ? 'bg-scripture-accent text-scripture-bg shadow-md'
-                               : 'hover:bg-scripture-elevated'}`}
-                  aria-label={tool.label}
-                >
-                  <span className="text-lg">{tool.icon}</span>
-                  <span className="text-[10px] font-ui font-medium leading-tight">{tool.label}</span>
-                </button>
-              );
-            })}
+            {visibleTools.map((tool) => (
+              <ToolTab
+                key={tool.type}
+                icon={tool.icon}
+                label={tool.label}
+                active={activePanel === tool.type && !isCollapsed}
+                dataAttribute={`data-toolbar-${tool.type}`}
+                onClick={() => handleToolClick(tool.type)}
+              />
+            ))}
           </div>
         </div>
         )}

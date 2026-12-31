@@ -18,6 +18,34 @@ Decided by Kevin before 4.0.0 shipped. Where this section and the rest of the sp
 - `mode_chosen` sends `mode_read` or `mode_study`. Opening Discover from the handle or the tool bar sends `discovery_chip_tapped` with no feature.
 - Shortcuts are ⌘1 for Read and ⌘2 for Study.
 
+## Amendment, 2026-12-31: Plan mode
+
+Decided by Kevin before 4.0.0 shipped. It builds on the amendment above and wins where they differ.
+
+- There are three modes, in this order: Read, Plan and Study. Read and Study show nothing about reading plans.
+- Plan opens on the plan page and shows the text once a reading is started. `docs/specs/reading-plans.md` describes both. Its text behaves like Read's and offers the same panels.
+- `mode_chosen` can also send `mode_plan`.
+- Shortcuts are ⌘1 for Read, ⌘2 for Plan and ⌘3 for Study.
+- The upgrade rule is unchanged; it never seeds Plan.
+
+## Amendment, 2026-12-31: key words show only in Study
+
+Kevin decided before 4.0.0 shipped that key words are hidden in Read and Plan, because they distract while reading, and that Study stays as it is. The remaining rules below are agent defaults. This section wins where it differs from the rest of the spec. Nothing saved is changed; this is only about what is drawn.
+
+- Read and Plan show only the marks they can make: highlights, underlines and text colors, and words marked "every one in this chapter". Key words, global ones included, and symbols are hidden there. Study is unchanged.
+- A mark does not record the mode that made it, so a word mark counts as a reading mark by its shape: no study, no symbol, no category, and pinned to one chapter. Adding any of those in Study, or widening its scope, makes it a key word, and it leaves Read and Plan. A mark of that same shape made in Study shows in Read and Plan.
+- The marking sheet, the simple Key Words list, the repetition card and "Export page" follow the same rule in Read and Plan. A word that only a hidden key word marks can be marked for reading; Study then shows both.
+- People, places and time entries are still filled in from key words while reading, as before.
+
+## Amendment, 2026-12-31: navy and cream redesign
+
+Names and layout only; the modes and their gates stay as they are. It wins where the text below differs.
+
+- The "Study Tools" panel is called "Look Up".
+- The word menu reads "Use a key word's mark", "New key word", "Add to a key word", "Person", "Place", "Observation" and "Look up this word". They do what "Apply Key Word", "Key Word", "Add as a Match", "Add Person", "Add Place", "Observe" and "Study Tools" did.
+- Settings takes the whole page where a panel would sit below the text, and has no pin there.
+- One translation in Study goes without the translation band and keeps the reading column width, as in Read.
+
 ## Problem and goals
 
 The app has one boolean, `inductiveToolsEnabled`, and a Discover panel added to a study-tool shell. Nothing tells a reader which parts belong together, and study controls show in every view. The owner wants three modes:

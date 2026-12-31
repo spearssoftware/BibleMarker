@@ -4,6 +4,7 @@
  * Displays up to 3 translations side-by-side with synchronized scrolling.
  */
 
+import { PlusIcon } from '@phosphor-icons/react';
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import React from 'react';
 import { useMultiTranslationStore } from '@/stores/multiTranslationStore';
@@ -13,7 +14,7 @@ import { useAnnotationStore } from '@/stores/annotationStore';
 import { useAnnotations } from '@/hooks/useAnnotations';
 import { getAllTranslations, type ApiTranslation, fetchChapter } from '@/lib/bible-api';
 import { getChapterAnnotations, getChapterHeadings, getChapterTitle, getChapterNotes } from '@/lib/database';
-import { filterAnnotationsByStudy } from '@/lib/studyFilter';
+import { filterAnnotationsForMode } from '@/lib/studyFilter';
 import { VerseText } from './VerseText';
 import { SectionHeadingEditor } from './SectionHeadingEditor';
 import { SectionHeadingCreator } from './SectionHeadingCreator';
@@ -47,9 +48,8 @@ import type { ConnectorHit } from '@/lib/chapterAnalysis';
 import type { VerseLens } from './VerseText';
 import type { Annotation, Chapter, SectionHeading, Note, ChapterTitle } from '@/types';
 import { LAYOUT_REKEY_MS } from './layoutConstants';
-import { ReaderPlanStrip, ReaderPlanEndActions } from '@/components/ReadingPlans';
+import { ReaderPlanEndActions } from '@/components/ReadingPlans';
 import { useReaderPlans } from '@/hooks/useReaderPlans';
-import { useStripScrollCompensation } from '@/hooks/useStripScrollCompensation';
 
 const KJV_FALLBACK_ERROR_PREFIX = 'Showing KJV';
 /** Stands in for the top bar's height until NavigationBar publishes it. */
@@ -171,17 +171,17 @@ export function MultiTranslationView() {
     setChaptersByTranslation(entries);
   }, [translationChapters, setChaptersByTranslation]);
 
-  // Filter annotations by active study (passed to VerseText)
+  // Filter annotations by mode and active study (passed to VerseText)
   const filteredAnnotationsByTranslation = useMemo(() => {
     const result = new Map<string, Annotation[]>();
     annotationsByTranslation.forEach((anns, translationId) => {
       result.set(
         translationId,
-        filterAnnotationsByStudy(anns, presetMap, activeStudyId)
+        filterAnnotationsForMode(anns, presetMap, activeStudyId, isStudyMode)
       );
     });
     return result;
-  }, [annotationsByTranslation, presetMap, activeStudyId]);
+  }, [annotationsByTranslation, presetMap, activeStudyId, isStudyMode]);
   const { autoPopulateFromChapter: autoPopulatePlacesFromChapter } = usePlaceStore();
   const { autoPopulateFromChapter: autoPopulateTimeFromChapter } = useTimeStore();
   const { autoPopulateFromChapter: autoPopulatePeopleFromChapter } = usePeopleStore();
@@ -585,12 +585,6 @@ export function MultiTranslationView() {
   const { entries: planEntries, complete: completePlanDay, pending: pendingPlans } =
     useReaderPlans(currentBook, currentChapter);
   const showPlans = trackerRange.ready && planEntries.length > 0;
-  useStripScrollCompensation(
-    verseContainerRef,
-    verseContentEl,
-    `${currentBook}:${currentChapter}`,
-    showPlans ? planEntries.length : 0
-  );
   useCurrentVerseTracker(verseContainerRef, verseContentEl, {
     locationKey: `${currentBook}:${currentChapter}`,
     ...trackerRange,
@@ -738,13 +732,22 @@ export function MultiTranslationView() {
   const sortedVerseNumbers = Array.from(allVerseNumbers).sort((a, b) => a - b);
   const gridColsClass = translationList.length === 1 ? 'grid-cols-1' : translationList.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
 
-  // In Read the top bar overlays the text, so the chapter title and the
-  // translation band live inside the scroller, under a spacer the height of
-  // the bar. The band sticks below the bar, or at the status bar while the
+  // The chapter heading and the translation band live inside the scroller. In
+  // Read the top bar overlays the text, so a spacer the height of the bar comes
+  // first, and the band sticks below the bar, or at the status bar while the
   // bar is hidden. Nothing about the scroller's own size changes.
   const readHides = topBarCanHide(mode);
-  const chapterTitleSection = (chapterTitle || creatingChapterTitle) ? (
-    <div className="px-4 py-3 text-center flex-shrink-0 bg-transparent" data-chapter-title={currentChapter} style={{ scrollMarginTop: '80px' }}>
+  const columnClass = translationList.length === 1 ? ' max-w-2xl mx-auto' : '';
+  const canAddTitle = isStudyMode && !!primaryTranslationId;
+  const chapterHeading = (isStudyMode || chapterTitle) ? (
+    <div
+      className={`flex flex-wrap items-center gap-x-3 px-6 pt-4${columnClass}`}
+      data-chapter-title={chapterTitle || creatingChapterTitle ? currentChapter : undefined}
+      style={{ scrollMarginTop: '80px' }}
+    >
+      {isStudyMode && (
+        <h1 className="font-scripture text-2xl font-semibold leading-[44px] text-scripture-text">{bookInfo?.name ?? currentBook} {currentChapter}</h1>
+      )}
       {chapterTitle ? (
         <ChapterTitleEditor
           title={chapterTitle}
@@ -760,18 +763,22 @@ export function MultiTranslationView() {
           }}
           onCancel={() => setCreatingChapterTitle(false)}
         />
+      ) : canAddTitle ? (
+        <button
+          onClick={() => setCreatingChapterTitle(true)}
+          className="flex min-h-[44px] items-center gap-1 font-ui text-sm font-medium text-scripture-accent"
+        >
+          <PlusIcon size={14} weight="bold" aria-hidden />
+          Add title
+        </button>
       ) : null}
     </div>
   ) : null;
 
-  const translationBand = translationBandVisible(mode, translationList.length, translationList.some(({ error }) => !!error)) ? (
+  const translationBand = translationBandVisible(translationList.length, translationList.some(({ error }) => !!error)) ? (
     <div
-      className={`grid gap-4 px-4 py-2 bg-scripture-elevated ${gridColsClass} ${
-        readHides
-          ? 'sticky z-10 motion-safe:transition-[top] motion-safe:duration-200 motion-reduce:transition-none'
-          : 'flex-shrink-0'
-      }`}
-      style={readHides ? { top: `var(--top-chrome-offset, ${TOP_CHROME_FALLBACK})` } : undefined}
+      className={`sticky z-10 grid gap-4 px-6 py-2 bg-scripture-elevated motion-safe:transition-[top] motion-safe:duration-200 motion-reduce:transition-none ${gridColsClass}`}
+      style={{ top: readHides ? `var(--top-chrome-offset, ${TOP_CHROME_FALLBACK})` : 0 }}
     >
       {translationList.map(({ translation, isLoading, error }) => {
         const isFallback = error?.startsWith(KJV_FALLBACK_ERROR_PREFIX);
@@ -796,25 +803,6 @@ export function MultiTranslationView() {
 
   return (
     <div className="multi-translation-view flex-1 min-h-0 flex flex-col" onClick={handleClick} data-bible-reader>
-      {!readHides && chapterTitleSection}
-
-      {/* Add chapter title button - show in nav area if no title exists */}
-      {isStudyMode && !chapterTitle && !creatingChapterTitle && primaryTranslationId && (
-        <div className="px-4 py-2 text-center flex-shrink-0">
-          <button
-            onClick={() => setCreatingChapterTitle(true)}
-            className="text-xs text-scripture-muted hover:text-scripture-accent 
-                     transition-all duration-200 inline-flex items-center gap-1.5
-                     px-2 py-1 rounded hover:bg-scripture-surface/50"
-          >
-            <span className="text-sm leading-none">+</span>
-            <span>Add chapter title</span>
-          </button>
-        </div>
-      )}
-
-      {!readHides && translationBand}
-
       {/* Verse rows - scrollable container */}
       <div
         ref={verseContainerRef}
@@ -828,14 +816,15 @@ export function MultiTranslationView() {
         onTouchEnd={(e) => { swipeTouchEnd(e); handleTouchEnd(); }}
       >
         {readHides && (
-          <>
-            <div aria-hidden style={{ height: `var(--top-chrome-inset, ${TOP_CHROME_FALLBACK})` }} />
-            {chapterTitleSection}
-            {translationBand}
-          </>
+          <div aria-hidden style={{ height: `var(--top-chrome-inset, ${TOP_CHROME_FALLBACK})` }} />
         )}
-          <div key={layoutKey} ref={setVerseContentEl} className={`px-6 py-4 space-y-1.5`}>
-            {showPlans && <ReaderPlanStrip entries={planEntries} />}
+        {chapterHeading}
+        {translationBand}
+          <div
+            key={layoutKey}
+            ref={setVerseContentEl}
+            className={`px-6 py-4 space-y-1.5${columnClass}`}
+          >
             {sortedVerseNumbers.map(verseNum => {
               const heading = getHeadingBefore(verseNum);
               const verseNotes = getVerseNotes(verseNum);
@@ -900,7 +889,7 @@ export function MultiTranslationView() {
                           </div>
                         ) : error && !chapter ? (
                           // Show error only if we don't have any chapter data
-                          <div className="text-highlight-red text-sm">
+                          <div className="text-scripture-error text-sm">
                             <div className="font-medium">Error</div>
                             <div className="text-xs">{error}</div>
                           </div>

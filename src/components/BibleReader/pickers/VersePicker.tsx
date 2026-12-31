@@ -90,7 +90,7 @@ export function VersePicker({
                 }}
                 className={`w-9 h-9 text-xs font-ui rounded-lg transition-all duration-200
                           ${num === currentVerse 
-                            ? 'bg-scripture-accent text-scripture-bg shadow-sm' 
+                            ? 'bg-scripture-accent text-scripture-onAccent shadow-sm' 
                             : 'hover:bg-scripture-elevated hover:shadow-sm'}`}
                 aria-label={`Select verse ${num}`}
               >

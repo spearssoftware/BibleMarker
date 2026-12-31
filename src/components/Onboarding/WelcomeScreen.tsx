@@ -1,8 +1,8 @@
 /**
  * Welcome Screen Component
  *
- * First-launch screen that asks which mode to start in (Read or
- * Study) before continuing to the translation library or the tour.
+ * First-launch screen that asks which mode to start in (Read,
+ * Plan or Study) before continuing to the translation library or the tour.
  */
 
 import { useRef, useState, type KeyboardEvent } from 'react';

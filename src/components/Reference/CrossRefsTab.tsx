@@ -1,9 +1,10 @@
+import { SegmentedControl } from '@/components/shared';
 import { useState, useMemo } from 'react';
 import { useBibleStore } from '@/stores/bibleStore';
 import { useGnosisEntity } from '@/hooks/useGnosis';
 import { VerseRefList } from './VerseRefList';
 import { VersePicker } from './VersePicker';
-import type { GnosisCrossReference } from '@/types';
+import { formatOsisRef, getBookById, type GnosisCrossReference } from '@/types';
 
 const TOP_REFS_LIMIT = 12;
 
@@ -48,13 +49,8 @@ export function CrossRefsTab({ initialVerse }: CrossRefsTabProps) {
     return groups;
   }, [crossRefs]);
 
-  const formatRef = (ref: GnosisCrossReference) => {
-    if (ref.toVerseEnd && ref.toVerseEnd !== ref.toVerseStart) {
-      return `${ref.toVerseStart}–${ref.toVerseEnd.split('.').slice(1).join('.')}`;
-    }
-    return ref.toVerseStart;
-  };
-
+  const toRange = (ref: GnosisCrossReference) =>
+    ref.toVerseEnd && ref.toVerseEnd !== ref.toVerseStart ? `${ref.toVerseStart}–${ref.toVerseEnd}` : ref.toVerseStart;
   return (
     <div className="space-y-4">
       <VersePicker selectedVerse={targetVerse} onSelect={setPickedVerse} />
@@ -68,45 +64,30 @@ export function CrossRefsTab({ initialVerse }: CrossRefsTabProps) {
       {error && <p className="text-sm text-scripture-error">{error}</p>}
 
       {osisRef && !isLoading && allRefs.length === 0 && !error && (
-        <p className="text-sm text-scripture-muted">No cross-references found for {osisRef}.</p>
+        <p className="text-sm text-scripture-muted">No cross-references found for {formatOsisRef(osisRef)}.</p>
       )}
 
       {allRefs.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-scripture-muted">
-              {showAll ? allRefs.length : crossRefs.length} cross-ref{crossRefs.length !== 1 ? 's' : ''}
-              {!showAll && allRefs.length > crossRefs.length && (
-                <span className="text-scripture-muted/60"> of {allRefs.length}</span>
-              )}
+            <p className="text-[13px] text-scripture-muted">
+              {crossRefs.length < allRefs.length && `${crossRefs.length} of `}
+              {allRefs.length} cross-reference{allRefs.length !== 1 ? 's' : ''}
             </p>
-            <div className="flex gap-1">
-              <button
-                onClick={() => setShowAll(false)}
-                className={`px-2 py-0.5 rounded text-xs font-ui font-medium transition-all ${
-                  !showAll
-                    ? 'bg-scripture-accent text-scripture-bg'
-                    : 'bg-scripture-elevated text-scripture-muted hover:text-scripture-text'
-                }`}
-              >
-                Top
-              </button>
-              <button
-                onClick={() => setShowAll(true)}
-                className={`px-2 py-0.5 rounded text-xs font-ui font-medium transition-all ${
-                  showAll
-                    ? 'bg-scripture-accent text-scripture-bg'
-                    : 'bg-scripture-elevated text-scripture-muted hover:text-scripture-text'
-                }`}
-              >
-                All
-              </button>
-            </div>
+            <SegmentedControl
+              options={[{ value: 'top', label: 'Top' }, { value: 'all', label: 'All' }]}
+              value={showAll ? 'all' : 'top'}
+              onChange={(value) => setShowAll(value === 'all')}
+              size="sm"
+              columns={2}
+              ariaLabel="Which cross-references"
+              className="w-36"
+            />
           </div>
           {Array.from(grouped.entries()).map(([book, refs]) => (
             <div key={book}>
-              <h4 className="text-xs font-medium text-scripture-muted uppercase tracking-wide mb-1">{book}</h4>
-              <VerseRefList refs={refs.map(formatRef)} />
+              <h4 className="mb-1 font-ui text-[13px] font-medium text-scripture-muted">{getBookById(book)?.name ?? book}</h4>
+              <VerseRefList refs={refs.map(toRange)} withBook={false} />
             </div>
           ))}
         </div>

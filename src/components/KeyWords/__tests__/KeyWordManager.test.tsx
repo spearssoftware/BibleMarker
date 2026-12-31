@@ -75,8 +75,8 @@ describe('KeyWordManager simple mode', () => {
     expect(screen.getByText('John 9')).toBeTruthy();
     expect(screen.queryByText('Filters')).toBeNull();
     expect(screen.queryByText('Custom')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy();
-    expect(screen.getByPlaceholderText('Search key words...')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Actions for Jesus' })).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search key words')).toBeTruthy();
   });
 
   it('hides a study\'s key word in the simple list while that study is selected', async () => {
@@ -92,17 +92,26 @@ describe('KeyWordManager simple mode', () => {
     ];
     renderManager();
 
-    expect(await screen.findByText('No key words match your filters')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Mark a Word' })).toBeTruthy();
+    expect(screen.queryByText('Jesus')).toBeNull();
+  });
+
+  it('leaves out a global key word, which the page does not show outside Study', async () => {
+    db.presets = [createMarkingPreset({ word: 'God', symbol: 'triangle', category: 'identity' })];
+    renderManager();
+
+    expect(await screen.findByRole('button', { name: 'Mark a Word' })).toBeTruthy();
+    expect(screen.queryByText('God')).toBeNull();
   });
 
   it('shows only word, marking style and color when creating', async () => {
     const user = userEvent.setup();
     renderManager();
-    await user.click(await screen.findByRole('button', { name: '+ New' }));
+    await user.click(await screen.findByRole('button', { name: 'New' }));
 
     expect(screen.getByLabelText('Word or Phrase')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Text color' })).toBeTruthy();
-    for (const hidden of ['Also Matches', 'Symbol', 'Category', 'Study (Optional)', 'Scope', 'Description', 'Dismissed Matches']) {
+    for (const hidden of ['Also Matches', 'Symbol', 'Category', 'Study (Optional)', 'Scope', 'Description', /Dismissed matches/]) {
       expect(screen.queryByText(hidden)).toBeNull();
     }
     expect(screen.queryByLabelText(/Auto-suggest/)).toBeNull();
@@ -113,7 +122,7 @@ describe('KeyWordManager simple mode', () => {
   it('files a new mark under My Bible as a custom, chapter-scoped, case-insensitive preset even with a study selected', async () => {
     const user = userEvent.setup();
     renderManager();
-    await user.click(await screen.findByRole('button', { name: '+ New' }));
+    await user.click(await screen.findByRole('button', { name: 'New' }));
 
     await user.type(screen.getByLabelText('Word or Phrase'), 'Jesus');
     await user.click(screen.getByRole('radio', { name: 'Underline' }));
@@ -133,7 +142,7 @@ describe('KeyWordManager simple mode', () => {
   it('defaults a new mark to highlight', async () => {
     const user = userEvent.setup();
     renderManager();
-    await user.click(await screen.findByRole('button', { name: '+ New' }));
+    await user.click(await screen.findByRole('button', { name: 'New' }));
 
     expect(screen.getByRole('radio', { name: 'Highlight' }).getAttribute('aria-checked')).toBe('true');
   });
@@ -171,7 +180,7 @@ describe('KeyWordManager simple mode', () => {
     render(<KeyWordManager />);
 
     expect(await screen.findByText('Filters')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: '+ New' }));
+    await user.click(screen.getByRole('button', { name: 'New' }));
     expect(screen.getByText('Also Matches')).toBeTruthy();
     expect(screen.getByText('Symbol')).toBeTruthy();
   });

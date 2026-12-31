@@ -8,7 +8,7 @@ This is Phase 4 of the three-modes roadmap. It builds on Phase 3 (`docs/specs/re
 
 ## Problem and goals
 
-The app has no way to read toward a goal. Read mode is meant to be the home of plans such as "John in 30 days" or "the Bible in a year".
+The app has no way to read toward a goal. It has no home for plans such as "John in 30 days" or "the Bible in a year".
 
 Goals:
 
@@ -21,14 +21,14 @@ Goals:
 Ships as three stacked PRs into `discovery`:
 
 - **4a.** Schedule generator, the two tables, store, sync and backup.
-- **4b.** The "Reading plans" panel: list, new plan, plan detail.
-- **4c.** The in-reader strip and end-of-chapter actions, and telemetry.
+- **4b.** The plan screens: list, new plan, plan detail.
+- **4c.** The in-reader actions, and telemetry.
 
 ## Non-goals
 
 Deferred:
 
-- Fixed plans (M'Cheyne, chronological, topical). The tables allow them later.
+- Fixed plans (M'Cheyne, topical). The tables allow them later.
 - Reminders and notifications.
 - Streaks, badges, statistics.
 - Sharing a plan or reading with others.
@@ -41,16 +41,68 @@ Out of scope for good:
 
 ## Users and flows
 
-Plans are available in Read, Discover and Study.
+Plans live in Plan mode, between Read and Study in the top bar's mode switch. Read and Study show nothing about plans.
 
-### Opening the panel
+### Amendment, 2026-12-31: Plan mode
 
-The ⋯ menu gains "Reading plans", directly below "Export page…". That puts it above "Text options" on narrow layouts and above "Settings" on wide ones (wide means `panelStore.orientation === 'horizontal'`, as elsewhere). It opens a side panel titled "Reading plans", like Settings does. The panel is offered in every mode.
+Decided by the owner before 4.0.0 shipped: with a plan active, plan information was always on the page in Read, even after the day was finished. Where this section and the rest of the spec differ, this section wins. It replaces the side panel, the "Today's reading" prompt and its switches, the Settings tab, the ⋯ menu item and the strip above the text.
+
+The plan page:
+
+- Choosing Plan opens the plan page over the text, which keeps its place. The app starts on it when it was last left in Plan.
+- With no plan it is headed "Start a reading plan" and offers "Whole Bible" (365 days), "Chronological Bible" (365), "New Testament" (90) and "John" (21), each opening the form filled in, plus "Choose my own".
+- With a reading due it is headed "Today's reading": the plan's name and day, up to five days around it, the chapters with their checkboxes and "Start reading". When behind it also shows "{k} days behind" and "Shift my dates".
+- Once the day is complete it is headed "Done for today" and shows the next reading, with "Tomorrow" or its date, and "Read ahead".
+- With several plans they are stacked, those with a reading due first.
+- "My plans" lists every plan. "See all days", or a day in the row, opens the plan's detail.
+- On the page the top bar has only search, the mode switch and ⋯ with Settings. The chapter arrows and chapter keys are off.
+
+Reading from a plan:
+
+- "Start reading", "Read ahead" or a chapter's name opens the text, still in Plan. It behaves like Read, including the Discover handle.
+- The end of the chapter shows "Continue to {Book} {chapter}" or "Mark day {d} complete". Completing the day returns to the plan page, unless another plan still has that chapter to finish.
+- Choosing Plan again returns to the plan page. Choosing Read or Study keeps the chapter and drops everything about plans.
+
+### Amendment, 2026-12-31: chronological order and default days
+
+Asked for by the owner. Where this section and the rest of the spec differ, this section wins.
+
+Chronological order:
+
+- "Whole Bible" in the form has an "Order": "Book by book" or "Chronological". The plan is named "Chronological Bible in {n} days" and may take any number of days the whole Bible may.
+- Its scope is `{ kind: 'chronological' }`. Nothing else about the stored or synced data changes. A build without this scope lists the plan as needing a newer version.
+- The order is a list of whole chapters in `src/lib/readingPlans/chronological.ts`, each used once, split into days by the same rule as every plan. Moving a chapter would move the days of started plans, so the list is frozen once released.
+- To correct the order later, add a second list under a new scope kind, such as `chronological-2`, and have the form create that kind. Keep the first list and kind, so started plans keep their days. Versions that don't know the new kind list those plans as needing a newer version. Don't add a field to the existing kind instead: older versions would ignore it and show the wrong days.
+- A day whose chapters do not follow on is labelled as a list: "1 Samuel 23; Psalms 54, 11–13".
+- The order is the app's own, not a published plan. It follows the reigns and years the text names, parallel accounts and psalm headings. Where the text gives no date:
+
+| Placed | Where | Why, and the main alternative |
+|---|---|---|
+| Job | After Genesis 11 | Its patriarchal setting; the date of writing is disputed |
+| 1 Chronicles 1–9 | Before 1 Samuel | The family lines lead up to Saul and are kept together; some lists run past the exile |
+| Psalms with no dated heading | By author or theme: David's life, the temple singers, the exile, the return | Most have no agreed date |
+| Joel | Reign of Joash | Traditional early date; many scholars place it after the exile |
+| Obadiah | After Jerusalem's fall in 586 BC | Edom's conduct in verses 10–14; some date it to about 845 BC |
+| Isaiah 40–66 | With Isaiah, under Hezekiah | One prophet, by tradition; many scholars place it in and after the exile |
+| Proverbs 25–31 | Hezekiah's reign | 25:1; chapters 30–31 are undated |
+| Daniel | By the reigns it names | Many scholars date its writing to the second century BC |
+| John 5 and 7–11 | Among the other Gospels, by the feasts John names | John 5's feast is unnamed |
+| Galatians | After Acts 14 | Early date; others place it around Acts 19 |
+| James | After Acts 12 | Early date; others place it in the 60s |
+| Hebrews, 2 Peter, Jude, John's letters | After Acts, Revelation last | Undated; the traditional order |
+
+- Chapters are never split, so a chapter spanning several events (2 Chronicles 36, 1 Kings 22, Luke 9) sits at one of them.
+
+Default days:
+
+- "How many days" is never empty when the form opens. One book gets a chapter a day up to 31 days (Jude 1, Ruth 4, John 21, Genesis and Psalms 31), the New Testament 90, the Old Testament 270 and the whole Bible 365; the last three are about the same pace.
+- A typed number stays until "What to read" or the book changes, which fills in the new default. Changing the order keeps it, since the chapters are the same.
+- The chips are the default and its alternatives: whole Bible 90, 180, 365; Old Testament 90, 180, 270; New Testament 30, 90, 180; a book 7, 14 and its default. When only the default fits, no chips show.
 
 ### Starting a plan
 
-1. With no plans, the panel shows "No reading plans yet." and a primary button "New plan".
-2. "New plan" shows a form:
+1. A suggested plan, "Choose my own" or "New plan" opens the form.
+2. The form asks:
    - "What to read": "Whole Bible", "Old Testament", "New Testament", "One book". Choosing "One book" shows a book list.
    - "How many days": a number field. Suggested values are offered as chips: for the whole Bible "90", "180", "365"; for a testament "30", "90", "180"; for a book "7", "14", "30", limited to values the selection allows. A selection with fewer chapters than its smallest suggestion (a one-chapter book) shows no chips.
    - "Start": "Today" (the only option in this phase).
@@ -62,59 +114,37 @@ The ⋯ menu gains "Reading plans", directly below "Export page…". That puts i
 
 ### The plan list
 
-Each plan is a card showing its name, "Day {d} of {n}" for the first incomplete day, that day's reading ("John 5–6"), and a button "Read" that goes to the first unread chapter of that day. A finished plan shows "Finished" and no "Read" button. Plans are listed with unfinished ones first, newest first within each group.
+Each plan is a card showing its name, "Day {d} of {n}" for the first incomplete day, that day's reading ("John 5–6"), and a button "Start reading" that goes to the first unread chapter of that day. A finished plan shows "Finished" and no button. Plans are listed with unfinished ones first, newest first within each group.
 
 If the first incomplete day was due before today, the card also shows "{k} days behind" (or "1 day behind") and a secondary button "Shift my dates". Pressing it moves the plan so that day is due today; the line disappears. Nothing is marked or unmarked.
-
-### Today's reading prompt
-
-Added 2026-12-29 at the owner's request: an active plan should be more visible and prompt the reader to start the day's reading.
-
-When a plan's first incomplete day is due today or earlier, a strip under the top bar reads "Today's reading: {reading}" and "{plan name} · Day {d}", with a primary button "Start reading" that opens the day's first unread chapter, and ✕ ("Hide until tomorrow"). It appears in every mode, wherever the reader reopens.
-
-- In Read it scrolls away and returns with the top bar; it does not hold the bar open. A new day with the app open brings the bar back once.
-- It is not shown while one of today's chapters is open, while the "Reading plans" panel is open, during onboarding, or while the modes banner is up.
-- ✕ hides it for the rest of the local day, on this device only.
-- A plan that is ahead shows nothing.
-- When the plan is behind, the second line reads "Day {d} · {k} days behind"; the count opens that plan's screen, where the dates can be shifted.
-- After a day is completed, a plan whose next day is due today prompts again. One that is still behind shows a quieter, untinted strip instead: "Next: {reading}" with a secondary button "Read on". It does not bring the bar back, and is not shown on a chapter finished today, whose end already offers "Read on". Readings not started today are offered before it.
-- The ⋯ menu has a "Reading prompt" on/off item when there is a plan, so it can be turned off (in church, say) and back on in two taps without opening Settings. It is the same setting as the switch below. Turning it on also undoes today's "Hide until tomorrow".
-- Settings → Reading plans has a switch, "Today's reading prompt", on by default and per device. Off hides the strip in both its forms; the plans and the in-reader strip are unaffected. The tab also lists the plans, each opening its own screen.
-- With several plans due, the first in list order is offered, and "{n} more today" opens the panel.
 
 ### Plan detail
 
 Reworked 2026-12-29 from a list of checkboxes, after the owner pointed to YouVersion's plan screen.
 
-Tapping a card's name, or "{k} days behind" on the strip, opens the plan:
+Tapping a card's name, "See all days" or a day on the plan page opens the plan:
 
 - A row of days that scrolls sideways, each with its number, due date ("Today" for today) and ✓ when complete. It opens on the first incomplete day, centered; any day can be picked.
 - The day's chapters, each with a checkbox; tapping a chapter's name opens it.
 - When the plan is behind, "{k} days behind" with "Shift my dates".
 - Fixed at the bottom: a checkbox "Day {d} complete" for the whole day and the primary button "Start reading". Days can be completed in any order.
 
-Chapters: ticking a day's last unread chapter completes the day. Unticking a chapter of a completed day reopens it and keeps the others read. Unmarking a day unticks all its chapters. "Continue to {Book} {chapter}" at the end of a chapter ticks the chapter being left. "Start reading", "Read" and "Read on" open the day's first unread chapter, or its first chapter when the day is complete.
+Chapters: ticking a day's last unread chapter completes the day. Unticking a chapter of a completed day reopens it and keeps the others read. Unmarking a day unticks all its chapters. "Continue to {Book} {chapter}" at the end of a chapter ticks the chapter being left. "Start reading" and "Read ahead" open the day's first unread chapter, or its first chapter when the day is complete.
 
-A day opened from here counts as the current day on its own chapters, so the reader shows its strip and "Mark day {d} complete" even out of order. That lasts until the day is complete or the app closes.
+A day opened from here counts as the current day on its own chapters, so the chapter's end shows "Mark day {d} complete" even out of order. That lasts until the day is complete or the app closes.
 
 Below the chapters, a destructive button "Delete plan" asks "Delete this plan? Your marks and notes in the text are not affected." with "Delete" and "Cancel".
 
 ### In the reader (4c)
 
-When the open chapter belongs to the first incomplete day of a plan:
+In Plan mode, when the open chapter belongs to the first incomplete day of a plan, the end of the chapter shows:
 
-- A strip sits at the top of the chapter text, inside the scrolling text so it scrolls away: "{plan name} · Day {d} · {reading}".
-- At the end of the chapter:
-  - if the day has a later unread chapter: a primary button "Continue to {Book} {chapter}";
-  - otherwise: a primary button "Mark day {d} complete". After pressing it the area reads "Day {d} complete." and, if the plan has another day, "Next: {reading}" with a secondary button "Read on" that opens the first unread chapter of that next day.
-- Pressing "Mark day {d} complete" makes a later day the first incomplete one, so the completed state is remembered for that plan and chapter until the reader leaves the chapter; the strip and the "Day {d} complete." area stay until then.
-- If the chapter belongs to the current day of more than one plan, the strip and the end action are shown for each, stacked, in the list order.
-- With two or three translations side by side, the strip and the end actions appear once, across the full width, not once per column.
-- The strip is part of the text: it scrolls with it and is not affected by the hiding top bar. It must not push a restored verse off screen (Phase 3a) or change which verse is reported as being read; plans are loaded before the chapter's saved position is restored, or the restore's anchoring absorbs the strip appearing.
+- if the day has a later unread chapter: a primary button "Continue to {Book} {chapter}";
+- otherwise: a primary button "Mark day {d} complete", which returns to the plan page.
+
+If the chapter belongs to the current day of more than one plan, the actions are shown for each, stacked, in the list order and under the plan's name. With two or three translations side by side they appear once, across the full width.
 
 When the open chapter is not part of any plan's current day, nothing is shown.
-
-The strip and the end actions are plain text and shared buttons; they follow the reader's text size setting only for the reading reference, not the buttons.
 
 ## Data and interfaces
 
@@ -136,7 +166,7 @@ Three tables, all synced, cleared on reset, in backups and not study-scoped. `SC
 | Field | Meaning |
 |---|---|
 | `id` | UUID |
-| `scope` | `{ kind: 'bible' }`, `{ kind: 'ot' }`, `{ kind: 'nt' }` or `{ kind: 'book', bookId }`, where `bookId` is a `BIBLE_BOOKS` id such as `'Gen'` |
+| `scope` | `{ kind: 'bible' }`, `{ kind: 'chronological' }`, `{ kind: 'ot' }`, `{ kind: 'nt' }` or `{ kind: 'book', bookId }`, where `bookId` is a `BIBLE_BOOKS` id such as `'Gen'` |
 | `days` | whole number ≥ 1 |
 | `startDate` | local calendar date `YYYY-MM-DD` on which day 1 is due |
 | `scheduleVersion` | `1` |
@@ -198,7 +228,7 @@ Two opt-in events with no details: `plan_started` and `plan_day_completed`. Both
 - **Plan deleted long ago, delete entry since compacted away:** it can come back from another device's snapshot during a catch-up; the reader can delete it again.
 - **Plan deleted on one device while another uses "Shift my dates" offline, later:** newest wins, so the shifted plan row comes back on every device, with whatever day rows survive. This is accepted; the reader can delete it again.
 - **Day rows that arrive before their plan row:** ignored until the plan row arrives, then shown.
-- **Clock set back, or travel across time zones:** "behind" is recomputed from the local date each time the panel or strip renders; no data changes.
+- **Clock set back, or travel across time zones:** "behind" is recomputed from the local date each time the plan page renders; no data changes.
 - **Start date in the future** (clock moved): the plan shows "Day 1 of {n}" and is not behind.
 - **Midnight passes with the app open:** the next render uses the new date; no timer is required.
 - **Saving fails:** the action shows the toast "Couldn't save your reading plan. Try again." and the screen stays as it was.
@@ -211,11 +241,11 @@ Two opt-in events with no details: `plan_started` and `plan_day_completed`. Both
 - No new dependencies. No network use.
 - Copy never says "missed", "streak", "failed" or "late". "Behind" appears only in "{k} days behind".
 - The plan tables carry no study id and are untouched by the orphaned-study cleanup at startup.
-- The panel is available in every mode; mode checks go through `src/lib/appMode.ts`.
+- Mode checks go through `src/lib/appMode.ts`.
 - Tests, in the PR that changes the behavior:
   - 4a: the schedule rule (every chapter exactly once, in order, at least one per day, the tie rule, whole Bible in 365 days sums to 1,189 chapters and 31,102 verses, a one-chapter book); `KJV_VERSE_COUNTS` has an entry per chapter for all 66 books; date helpers (due date, behind, shift) including a month boundary and a leap day; store create, complete, unmark, shift and delete with cascade; registry, migration, export, import and snapshot tests updated; a sync-level test for the older-version recovery.
   - 4b: component tests for the form's validation and chips, the list order, the behind line and "Shift my dates", plan detail check and uncheck, delete confirmation, and the newer-version card.
-  - 4c: component tests for the strip and each end-of-chapter state, including two plans on one chapter.
+  - 4c: component tests for each end-of-chapter state, including two plans on one chapter.
   - `just check` passes on each PR.
 - Each PR is checked in the iOS Simulator at phone portrait before it is handed over.
 
@@ -234,18 +264,18 @@ Two opt-in events with no details: `plan_started` and `plan_day_completed`. Both
 
 4b
 
-9. With no plans, the panel shows "No reading plans yet." and "New plan".
-10. Choosing "One book", "John", typing 30 shows "Choose between 1 and 21 days." and "Start plan" is disabled; typing 21 enables it; pressing it lists "John in 21 days" with "Day 1 of 21" and "John 1".
+9. With no plans, the plan page shows "Start a reading plan" with three suggestions and "Choose my own".
+10. Choosing "One book", "John", typing 30 shows "Choose between 1 and 21 days." and "Start plan" is disabled; typing 21 enables it; pressing it shows "Today's reading" with "John in 21 days · Day 1" and "John 1".
 11. A plan whose stored start date is three days before today (set up as a fixture) with nothing complete shows "3 days behind" and "Shift my dates"; pressing it removes the line and completes nothing.
-12. In plan detail, picking day 2, checking "Day 2 complete" and reopening the panel shows it checked; unchecking removes it.
+12. In plan detail, picking day 2, checking "Day 2 complete" and reopening the day shows it checked; unchecking removes it.
 13. "Delete plan" then "Delete" removes the plan from the list; "Cancel" keeps it.
-14. The panel opens from the ⋯ menu in Read, Discover and Study.
+14. The mode switch offers Read, Plan and Study. With an active plan, Read and Study show nothing about it: not on the page, in the ⋯ menu or in Settings.
 
 4c
 
-15. With "John in 21 days" on day 1 and John 1 open, the top of the text shows "John in 21 days · Day 1 · John 1" and the end of the chapter shows "Mark day 1 complete"; pressing it shows "Day 1 complete." and "Next: John 2".
+15. With "John in 21 days" on day 1 and John 1 open in Plan, the end of the chapter shows "Mark day 1 complete"; pressing it returns to the plan page, headed "Done for today" with "Tomorrow" and "John 2".
 16. With a plan whose day 1 is John 1–2 and John 1 open, the end of the chapter shows "Continue to John 2", which opens John 2.
-17. With Genesis 1 open and only a John plan, no strip and no end action are shown.
+17. With Genesis 1 open and only a John plan, no end action is shown.
 18. `rg -i "missed|streak" src/components/ReadingPlans src/lib/readingPlans` prints nothing.
 19. `just check` exits 0.
 
@@ -261,23 +291,23 @@ Two opt-in events with no details: `plan_started` and `plan_day_completed`. Both
 | One row per completed day with a computed id | Yes | Roadmap, Phase 4 | user (roadmap) |
 | Falling behind | "{k} days behind" and "Shift my dates" | Roadmap: forgiving plans | user (roadmap) |
 | Selections | Whole Bible, Old Testament, New Testament, one book | Covers "a book in 30 days" and "the Bible in 365" with little extra | agent default |
-| Where plans live | A side panel opened from the ⋯ menu, in every mode | Modes are layers; Read has no bottom bar to hold a tab | agent default |
+| Where plans live | Their own mode, Plan, between Read and Study | Plan information was always in the way in Read | user (2026-12-31) |
 | Plan name | Generated, not editable | One less field; the name says what it is | agent default |
 | Start date | Today only | Keeps the form to two questions | agent default |
 | Schedule stored or computed | Computed, with a recorded rule version | Small rows; no thousand-row plans to sync | agent default |
 | Balancing data | KJV verse counts | Already bundled; small differences between translations do not matter for balance | agent default |
-| In-reader placement | A strip inside the scrolling text and actions at the end of the chapter | Keeps the area above the text clear, which Phase 3 worked for | agent default |
+| In-reader placement | Actions at the end of the chapter, in Plan only | Keeps the text clear | user (2026-12-31) |
 | Telemetry | Two events, no details | The owner asked whether people use these features | agent default |
 | Deleting a plan | Hard delete; a later change elsewhere can bring it back | Matches how every other row syncs; a soft-delete flag would not prevent it either | agent default |
 | Orphaned day rows | Ignored and left in place | Tiny rows; deleting them could race with a plan row still arriving | agent default |
-| Two plans on one chapter | Stacked strips and actions | Rare; simplest honest display | agent default |
+| Two plans on one chapter | Stacked actions | Rare; simplest honest display | agent default |
 | Older-version recovery | Generic per-table catch-up, not a full watermark reset | A reset can bring back rows this device deleted | agent default |
-| "Read" target | The day's first unread chapter | Chapters can be ticked one by one, as in YouVersion | user (2026-12-29) |
+| "Start reading" target | The day's first unread chapter | Chapters can be ticked one by one, as in YouVersion | user (2026-12-29) |
 
 ## Open questions
 
 1. Should a plan be able to start on a date other than today? (Kevin)
-2. Should "Whole Bible" offer an order other than canonical (for example Old and New Testament side by side)? That is a fixed-plan feature and is deferred. (Kevin)
+2. Should "Whole Bible" offer further orders, such as Old and New Testament side by side? Chronological was added on 2026-12-31. (Kevin)
 3. Wording: "Shift my dates", "{k} days behind", "Mark day {d} complete". (Kevin)
 4. The telemetry worker must be deployed before a build that sends `plan_started` or `plan_day_completed`, or whole batches are rejected. Nothing in the build enforces that order; it is a release step. (Kevin)
 
@@ -293,8 +323,8 @@ Two opt-in events with no details: `plan_started` and `plan_day_completed`. Both
 | `src/lib/backup.ts`, `src/lib/validation.ts` | Extended: the two tables |
 | `src/lib/sync-engine.ts` | Extended: one-time catch-up for synced tables this device has not yet caught up on |
 | New `src/stores/readingPlanStore.ts`; `src/App.tsx` | New store; load at startup and after sync |
-| `src/stores/panelStore.ts` (`PanelType`), `src/components/SplitLayout/PanelContainer.tsx` (titles and rendering), `src/lib/appMode.ts` (all three `PANELS_OFFERED` lists) | Extended: the `'plans'` panel in every mode |
-| New `src/components/ReadingPlans/` | New: panel, form, list, detail, reader strip |
-| `src/components/BibleReader/NavigationBar.tsx` | Extended: "Reading plans" menu item |
-| `src/components/BibleReader/MultiTranslationView.tsx` | Extended: strip and end-of-chapter actions |
+| `src/lib/appMode.ts`, `src/stores/appModeStore.ts`, new `src/stores/planPageStore.ts` | Extended: Plan mode and whether its page is showing |
+| New `src/components/ReadingPlans/` | New: plan page, form, list, detail, end-of-chapter actions |
+| `src/components/BibleReader/NavigationBar.tsx` | Extended: fewer controls on the plan page |
+| `src/components/BibleReader/MultiTranslationView.tsx` | Extended: end-of-chapter actions |
 | `src/lib/telemetry.ts`, `worker/src/events.ts`, `worker/README.md` | Extended: two events |

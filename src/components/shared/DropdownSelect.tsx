@@ -5,6 +5,7 @@
  * Uses shared form input styling for consistency with Input, Select, etc.
  */
 
+import { CaretDownIcon } from '@phosphor-icons/react';
 import React, { useState, useEffect, useRef } from 'react';
 import { Label, BASE_INPUT_CLASSES } from './Form';
 
@@ -104,6 +105,7 @@ export function DropdownSelect({
           ref={buttonRef}
           type="button"
           onClick={handleToggle}
+          aria-expanded={isOpen}
           disabled={disabled}
           className={`${BASE_INPUT_CLASSES} flex items-center gap-2 justify-between
                    hover:bg-scripture-elevated
@@ -111,14 +113,14 @@ export function DropdownSelect({
                    ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
         >
           <span className={selectedOption ? '' : 'text-scripture-muted'}>{displayText}</span>
-          <span className="text-scripture-muted">{isOpen ? '▲' : '▼'}</span>
+          <CaretDownIcon size={16} className={`flex-shrink-0 text-scripture-muted transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
         </button>
         
         {isOpen && !disabled && (
           <div
             ref={dropdownRef}
             className={`absolute z-50 w-full bg-scripture-elevated border border-scripture-border/50 
-                        rounded-lg shadow-lg max-h-60 overflow-y-auto custom-scrollbar
+                        rounded-xl shadow-lg max-h-60 overflow-y-auto custom-scrollbar
                         ${openAbove ? 'bottom-full mb-1' : 'top-full mt-1'}`}
           >
             {options.map((option) => (
@@ -129,7 +131,7 @@ export function DropdownSelect({
                   onChange(option.value);
                   setIsOpen(false);
                 }}
-                className={`w-full px-3 py-2 text-sm text-left hover:bg-scripture-border/30 transition-colors
+                className={`w-full min-h-[44px] px-3 py-2 text-sm text-left hover:bg-scripture-border/30 transition-colors
                            ${value === option.value ? 'bg-scripture-border/20' : ''}`}
               >
                 {option.label}

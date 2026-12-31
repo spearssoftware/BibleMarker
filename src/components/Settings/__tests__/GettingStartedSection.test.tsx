@@ -46,27 +46,27 @@ describe('GettingStartedSection', () => {
     renderIn('read');
 
     expect(screen.getByText(MARKING_SENTENCE)).toBeTruthy();
-    expect(screen.queryByText('Key Words: Keyword vs Match vs Apply')).toBeNull();
-    expect(screen.queryByText('🔍 Observe')).toBeNull();
-    expect(screen.queryByText('📊 Analyze')).toBeNull();
+    expect(screen.queryByText('Key Words: new, add to, or just here')).toBeNull();
+    expect(screen.queryByText('Observe')).toBeNull();
+    expect(screen.queryByText('Analyze')).toBeNull();
   });
 
-  it('shows the Key Words, Observe, Analyze and Study Tools blocks in Study', () => {
+  it('shows the Key Words, Observe, Analyze and Look Up blocks in Study', () => {
     renderIn('study');
 
     expect(screen.queryByText(MARKING_SENTENCE)).toBeNull();
-    expect(screen.getByText('✏️ Key Words: Keyword vs Match vs Apply')).toBeTruthy();
-    expect(screen.getByText('🔍 Observe')).toBeTruthy();
-    expect(screen.getByText('📊 Analyze')).toBeTruthy();
-    expect(screen.getByText('Open Study Tools (📖 from the toolbar)', { exact: false })).toBeTruthy();
+    expect(screen.getByText('Key Words: new, add to, or just here')).toBeTruthy();
+    expect(screen.getByText('Observe')).toBeTruthy();
+    expect(screen.getByText('Analyze')).toBeTruthy();
+    expect(screen.getByText('Open Look Up (from the toolbar)', { exact: false })).toBeTruthy();
   });
 
-  it('shows Study Tools with Discover wording in Read', () => {
+  it('shows Look Up with Discover wording in Read', () => {
     renderIn('read');
 
-    expect(screen.getByText('📖 Study Tools')).toBeTruthy();
+    expect(screen.getByText('Look Up')).toBeTruthy();
     expect(
-      screen.getByText('Open Study Tools (📖 from links in Discover or a verse number)', { exact: false })
+      screen.getByText('Open Look Up (from links in Discover or a verse number)', { exact: false })
     ).toBeTruthy();
   });
 
@@ -77,6 +77,6 @@ describe('GettingStartedSection', () => {
     renderIn(mode);
 
     expect(screen.getByText(text)).toBeTruthy();
-    expect(screen.getByText('📅 Reading plans')).toBeTruthy();
+    expect(screen.getByText('Reading plans')).toBeTruthy();
   });
 });

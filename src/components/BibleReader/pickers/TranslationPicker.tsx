@@ -4,11 +4,12 @@
  * Simple picker for selecting from installed SWORD modules + ESV.
  */
 
+import { CheckIcon, StarIcon, XIcon } from '@phosphor-icons/react';
 import { useState, useEffect, type RefObject } from 'react';
 import { type ApiTranslation, hasModuleStrongs } from '@/lib/bible-api';
 import { getPreferences } from '@/lib/database';
 import { useMultiTranslationStore } from '@/stores/multiTranslationStore';
-import { ToolbarPopover } from '@/components/shared';
+import { ToolbarPopover, IconButton } from '@/components/shared';
 import { confirmDialog } from '@/stores/confirmDialogStore';
 
 interface TranslationPickerProps {
@@ -77,15 +78,7 @@ export function TranslationPicker({
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-scripture-border/30 flex-shrink-0">
           <h2 className="text-lg font-semibold text-scripture-text">Select Translation</h2>
-          <button
-            onClick={onClose}
-            className="p-2 -mr-2 rounded-full hover:bg-scripture-elevated transition-colors"
-            aria-label="Close"
-          >
-            <svg className="w-5 h-5 text-scripture-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+          <IconButton icon={XIcon} label="Close" onClick={onClose} className="-mr-2" />
         </div>
 
         <div className="overflow-y-auto flex-1 custom-scrollbar p-4">
@@ -102,7 +95,7 @@ export function TranslationPicker({
                       await useMultiTranslationStore.getState().clearView();
                     }
                   }}
-                  className="text-xs text-highlight-red hover:text-highlight-red/80 transition-colors"
+                  className="text-xs text-scripture-error hover:text-scripture-error/80 transition-colors"
                   aria-label="Clear all selected translations"
                 >
                   Clear All
@@ -117,7 +110,7 @@ export function TranslationPicker({
                       <span className="text-sm font-medium text-scripture-text truncate">{translation.name}</span>
                       <button
                         onClick={() => onSelect(id)}
-                        className="text-xs px-2 py-1 text-highlight-red hover:text-highlight-red/80 transition-colors flex-shrink-0"
+                        className="text-xs px-2 py-1 text-scripture-error hover:text-scripture-error/80 transition-colors flex-shrink-0"
                         aria-label={`Remove ${translation.name}`}
                       >
                         Remove
@@ -134,10 +127,8 @@ export function TranslationPicker({
               {/* Favorites */}
               {favoriteTranslations.length > 0 && (
                 <div className="mb-4">
-                  <h4 className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
+                  <h4 className="text-[13px] font-ui font-medium text-scripture-muted mb-3 flex items-center gap-2">
+                    <StarIcon size={16} weight="fill" aria-hidden />
                     Favorites
                   </h4>
                   <div className="space-y-1.5">
@@ -160,7 +151,7 @@ export function TranslationPicker({
               {otherTranslations.length > 0 && (
                 <div>
                   {favoriteTranslations.length > 0 && (
-                    <h4 className="text-xs font-ui font-semibold text-scripture-muted uppercase tracking-wider mb-3">
+                    <h4 className="text-[13px] font-ui font-medium text-scripture-muted mb-3">
                       All Translations
                     </h4>
                   )}
@@ -213,7 +204,7 @@ function TranslationButton({
     <div
       className={`w-full px-3 py-2 rounded-lg transition-all duration-200 group
                 ${isSelected
-                  ? 'bg-scripture-accent text-scripture-bg shadow-sm'
+                  ? 'bg-scripture-accent text-scripture-onAccent shadow-sm'
                   : 'hover:bg-scripture-elevated hover:shadow-sm'}
                 ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
@@ -227,9 +218,7 @@ function TranslationButton({
         >
           <div className="flex-shrink-0 w-4 h-4 border-2 rounded border-current flex items-center justify-center" aria-hidden="true">
             {isSelected && (
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
+              <CheckIcon size={12} weight="bold" />
             )}
           </div>
           <div className="flex-1 min-w-0">
@@ -240,13 +229,13 @@ function TranslationButton({
           {hasModuleStrongs(translation.id) && (
             <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${
               isSelected
-                ? 'bg-scripture-bg/20 text-scripture-bg border-scripture-bg/30'
+                ? 'bg-scripture-bg/20 text-scripture-onAccent border-scripture-bg/30'
                 : 'bg-scripture-info/15 text-scripture-info border-scripture-info/30'
             }`}>
               Strong's
             </span>
           )}
-          <div className={`text-xs font-mono ${isSelected ? 'text-scripture-bg/80' : 'text-scripture-muted'}`}>
+          <div className={`text-xs font-mono ${isSelected ? 'text-scripture-onAccent/80' : 'text-scripture-muted'}`}>
             {translation.abbreviation}
           </div>
           <button
@@ -255,16 +244,14 @@ function TranslationButton({
               isFavorite
                 ? 'text-scripture-warning'
                 : isSelected
-                  ? 'text-scripture-bg/60 opacity-100'
-                  : 'text-scripture-muted opacity-0 group-hover:opacity-100'
+                  ? 'text-scripture-onAccent/60 opacity-100'
+                  : 'text-scripture-muted [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
             }`}
             title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
             aria-label={isFavorite ? `Remove ${translation.name} from favorites` : `Add ${translation.name} to favorites`}
             type="button"
           >
-            <svg className="w-4 h-4" fill={isFavorite ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-            </svg>
+            <StarIcon size={18} weight={isFavorite ? 'fill' : 'regular'} aria-hidden />
           </button>
         </div>
       </div>

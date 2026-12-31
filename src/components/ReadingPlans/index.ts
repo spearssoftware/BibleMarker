@@ -1,10 +1,8 @@
 /**
  * Reading Plans Components
  *
- * Export barrel for the Reading plans panel.
+ * Export barrel for Plan mode.
  */
 
-export { ReadingPlansPanel } from './ReadingPlansPanel';
-export { ReaderPlanStrip } from './ReaderPlanStrip';
+export { PlanPage } from './PlanPage';
 export { ReaderPlanEndActions } from './ReaderPlanEndActions';
-export { TodaysReadingBanner } from './TodaysReadingBanner';

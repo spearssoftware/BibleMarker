@@ -240,22 +240,6 @@ export function getSyncStatusMessage(status: SyncStatus): string {
   }
 }
 
-/**
- * Get sync status icon.
- */
-export function getSyncStatusIcon(status: SyncStatus): string {
-  switch (status.state) {
-    case 'synced': return '\u2713';
-    case 'syncing': return '\u21BB';
-    case 'offline': return '\u25CB';
-    case 'error': return '\u26A0';
-    case 'disabled': return '\u2212';
-    case 'signed-out': return '\u2192';
-    case 'auth-expired': return '\u26a0';
-    default: return '?';
-  }
-}
-
 // ============================================================================
 // Account / Sign-in (HTTP backend only)
 // ============================================================================

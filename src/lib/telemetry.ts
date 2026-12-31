@@ -43,6 +43,7 @@ export type TelemetryFeature =
   | 'commentary_follow_reference'
   | 'mode_read'
   | 'mode_discover'
+  | 'mode_plan'
   | 'mode_study';
 
 export interface TelemetryProps {

@@ -172,11 +172,22 @@ describe('Discover handle', () => {
   });
 
   it('leaves other panels open on a tap', () => {
-    usePanelStore.setState({ activePanel: 'settings' });
+    usePanelStore.setState({ activePanel: 'keywords' });
     renderLayout();
     expect(divider()).toBeNull();
     fireEvent.click(screen.getByRole('separator', { name: 'Resize panels' }));
-    expect(usePanelStore.getState().activePanel).toBe('settings');
+    expect(usePanelStore.getState().activePanel).toBe('keywords');
+  });
+
+  it('gives Settings the whole page when upright, and shares it sideways', () => {
+    usePanelStore.setState({ activePanel: 'settings' });
+    renderLayout();
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(screen.getByRole('main', { hidden: true }).closest('[inert]')).not.toBeNull();
+
+    act(() => usePanelStore.setState({ orientation: 'horizontal' }));
+    expect(screen.getByRole('separator', { name: 'Resize panels' })).toBeTruthy();
+    expect(screen.getByRole('main').closest('[inert]')).toBeNull();
   });
 
   it('ignores a downward drag', () => {

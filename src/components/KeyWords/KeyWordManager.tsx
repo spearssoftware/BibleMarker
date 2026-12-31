@@ -10,12 +10,13 @@ import { useBibleStore } from '@/stores/bibleStore';
 import { useStudyStore } from '@/stores/studyStore';
 import { useEffectiveStudyId } from '@/lib/effectiveStudy';
 import { createMarkingPreset, KEY_WORD_CATEGORIES, getCategoryForSymbol, scopeLabel, MARKING_STYLE_OPTIONS, type KeyWordCategory, type MarkingPreset, type MarkingStyle, type PresetScope, type Variant } from '@/types';
-import { filterPresetsByStudy } from '@/lib/studyFilter';
+import { filterPresetsForMode } from '@/lib/studyFilter';
 import { SYMBOLS, SYMBOL_LABELS, SYMBOL_CATEGORIES, isLetterOrNumberSymbol, getHighlightColorHex, HIGHLIGHT_COLORS, HIGHLIGHT_COLORS_SORTED, getRandomHighlightColor, type SymbolKey, type HighlightColor } from '@/types';
+import { markInk } from '@/lib/markInk';
 import { SymbolIcon } from '@/lib/symbolDisplay';
-import { Trash } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useAnnotationStore } from '@/stores/annotationStore';
-import { Input, Textarea, Label, DropdownSelect, Checkbox, Button, SegmentedControl } from '@/components/shared';
+import { Input, Textarea, Label, DropdownSelect, Checkbox, Button, SegmentedControl, IconButton, EditDeleteMenu, DisclosureCaret } from '@/components/shared';
 import { getBookById, BIBLE_BOOKS } from '@/types';
 import { useKeywordExclusionStore } from '@/stores/keywordExclusionStore';
 import { toast } from '@/stores/toastStore';
@@ -45,6 +46,50 @@ function hasOnlyAutoVariants(variants: MarkingPreset['variants'], word: string |
 /** A word/phrase counts as multi-word when it has 2+ whitespace-separated tokens. */
 function isMultiWordText(text: string): boolean {
   return text.trim().split(/\s+/).filter(Boolean).length > 1;
+}
+
+type CategoryFilter = KeyWordCategory | 'all';
+type ScopeFilter = 'all' | 'global' | 'book' | 'chapter';
+
+const CATEGORY_FILTERS: readonly { value: CategoryFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  ...(Object.keys(KEY_WORD_CATEGORIES) as KeyWordCategory[]).map(value => ({ value, label: KEY_WORD_CATEGORIES[value].label })),
+];
+
+const SCOPE_FILTERS: readonly { value: ScopeFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'global', label: 'All books' },
+  { value: 'book', label: 'One book' },
+  { value: 'chapter', label: 'One chapter' },
+];
+
+function FilterRow<T extends string>({ label, options, value, onChange }: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <div className="mb-1.5 text-[13px] text-scripture-muted">{label}</div>
+      <div className="flex flex-wrap gap-2">
+        {options.map(option => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={value === option.value}
+            onClick={() => onChange(option.value)}
+            className={`min-h-[36px] rounded-full px-3.5 text-sm transition-colors
+                        ${value === option.value
+                          ? 'bg-scripture-accent text-scripture-onAccent'
+                          : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 interface KeyWordManagerProps {
@@ -87,7 +132,8 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
   const [editingId, setEditingId] = useState<string | null>(initialPresetId ?? null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [filterScope, setFilterScope] = useState<'all' | 'global' | 'book' | 'chapter'>('all');
+  const [filterScope, setFilterScope] = useState<ScopeFilter>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     loadPresets();
@@ -103,7 +149,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
     }
   }
 
-  // Filter presets by active study (null = global only; study = global + study) and scope, then sort
+  // Filter presets by mode, active study (null = global only; study = global + study) and scope, then sort
   const filteredPresets = useMemo(() => {
     // Simple mode has no Filters bar, so a category filter left over from the
     // full toolkit must not silently hide marks: apply only the search box.
@@ -115,7 +161,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
           (p.variants || []).some(v => (typeof v === 'string' ? v : v.text).toLowerCase().includes(query))
         )
       : getFilteredPresets();
-    let filtered = filterPresetsByStudy(searched, activeStudyId);
+    let filtered = filterPresetsForMode(searched, activeStudyId, !simple);
     
     // Filter by scope
     if (!simple && filterScope !== 'all') {
@@ -274,10 +320,7 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
     }
   }
 
-  function handleDeleteClick(id: string, e: React.MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    
+  function handleDeleteClick(id: string) {
     // Prevent multiple simultaneous deletions
     if (deletingId || confirmDeleteId) {
       return;
@@ -318,105 +361,56 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
       {!(isCreating || editingId) && (
         <div className="px-4 py-2 border-b border-scripture-border/50 flex-shrink-0">
           <div className="flex items-center gap-2">
-            <Button variant="primary" size="sm" onClick={handleCreate}>
-              + New
+            <div className="relative min-w-0 flex-1">
+              <MagnifyingGlassIcon size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-scripture-muted" aria-hidden />
+              <Input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search key words"
+                aria-label="Search key words"
+                className="!pl-10"
+              />
+            </div>
+            <Button variant="primary" onClick={handleCreate} className="flex items-center gap-1.5">
+              <PlusIcon size={16} weight="bold" aria-hidden />
+              New
             </Button>
-            <Input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search key words..."
-              className="flex-1 min-w-0"
-            />
           </div>
         </div>
       )}
 
-      {/* Collapsible Filters */}
       {!simple && !(isCreating || editingId) && (
-        <details className="border-b border-scripture-border/30 flex-shrink-0">
-          <summary className="px-4 py-2 text-xs font-ui font-medium cursor-pointer text-scripture-muted 
-                             hover:text-scripture-text hover:bg-scripture-elevated/50 transition-colors
-                             flex items-center gap-2 select-none">
-            <svg className="w-3 h-3 transition-transform details-open:rotate-90" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-            <span>Filters</span>
+        <div className="flex-shrink-0 border-b border-scripture-border/40 font-ui">
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className="flex min-h-[44px] w-full items-center gap-2 px-4 text-left text-sm font-medium text-scripture-muted transition-colors hover:text-scripture-text"
+          >
+            <DisclosureCaret open={filtersOpen} />
+            Filters
             {(filterCategory !== 'all' || filterScope !== 'all') && (
-              <span className="px-1.5 py-0.5 bg-scripture-accent/20 text-scripture-accent rounded text-[10px] font-semibold">
-                Active
-              </span>
+              <span className="text-scripture-accent">on</span>
             )}
-          </summary>
-          <div className="px-4 pb-3 space-y-2">
-            {/* Category filters */}
-            <div className="flex flex-wrap gap-1.5">
-              <span className="text-xs text-scripture-muted font-medium self-center mr-1">Category:</span>
-              <button
-                onClick={() => setFilterCategory('all')}
-                className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
-                            ${filterCategory === 'all'
-                              ? 'bg-scripture-accent text-scripture-bg'
-                              : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
-              >
-                All
-              </button>
-              {Object.entries(KEY_WORD_CATEGORIES).map(([cat, info]) => (
-                <button
-                  key={cat}
-                  onClick={() => setFilterCategory(cat as KeyWordCategory)}
-                  className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors flex items-center gap-1.5
-                              ${filterCategory === cat
-                                ? 'bg-scripture-accent text-scripture-bg'
-                                : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
-                >
-                  <span>{info.icon}</span>
-                  <span>{info.label}</span>
-                </button>
-              ))}
+          </button>
+          {filtersOpen && (
+            <div className="space-y-3 px-4 pb-3">
+              <FilterRow
+                label="Category"
+                options={CATEGORY_FILTERS}
+                value={filterCategory}
+                onChange={setFilterCategory}
+              />
+              <FilterRow
+                label="Where it applies"
+                options={SCOPE_FILTERS}
+                value={filterScope}
+                onChange={setFilterScope}
+              />
             </div>
-            {/* Scope filters */}
-            <div className="flex flex-wrap gap-1.5">
-              <span className="text-xs text-scripture-muted font-medium self-center mr-1">Scope:</span>
-              <button
-                onClick={() => setFilterScope('all')}
-                className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
-                            ${filterScope === 'all'
-                              ? 'bg-scripture-accent text-scripture-bg'
-                              : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
-              >
-                All
-              </button>
-              <button
-                onClick={() => setFilterScope('global')}
-                className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
-                            ${filterScope === 'global'
-                              ? 'bg-scripture-accent text-scripture-bg'
-                              : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
-              >
-                🌍 All Books
-              </button>
-              <button
-                onClick={() => setFilterScope('book')}
-                className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
-                            ${filterScope === 'book'
-                              ? 'bg-scripture-accent text-scripture-bg'
-                              : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
-              >
-                📖 Book
-              </button>
-              <button
-                onClick={() => setFilterScope('chapter')}
-                className={`px-2.5 py-1 text-xs font-ui rounded-lg transition-colors
-                            ${filterScope === 'chapter'
-                              ? 'bg-scripture-accent text-scripture-bg'
-                              : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border/50'}`}
-              >
-                📄 Chapter
-              </button>
-            </div>
-          </div>
-        </details>
+          )}
+        </div>
       )}
 
       {/* Delete Confirmation Dialog */}
@@ -466,14 +460,14 @@ export function KeyWordManager({ onClose: _onClose, initialWord, initialSymbol, 
             onCancel={handleCancel}
           />
         ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 custom-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4 custom-scrollbar">
             {filteredPresets.length === 0 ? (
               <div className="text-center py-8">
-                {searchQuery || filterCategory !== 'all' ? (
+                {searchQuery || (!simple && (filterCategory !== 'all' || filterScope !== 'all')) ? (
                   <p className="text-scripture-muted text-sm">No key words match your filters</p>
                 ) : (
                   <Button variant="primary" onClick={handleCreate}>
-                    Create Your First Key Word
+                    {simple ? 'Mark a Word' : 'Create Your First Key Word'}
                   </Button>
                 )}
               </div>
@@ -504,7 +498,7 @@ function KeywordListByScope({
   presets: MarkingPreset[];
   simple: boolean;
   onEdit: (preset: MarkingPreset) => void;
-  onDelete: (id: string, e: React.MouseEvent) => void;
+  onDelete: (id: string) => void;
   deletingId: string | null;
 }) {
   // Group presets by scope
@@ -539,116 +533,49 @@ function KeywordListByScope({
     return groups;
   }, [presets]);
 
+  const bookName = (id: string) => getBookById(id)?.name || id;
+
+  const sections = [
+    { key: 'global', title: 'All books', presets: grouped.global },
+    ...Object.entries(grouped.book)
+      .map(([bookId, bookPresets]) => ({ key: `book-${bookId}`, title: bookName(bookId), presets: bookPresets }))
+      .sort((a, b) => a.title.localeCompare(b.title)),
+    ...Object.entries(grouped.chapter)
+      .map(([key, chapterPresets]) => {
+        const [bookId, chapter] = key.split(':');
+        return { key: `chapter-${key}`, title: `${bookName(bookId)} ${chapter}`, presets: chapterPresets };
+      })
+      .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true })),
+  ].filter(section => section.presets.length > 0);
+
   return (
-    <div className="space-y-4">
-      {/* All Books Keywords Section */}
-      {grouped.global.length > 0 && (
-        <div className="border border-scripture-border/50 rounded-lg bg-scripture-surface/30 p-3">
-          <div className="flex items-center gap-2 mb-3 pb-2 border-b border-scripture-border/30">
-            <span className="text-lg">🌍</span>
-            <h3 className="text-sm font-semibold text-scripture-text">All Books</h3>
-            <span className="text-xs text-scripture-muted ml-auto">
-              {grouped.global.length} {grouped.global.length === 1 ? 'keyword' : 'keywords'}
-            </span>
+    <>
+      {sections.map(section => (
+        <section key={section.key} aria-label={section.title} className="pt-4">
+          <div className="flex items-baseline justify-between font-ui text-[13px] text-scripture-muted">
+            <h3 className="font-semibold">{section.title}</h3>
+            <span>{section.presets.length}</span>
           </div>
-          <div className="space-y-2">
-            {grouped.global.map((preset) => (
-              <KeyWordCard
+          <div className="divide-y divide-scripture-border/40">
+            {section.presets.map((preset) => (
+              <KeyWordRow
                 key={preset.id}
                 preset={preset}
                 simple={simple}
                 onEdit={() => onEdit(preset)}
-                onDelete={(e) => onDelete(preset.id, e)}
+                onDelete={() => onDelete(preset.id)}
                 isDeleting={deletingId === preset.id}
               />
             ))}
           </div>
-        </div>
-      )}
-
-      {/* Book-scoped Keywords Sections */}
-      {Object.entries(grouped.book)
-        .sort(([a], [b]) => {
-          // Sort by full book name for better readability
-          const bookA = getBookById(a)?.name || a;
-          const bookB = getBookById(b)?.name || b;
-          return bookA.localeCompare(bookB);
-        })
-        .map(([bookId, bookPresets]) => {
-          const bookInfo = getBookById(bookId);
-          const bookName = bookInfo?.name || bookId;
-          return (
-            <div key={`book-${bookId}`} className="border border-scripture-border/50 rounded-lg bg-scripture-surface/30 p-3">
-              <div className="flex items-center gap-2 mb-3 pb-2 border-b border-scripture-border/30">
-                <span className="text-lg">📖</span>
-                <h3 className="text-sm font-semibold text-scripture-text">{bookName}</h3>
-                <span className="text-xs text-scripture-muted ml-auto">
-                  {bookPresets.length} {bookPresets.length === 1 ? 'keyword' : 'keywords'}
-                </span>
-              </div>
-              <div className="space-y-2">
-                {bookPresets.map((preset) => (
-                  <KeyWordCard
-                    key={preset.id}
-                    preset={preset}
-                    simple={simple}
-                    onEdit={() => onEdit(preset)}
-                    onDelete={(e) => onDelete(preset.id, e)}
-                    isDeleting={deletingId === preset.id}
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })}
-
-      {/* Chapter-scoped Keywords Sections */}
-      {Object.entries(grouped.chapter)
-        .sort(([a], [b]) => {
-          // Sort by full book name, then chapter number
-          const [bookA, chapterA] = a.split(':');
-          const [bookB, chapterB] = b.split(':');
-          const bookNameA = getBookById(bookA)?.name || bookA;
-          const bookNameB = getBookById(bookB)?.name || bookB;
-          if (bookNameA !== bookNameB) {
-            return bookNameA.localeCompare(bookNameB);
-          }
-          return parseInt(chapterA) - parseInt(chapterB);
-        })
-        .map(([key, chapterPresets]) => {
-          const [bookId, chapter] = key.split(':');
-          const bookInfo = getBookById(bookId);
-          const bookName = bookInfo?.name || bookId;
-          return (
-            <div key={`chapter-${key}`} className="border border-scripture-border/50 rounded-lg bg-scripture-surface/30 p-3">
-              <div className="flex items-center gap-2 mb-3 pb-2 border-b border-scripture-border/30">
-                <span className="text-lg">📄</span>
-                <h3 className="text-sm font-semibold text-scripture-text">{bookName} {chapter}</h3>
-                <span className="text-xs text-scripture-muted ml-auto">
-                  {chapterPresets.length} {chapterPresets.length === 1 ? 'keyword' : 'keywords'}
-                </span>
-              </div>
-              <div className="space-y-2">
-                {chapterPresets.map((preset) => (
-                  <KeyWordCard
-                    key={preset.id}
-                    preset={preset}
-                    simple={simple}
-                    onEdit={() => onEdit(preset)}
-                    onDelete={(e) => onDelete(preset.id, e)}
-                    isDeleting={deletingId === preset.id}
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })}
-    </div>
+        </section>
+      ))}
+    </>
   );
 }
 
-/** Key Word Card Component */
-function KeyWordCard({
+/** One key word: its mark, the word, and what it matches. Tapping it edits it. */
+function KeyWordRow({
   preset,
   simple,
   onEdit,
@@ -658,82 +585,53 @@ function KeyWordCard({
   preset: MarkingPreset;
   simple: boolean;
   onEdit: () => void;
-  onDelete: (e: React.MouseEvent) => void;
+  onDelete: () => void;
   isDeleting?: boolean;
 }) {
   const { studies } = useStudyStore();
   const categoryInfo = KEY_WORD_CATEGORIES[preset.category || 'custom'];
-  const color = preset.highlight?.color ? getHighlightColorHex(preset.highlight.color) : undefined;
+  const color = preset.highlight?.color ? markInk(preset.highlight.color) : undefined;
   const study = preset.studyId ? studies.find(s => s.id === preset.studyId) : null;
 
+  const variants = preset.variants?.map(v => {
+    if (typeof v === 'string') return v;
+    if (!v.bookScope) return v.text;
+    const bookName = getBookById(v.bookScope)?.name || v.bookScope;
+    return `${v.text} (${bookName}${v.chapterScope ? ` ${v.chapterScope}` : ''})`;
+  }).join(', ');
+  const details = [
+    !simple && categoryInfo.label,
+    variants,
+    // The section heading already gives the first scope.
+    (preset.scopes?.length ?? 0) > 1 && scopeLabel(preset.scopes),
+    study && `${study.name} study`,
+    preset.caseSensitive && 'Case sensitive',
+    preset.usageCount > 0 && `Used ${preset.usageCount} time${preset.usageCount !== 1 ? 's' : ''}`,
+  ].filter(Boolean).join(' · ');
+
   return (
-    <div className="p-4 rounded-xl border bg-scripture-surface border-scripture-border/50 hover:border-scripture-border shadow-sm transition-all">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="font-medium text-scripture-text">{preset.word}</span>
-            {preset.symbol && (
-              <span className="text-lg" style={{ color }}>
-                <SymbolIcon symbol={preset.symbol} size={18} />
-              </span>
-            )}
-            {!simple && (
-              <span className="text-xs px-2 py-0.5 bg-scripture-surface rounded">
-                {categoryInfo.label}
-              </span>
-            )}
-            {preset.scopes && preset.scopes.length > 0 ? (
-              <span className="text-xs px-2 py-0.5 bg-scripture-infoBg text-scripture-infoText rounded" title={scopeLabel(preset.scopes)}>
-                📖 {scopeLabel(preset.scopes)}
-              </span>
-            ) : (
-              <span className="text-xs px-2 py-0.5 bg-scripture-elevated text-scripture-muted rounded">
-                🌐 All Books
-              </span>
-            )}
-            {preset.caseSensitive && (
-              <span className="text-xs px-2 py-0.5 bg-scripture-warningBg text-scripture-warningText rounded" title="Case sensitive matching">
-                Aa
-              </span>
-            )}
-            {study && (
-              <span className="text-xs px-2 py-0.5 bg-scripture-elevated text-scripture-text rounded border border-scripture-border/50" title={`Study: ${study.name}`}>
-                📚 {study.name}
-              </span>
-            )}
-            {preset.usageCount > 0 && (
-              <span className="text-xs text-scripture-muted">
-                Used {preset.usageCount} time{preset.usageCount !== 1 ? 's' : ''}
-              </span>
-            )}
-          </div>
-          {(preset.variants?.length ?? 0) > 0 && (
-            <p className="text-xs text-scripture-muted mb-1">
-              Variants: {preset.variants!.map(v => {
-                const text = typeof v === 'string' ? v : v.text;
-                let scope = '';
-                if (typeof v === 'object' && v.bookScope) {
-                  const bookInfo = getBookById(v.bookScope);
-                  const bookName = bookInfo?.name || v.bookScope;
-                  scope = ` (${bookName}${v.chapterScope ? ` ${v.chapterScope}` : ''})`;
-                }
-                return text + scope;
-              }).join(', ')}
-            </p>
-          )}
-          {preset.description && (
-            <p className="text-sm text-scripture-text mt-2">{preset.description}</p>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={onEdit}>
-            Edit
-          </Button>
-          <Button variant="destructive" size="sm" onClick={onDelete} disabled={isDeleting}>
-            {isDeleting ? 'Deleting...' : 'Delete'}
-          </Button>
-        </div>
-      </div>
+    <div className="flex items-center gap-1 font-ui">
+      <button
+        type="button"
+        onClick={onEdit}
+        disabled={isDeleting}
+        className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 text-left"
+      >
+        <span
+          className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-scripture-elevated"
+          style={{ color }}
+        >
+          {preset.symbol
+            ? <SymbolIcon symbol={preset.symbol} size={20} />
+            : <span className="h-4 w-4 rounded-full bg-current" />}
+        </span>
+        <span className="min-w-0">
+          <span className="block font-medium text-scripture-text">{preset.word}</span>
+          {details && <span className="block text-[13px] text-scripture-muted">{details}</span>}
+          {preset.description && <span className="block text-[13px] text-scripture-text">{preset.description}</span>}
+        </span>
+      </button>
+      <EditDeleteMenu name={preset.word ?? 'this key word'} onEdit={onEdit} onDelete={onDelete} disabled={isDeleting} />
     </div>
   );
 }
@@ -1010,18 +908,18 @@ function KeyWordEditor({
                       setCategory(getCategoryForSymbol(key));
                       if (!color) setColor(getRandomHighlightColor());
                     }}
-                    className={`w-9 h-9 rounded-lg text-lg flex items-center justify-center transition-all
-                      ${symbol === key ? 'bg-scripture-accent text-scripture-bg ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
+                    className={`w-11 h-11 rounded-xl text-lg flex items-center justify-center transition-all
+                      ${symbol === key ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
                     title={key}
                   >
-                    <SymbolIcon symbol={key} size={18} color={color ? getHighlightColorHex(color) : undefined} />
+                    <SymbolIcon symbol={key} size={18} color={color && symbol !== key ? markInk(color) : undefined} />
                   </button>
                 ))}
               </div>
             )}
             <SymbolGrid
               symbol={symbol}
-              previewColor={color ? getHighlightColorHex(color) : undefined}
+              previewColor={color ? markInk(color) : undefined}
               onSelect={(key) => {
                 if (key === undefined) {
                   setSymbol(undefined);
@@ -1042,7 +940,7 @@ function KeyWordEditor({
             onChange={(val) => setCategory(val as KeyWordCategory)}
             options={Object.entries(KEY_WORD_CATEGORIES).map(([key, info]) => ({
               value: key,
-              label: `${info.icon} ${info.label}`
+              label: info.label
             }))}
             placeholder="Select a category..."
           />
@@ -1130,14 +1028,11 @@ function KeyWordEditor({
                         placeholder="All"
                       />
                     </div>
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={XIcon}
+                      label="Remove scope"
                       onClick={() => setScopes(scopes.filter((_, i) => i !== index))}
-                      className="p-1.5 text-scripture-muted hover:text-scripture-error shrink-0 mb-0.5"
-                      aria-label="Remove scope"
-                    >
-                      ✕
-                    </button>
+                    />
                   </div>
                 );
               })}
@@ -1238,7 +1133,7 @@ function VariantEditor({
   };
 
   return (
-    <div className="p-2 bg-scripture-elevated border border-scripture-border/30 rounded-lg space-y-1.5">
+    <div className="space-y-1.5">
       <div className="flex items-center gap-2">
         <div className="flex-1 min-w-0">
           <Input
@@ -1263,14 +1158,7 @@ function VariantEditor({
             </label>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={onRemove}
-          className="p-1.5 text-scripture-muted hover:text-scripture-error hover:bg-scripture-errorBg rounded transition-colors"
-          aria-label="Remove match"
-        >
-          <Trash size={16} weight="regular" />
-        </button>
+        <IconButton icon={XIcon} label="Remove match" onClick={onRemove} />
       </div>
       {scopeType === 'book' && (
         <DropdownSelect
@@ -1323,7 +1211,7 @@ function DismissedMatches({ presetId }: { presetId: string }) {
   return (
     <div className="border-t border-scripture-border/30 mt-4 pt-4">
       <label className="block text-sm font-ui text-scripture-text mb-2">
-        Dismissed Matches ({presetExclusions.length})
+        Dismissed matches ({presetExclusions.length})
       </label>
       <div className="space-y-1.5">
         {presetExclusions.map(ex => {
@@ -1378,13 +1266,13 @@ function SymbolGrid({ symbol, previewColor, onSelect }: { symbol: SymbolKey | un
         key={key}
         type="button"
         onClick={() => onSelect(key)}
-        className={`${isLetterOrNumber ? 'w-9 h-9' : 'w-20 h-11 px-1.5 flex-col gap-0'} rounded-lg flex items-center justify-center transition-all
-          ${symbol === key ? 'bg-scripture-accent text-scripture-bg ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
+        className={`${isLetterOrNumber ? 'w-11 h-11' : 'w-20 h-12 px-1.5 flex-col gap-0'} rounded-lg flex items-center justify-center transition-all
+          ${symbol === key ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
         title={SYMBOL_LABELS[key]}
       >
         <SymbolIcon symbol={key} size={isLetterOrNumber ? 18 : 20} color={symbol === key ? undefined : previewColor} />
         {!isLetterOrNumber && (
-          <span className="text-[10px] leading-tight font-ui">
+          <span className="text-[11px] leading-tight font-ui">
             {SYMBOL_LABELS[key]}
           </span>
         )}
@@ -1400,10 +1288,10 @@ function SymbolGrid({ symbol, previewColor, onSelect }: { symbol: SymbolKey | un
           ref={symbolsHeaderRef}
           type="button"
           onClick={toggleSection}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-ui text-scripture-text uppercase tracking-wider font-semibold bg-scripture-elevated hover:bg-scripture-border transition-colors"
+          className="w-full flex items-center justify-between px-3 py-2 rounded-lg min-h-[44px] text-sm font-ui text-scripture-text font-medium bg-scripture-elevated hover:bg-scripture-border transition-colors"
         >
           <span>Symbols</span>
-          <span className={`text-scripture-muted transition-transform duration-200 text-[10px] ${!showLetters ? '' : '-rotate-90'}`}>▶</span>
+          <DisclosureCaret open={!showLetters} />
         </button>
         {!showLetters && (
           <div className="space-y-3 mt-1.5">
@@ -1411,17 +1299,17 @@ function SymbolGrid({ symbol, previewColor, onSelect }: { symbol: SymbolKey | un
               <button
                 type="button"
                 onClick={() => onSelect(undefined)}
-                className={`w-20 h-11 px-1.5 rounded-lg flex flex-col items-center justify-center gap-0 transition-all
-                  ${!symbol ? 'bg-scripture-accent text-scripture-bg ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border'}`}
+                className={`w-20 h-12 px-1.5 rounded-lg flex flex-col items-center justify-center gap-0 transition-all
+                  ${!symbol ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border'}`}
                 title="None"
               >
                 <span className="text-lg leading-none">—</span>
-                <span className="text-[10px] leading-tight font-ui">None</span>
+                <span className="text-[11px] leading-tight font-ui">None</span>
               </button>
             </div>
             {SYMBOL_CATEGORIES.map(category => (
               <div key={category.name}>
-                <div className="text-[10px] font-ui font-semibold uppercase tracking-wider text-scripture-muted mb-1.5">
+                <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1.5">
                   {category.name}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -1441,10 +1329,10 @@ function SymbolGrid({ symbol, previewColor, onSelect }: { symbol: SymbolKey | un
           ref={lettersHeaderRef}
           type="button"
           onClick={toggleSection}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-ui text-scripture-text uppercase tracking-wider font-semibold bg-scripture-elevated hover:bg-scripture-border transition-colors"
+          className="w-full flex items-center justify-between px-3 py-2 rounded-lg min-h-[44px] text-sm font-ui text-scripture-text font-medium bg-scripture-elevated hover:bg-scripture-border transition-colors"
         >
           <span>Letters & Numbers</span>
-          <span className={`text-scripture-muted transition-transform duration-200 text-[10px] ${showLetters ? '' : '-rotate-90'}`}>▶</span>
+          <DisclosureCaret open={showLetters} />
         </button>
         {showLetters && (
           <div className="flex flex-wrap gap-2 mt-1.5">
@@ -1465,7 +1353,7 @@ function ColorAccordion({ color, onSelect, allowNone = true }: { color: Highligh
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-ui text-scripture-text uppercase tracking-wider font-semibold bg-scripture-elevated hover:bg-scripture-border transition-colors"
+        className="w-full flex items-center justify-between px-3 py-2 rounded-lg min-h-[44px] text-sm font-ui text-scripture-text font-medium bg-scripture-elevated hover:bg-scripture-border transition-colors"
       >
         <span className="flex items-center gap-2">
           Color
@@ -1473,7 +1361,7 @@ function ColorAccordion({ color, onSelect, allowNone = true }: { color: Highligh
             <span className="w-4 h-4 rounded" style={{ backgroundColor: getHighlightColorHex(color) }} />
           )}
         </span>
-        <span className={`text-scripture-muted transition-transform duration-200 text-[10px] ${open ? '' : '-rotate-90'}`}>▶</span>
+        <DisclosureCaret open={open} />
       </button>
       {open && (
         <div className="flex flex-wrap gap-2 mt-1.5">
@@ -1481,8 +1369,8 @@ function ColorAccordion({ color, onSelect, allowNone = true }: { color: Highligh
           <button
             type="button"
             onClick={() => onSelect(undefined)}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-medium transition-all border border-scripture-border/50
-              ${!color ? 'bg-scripture-accent text-scripture-bg ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border'}`}
+            className={`w-11 h-11 rounded-xl flex items-center justify-center text-xs font-medium transition-all border border-scripture-border/50
+              ${!color ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-muted hover:bg-scripture-border'}`}
             title="No color"
           >
             —
@@ -1493,7 +1381,7 @@ function ColorAccordion({ color, onSelect, allowNone = true }: { color: Highligh
               key={key}
               type="button"
               onClick={() => onSelect(key)}
-              className={`w-9 h-9 rounded-lg border-2 transition-all flex-shrink-0
+              className={`w-11 h-11 rounded-xl border-2 transition-all flex-shrink-0
                 ${color === key ? 'ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface scale-110' : 'border-transparent hover:scale-105'}`}
               style={{ backgroundColor: HIGHLIGHT_COLORS[key] }}
               title={key}
