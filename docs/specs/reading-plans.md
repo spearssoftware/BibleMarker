@@ -71,7 +71,8 @@ Chronological order:
 
 - "Whole Bible" in the form has an "Order": "Book by book" or "Chronological". The plan is named "Chronological Bible in {n} days" and may take any number of days the whole Bible may.
 - Its scope is `{ kind: 'chronological' }`. Nothing else about the stored or synced data changes. A build without this scope lists the plan as needing a newer version.
-- The order is a list of whole chapters in `src/lib/readingPlans/chronological.ts`, each used once, split into days by the same rule as every plan. Moving a chapter would move the days of started plans, so the list is frozen; a different order needs a new scope kind or schedule version.
+- The order is a list of whole chapters in `src/lib/readingPlans/chronological.ts`, each used once, split into days by the same rule as every plan. Moving a chapter would move the days of started plans, so the list is frozen once released.
+- To correct the order later, add a second list under a new scope kind, such as `chronological-2`, and have the form create that kind. Keep the first list and kind, so started plans keep their days. Versions that don't know the new kind list those plans as needing a newer version. Don't add a field to the existing kind instead: older versions would ignore it and show the wrong days.
 - A day whose chapters do not follow on is labelled as a list: "1 Samuel 23; Psalms 54, 11–13".
 - The order is the app's own, not a published plan. It follows the reigns and years the text names, parallel accounts and psalm headings. Where the text gives no date:
 

@@ -6,7 +6,7 @@
  * text gives no date it follows the traditional setting; docs/specs/reading-plans.md lists those choices.
  *
  * A plan stores only its day count, so moving a chapter here would move the days of plans people have
- * already started. Do not reorder it; a different order needs its own scope kind or schedule version.
+ * already started. Do not reorder it; a corrected order is a second list under a new scope kind (see the spec).
  */
 export const CHRONOLOGICAL_ORDER: readonly string[] = [
   // Beginnings and the patriarchs
