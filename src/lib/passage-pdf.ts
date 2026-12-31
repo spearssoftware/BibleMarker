@@ -27,7 +27,7 @@ import type {
 import { getBookById, getHighlightColorHex, type HighlightColor } from '@/types';
 import { getModuleCopyright, ESV_COPYRIGHT, type ApiTranslation } from '@/lib/bible-api';
 import { findKeywordMatches } from '@/lib/keywordMatching';
-import { filterAnnotationsByStudy, filterPresetsByStudy } from '@/lib/studyFilter';
+import { filterAnnotationsForMode, filterPresetsForMode } from '@/lib/studyFilter';
 import { PageWriter, hexToRgb, loadJsPDF, type JsPDFDoc } from '@/lib/pdf/page-writer';
 import { buildIconCache, iconCacheKey } from '@/lib/pdf/symbol-cache';
 import { openSavedPdf } from '@/lib/pdf/save';
@@ -52,6 +52,8 @@ export interface BuildPassagePdfInput {
   exclusions?: KeywordExclusion[];
   /** Active study, used to filter presets. */
   activeStudyId?: string | null;
+  /** False when exporting from Read or Plan, which leave out key words as the page does. */
+  isStudyMode: boolean;
 }
 
 /** Per-translation attribution string used in the PDF footer and the popover. */
@@ -295,11 +297,12 @@ export async function renderPassageIntoDoc(doc: JsPDFDoc, input: BuildPassagePdf
 
   const presets = input.presets ?? [];
   const exclusions = input.exclusions ?? [];
-  const filteredPresets = filterPresetsByStudy(presets, input.activeStudyId ?? null);
-  const annotations = filterAnnotationsByStudy(
+  const filteredPresets = filterPresetsForMode(presets, input.activeStudyId ?? null, input.isStudyMode);
+  const annotations = filterAnnotationsForMode(
     input.annotations,
     new Map(presets.map((p) => [p.id, p])),
-    input.activeStudyId ?? null
+    input.activeStudyId ?? null,
+    input.isStudyMode
   );
 
   const range = verseRange ?? { start: verses[0]?.ref.verse ?? 1, end: verses[verses.length - 1]?.ref.verse ?? 0 };

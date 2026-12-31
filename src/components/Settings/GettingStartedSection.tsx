@@ -69,6 +69,7 @@ export function GettingStartedSection() {
               <p className="text-scripture-muted">
                 Select a word or phrase to highlight, underline or color it. Choose &quot;every one in this chapter&quot; to mark each place it appears.
               </p>
+              <p className="text-scripture-muted mt-2">Key words you set up in Study show only in Study.</p>
             </div>
           )}
 

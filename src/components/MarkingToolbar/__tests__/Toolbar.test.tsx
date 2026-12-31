@@ -24,7 +24,7 @@ import { DEFAULT_MARKING_PREFERENCES } from '@/types';
 vi.mock('@/lib/database', () => ({ clearDatabase: vi.fn(), updatePreferences: vi.fn(async () => {}) }));
 vi.mock('@/lib/storeReset', () => ({ resetAllStores: vi.fn() }));
 vi.mock('@/lib/studyFilter', () => ({
-  filterPresetsByStudy: (presets: unknown[]) => presets,
+  filterPresetsForMode: (presets: unknown[]) => presets,
 }));
 
 // Hooks

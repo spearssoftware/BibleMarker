@@ -28,6 +28,15 @@ Decided by Kevin before 4.0.0 shipped. It builds on the amendment above and wins
 - Shortcuts are ⌘1 for Read, ⌘2 for Plan and ⌘3 for Study.
 - The upgrade rule is unchanged; it never seeds Plan.
 
+## Amendment, 2026-12-31: key words show only in Study
+
+Decided by Kevin before 4.0.0 shipped, because key word marks distract while reading. It wins where it differs from the rest of the spec. Nothing saved is changed; this is only about what is drawn.
+
+- Read and Plan show only the marks they can make: highlights, underlines and text colors, and words marked "every one in this chapter". Key words, global ones included, and symbols are hidden there. Study is unchanged.
+- A mark does not record the mode that made it, so a word mark counts as a reading mark by its shape: no study, no symbol, no category, and pinned to one chapter. Adding any of those in Study, or widening its scope, makes it a key word, and it leaves Read and Plan. A mark of that same shape made in Study shows in Read and Plan.
+- The marking sheet, the simple Key Words list, the repetition card and "Export page" follow the same rule in Read and Plan. A word that only a hidden key word marks can be marked for reading; Study then shows both.
+- People, places and time entries are still filled in from key words while reading, as before.
+
 ## Problem and goals
 
 The app has one boolean, `inductiveToolsEnabled`, and a Discover panel added to a study-tool shell. Nothing tells a reader which parts belong together, and study controls show in every view. The owner wants three modes:

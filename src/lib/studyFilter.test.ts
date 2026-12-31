@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   filterPresetsByStudy,
   filterAnnotationsByStudy,
+  filterPresetsForMode,
+  filterAnnotationsForMode,
+  isReadingMark,
 } from './studyFilter';
 import type { MarkingPreset } from '@/types';
 import type { Annotation, TextAnnotation } from '@/types';
@@ -121,5 +124,59 @@ describe('filterAnnotationsByStudy', () => {
     const resultStudy = filterAnnotationsByStudy(annotations, presetMap, 'study-a');
     expect(resultNull.map((a) => a.id)).toEqual(['1']);
     expect(resultStudy.map((a) => a.id)).toEqual([]);
+  });
+});
+
+describe('outside Study', () => {
+  const readingMark = createPreset({
+    id: 'reading',
+    word: 'light',
+    symbol: undefined,
+    category: 'custom',
+    highlight: { style: 'highlight', color: 'yellow' },
+    scopes: [{ book: 'Gen', chapter: 1 }],
+  });
+  const globalKeyWord = createPreset({ id: 'global', word: 'God', symbol: 'triangle', category: 'identity' });
+
+  it('counts only a plain mark pinned to one chapter as a reading mark', () => {
+    expect(isReadingMark(readingMark)).toBe(true);
+    expect(isReadingMark(globalKeyWord)).toBe(false);
+    expect(isReadingMark({ ...readingMark, symbol: 'cross' })).toBe(false);
+    expect(isReadingMark({ ...readingMark, category: 'themes' })).toBe(false);
+    expect(isReadingMark({ ...readingMark, studyId: 'study-a' })).toBe(false);
+    expect(isReadingMark({ ...readingMark, scopes: undefined })).toBe(false);
+    expect(isReadingMark({ ...readingMark, scopes: [{ book: 'Gen' }] })).toBe(false);
+    expect(isReadingMark({ ...readingMark, scopes: [{ book: 'Gen', chapter: 1 }, { book: 'Gen', chapter: 2 }] })).toBe(false);
+  });
+
+  it('hides key words from the text and keeps them in Study', () => {
+    const presets = [readingMark, globalKeyWord];
+    expect(filterPresetsForMode(presets, null, false).map(p => p.id)).toEqual(['reading']);
+    expect(filterPresetsForMode(presets, null, true).map(p => p.id)).toEqual(['reading', 'global']);
+  });
+
+  it('hides symbols and applied key words, including deleted ones, and keeps plain highlights', () => {
+    const symbol: Annotation = {
+      id: 'symbol',
+      type: 'symbol',
+      moduleId: 'test',
+      ref: { book: 'Gen', chapter: 1, verse: 1 },
+      position: 'before',
+      symbol: 'triangle',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const annotations: Annotation[] = [
+      createAnnotation({ id: 'plain' }),
+      createAnnotation({ id: 'in-study', studyId: 'study-a' }),
+      createAnnotation({ id: 'applied', presetId: 'global' }),
+      createAnnotation({ id: 'reading', presetId: 'reading' }),
+      createAnnotation({ id: 'orphan', presetId: 'deleted' }),
+      symbol,
+    ];
+    const presetMap = new Map([readingMark, globalKeyWord].map(p => [p.id, p]));
+    expect(filterAnnotationsForMode(annotations, presetMap, null, false).map(a => a.id)).toEqual(['plain', 'reading']);
+    expect(filterAnnotationsForMode(annotations, presetMap, null, true).map(a => a.id))
+      .toEqual(['plain', 'applied', 'reading', 'orphan', 'symbol']);
   });
 });

@@ -148,10 +148,17 @@ describe('RepetitionCard', () => {
 
   describe('when a key word already matches', () => {
     it('says it is already marked instead of offering to mark it', () => {
+      useAppModeStore.setState({ mode: 'study' });
       useMarkingPresetStore.setState({ presets: [makeMarkingPreset({ id: 'kw', word: 'Zephyrs' })] });
       renderCard();
       expect(screen.getByText('Zephyrs')).toBeTruthy();
       expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('still offers in Read when only a hidden key word marks it', () => {
+      useMarkingPresetStore.setState({ presets: [makeMarkingPreset({ id: 'kw', word: 'Zephyrs' })] });
+      renderCard();
+      expect(screen.getByText('Highlight it in this chapter')).toBeTruthy();
     });
 
     it('still offers when the key word is scoped to another chapter', () => {
