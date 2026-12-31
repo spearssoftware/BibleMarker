@@ -11,6 +11,8 @@ import { useBibleStore } from '@/stores/bibleStore';
 interface KeyboardShortcutsOptions {
   onToolbarTool?: (toolIndex: number) => void;
   onModeShortcut?: (index: number) => void;
+  /** Off while something covers the text. The mode and tool shortcuts stay on. */
+  chapterKeys?: boolean;
   enabled?: boolean;
 }
 
@@ -23,11 +25,12 @@ const TOOLBAR_TOOLS = [
 
 // Matched on `e.code` so the shortcut works on non-QWERTY layouts, where the
 // digit row produces other characters (e.g. `&` on AZERTY).
-const MODE_SHORTCUT_CODES: readonly string[] = ['Digit1', 'Digit2'];
+const MODE_SHORTCUT_CODES: readonly string[] = ['Digit1', 'Digit2', 'Digit3'];
 
 export function useKeyboardShortcuts({
   onToolbarTool,
   onModeShortcut,
+  chapterKeys = true,
   enabled = true,
 }: KeyboardShortcutsOptions = {}) {
   const { nextChapter, previousChapter, canGoNext, canGoPrevious } = useBibleStore();
@@ -67,6 +70,28 @@ export function useKeyboardShortcuts({
         return;
       }
 
+      // Toolbar shortcuts (number keys 1-4)
+      // Only trigger when not in an input and not holding modifier keys
+      if (
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key >= '1' &&
+        e.key <= '4'
+      ) {
+        const toolIndex = parseInt(e.key, 10) - 1;
+        if (toolIndex >= 0 && toolIndex < TOOLBAR_TOOLS.length) {
+          e.preventDefault();
+          if (onToolbarTool) {
+            onToolbarTool(toolIndex);
+          }
+        }
+        return;
+      }
+
+      if (!chapterKeys) return;
+
       // Navigation shortcuts
       // Arrow keys: Left = previous, Right = next
       if (e.key === 'ArrowLeft' && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -101,26 +126,6 @@ export function useKeyboardShortcuts({
         }
         return;
       }
-
-      // Toolbar shortcuts (number keys 1-4)
-      // Only trigger when not in an input and not holding modifier keys
-      if (
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !e.shiftKey &&
-        e.key >= '1' &&
-        e.key <= '4'
-      ) {
-        const toolIndex = parseInt(e.key, 10) - 1;
-        if (toolIndex >= 0 && toolIndex < TOOLBAR_TOOLS.length) {
-          e.preventDefault();
-          if (onToolbarTool) {
-            onToolbarTool(toolIndex);
-          }
-        }
-        return;
-      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -129,6 +134,7 @@ export function useKeyboardShortcuts({
     };
   }, [
     enabled,
+    chapterKeys,
     nextChapter,
     previousChapter,
     canGoNext,
@@ -156,7 +162,8 @@ export function getKeyboardShortcutsHelp(isStudyMode: boolean): Array<{ keys: st
     { keys: ['Cmd/Ctrl', 'F'], description: 'Search' },
     ...toolRows,
     { keys: ['Cmd/Ctrl', '1'], description: 'Read mode' },
-    { keys: ['Cmd/Ctrl', '2'], description: 'Study mode' },
+    { keys: ['Cmd/Ctrl', '2'], description: 'Plan mode' },
+    { keys: ['Cmd/Ctrl', '3'], description: 'Study mode' },
     { keys: ['Esc'], description: 'Close modals/overlays' },
   ];
 }

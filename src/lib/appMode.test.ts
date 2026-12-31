@@ -8,7 +8,6 @@ import {
   modeDescription,
   closePanelFromUser,
   openDiscoverPanel,
-  panelOffered,
   switchMode,
   toggleDiscoverPanel,
   translationBandVisible,
@@ -19,6 +18,7 @@ import { FLAG_KEYS, DEFAULT_FLAGS } from './feature-flags';
 import { initTelemetry, shutdownTelemetry } from './telemetry';
 import { useAppModeStore, type AppMode } from '@/stores/appModeStore';
 import { useFeatureFlagsStore } from '@/stores/featureFlagsStore';
+import { usePlanPageStore } from '@/stores/planPageStore';
 import { usePanelStore } from '@/stores/panelStore';
 import { useDiscoveryPrefsStore } from '@/stores/discoveryPrefsStore';
 import { useDiscoveryStore } from '@/stores/discoveryStore';
@@ -177,21 +177,15 @@ describe('switchMode', () => {
     expect(usePanelStore.getState().activePanel).toBeNull();
   });
 
-  it.each(['read', 'study'] as const)('offers the Reading plans panel in %s', mode => {
-    expect(panelOffered(mode, true, 'plans')).toBe(true);
-    expect(panelOffered(mode, false, 'plans')).toBe(true);
-  });
+  it('opens Plan on its page, closing the panel that went with the text', () => {
+    useAppModeStore.setState({ mode: 'read' });
+    usePanelStore.setState({ activePanel: 'discovery' });
+    usePlanPageStore.setState({ open: false });
 
-  it.each([
-    ['read', 'study'],
-    ['study', 'read'],
-  ] as const)('keeps the Reading plans panel when switching %s to %s', (from, to) => {
-    useAppModeStore.setState({ mode: from });
-    usePanelStore.setState({ activePanel: 'plans' });
+    switchMode('plan');
 
-    switchMode(to);
-
-    expect(usePanelStore.getState().activePanel).toBe('plans');
+    expect(usePlanPageStore.getState().open).toBe(true);
+    expect(usePanelStore.getState().activePanel).toBeNull();
   });
 
   it('closes a panel the new mode does not offer', () => {

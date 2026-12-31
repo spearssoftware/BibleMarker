@@ -21,7 +21,7 @@ export function ModesBanner({ onDismiss }: ModesBannerProps) {
       className="flex items-center justify-between gap-3 px-4 py-2 bg-scripture-accent/15 text-scripture-text border-b border-scripture-accent/30"
     >
       <span className="text-sm">
-        BibleMarker now has two modes, Read and Study. You're in {label}. Switch any time from the top bar.
+        BibleMarker now has three modes: Read, Plan and Study. You're in {label}. Switch any time from the top bar.
       </span>
       <button
         type="button"

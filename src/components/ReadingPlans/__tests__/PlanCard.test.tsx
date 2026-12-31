@@ -20,6 +20,7 @@ import { PlanCard } from '../PlanCard';
 import { ConfirmDialogHost } from '@/components/shared';
 import { useReadingPlanStore } from '@/stores/readingPlanStore';
 import { useBibleStore } from '@/stores/bibleStore';
+import { usePlanPageStore } from '@/stores/planPageStore';
 import { addDays, planProgress, todayLocal } from '@/lib/readingPlans';
 
 const FIXED_NOW = new Date(2026, 10, 13, 12, 0, 0);
@@ -44,7 +45,7 @@ const dayRow = (planId: string, day: number): ReadingPlanDay => ({
 });
 
 /** Reads the store like the panel does, so a change shows up in the card. */
-function Harness({ planId, onNavigate = vi.fn() }: { planId: string; onNavigate?: () => void }) {
+function Harness({ planId }: { planId: string }) {
   const plan = useReadingPlanStore((s) => s.plans.find((p) => p.id === planId));
   const dayRows = useReadingPlanStore((s) => s.dayRows);
   if (!plan) return <div>gone</div>;
@@ -54,7 +55,6 @@ function Harness({ planId, onNavigate = vi.fn() }: { planId: string; onNavigate?
         plan={plan}
         progress={planProgress(plan, dayRows, todayLocal())}
         onOpen={vi.fn()}
-        onNavigate={onNavigate}
       />
       <ConfirmDialogHost />
     </>
@@ -63,6 +63,7 @@ function Harness({ planId, onNavigate = vi.fn() }: { planId: string; onNavigate?
 
 beforeEach(() => {
   vi.clearAllMocks();
+  usePlanPageStore.setState({ open: true });
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(FIXED_NOW);
   useBibleStore.setState({ currentBook: 'Gen', currentChapter: 1 });
@@ -76,18 +77,17 @@ describe('PlanCard', () => {
   it('shows the name, day, reading and Read for an active plan', () => {
     const plan = makePlan({ startDate: todayLocal() });
     useReadingPlanStore.setState({ plans: [plan], dayRows: [dayRow('p1', 1)], loaded: true });
-    const onNavigate = vi.fn();
-    render(<Harness planId="p1" onNavigate={onNavigate} />);
+    render(<Harness planId="p1" />);
 
     expect(screen.getByText('John in 21 days')).toBeTruthy();
     expect(screen.getByText('Day 2 of 21')).toBeTruthy();
     expect(screen.getByText('John 2')).toBeTruthy();
     expect(screen.queryByText(/behind/)).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Read' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start reading' }));
     expect(useBibleStore.getState().currentChapter).toBe(2);
     expect(useBibleStore.getState().currentBook).toBe('John');
-    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(usePlanPageStore.getState().open).toBe(false);
   });
 
   it('shows "3 days behind" and Shift my dates removes the line without completing anything', async () => {
@@ -122,7 +122,7 @@ describe('PlanCard', () => {
     render(<Harness planId="p1" />);
 
     expect(screen.getByText('Finished')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Read' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start reading' })).toBeNull();
   });
 
   it('lists a plan from a newer version with only Delete plan', () => {

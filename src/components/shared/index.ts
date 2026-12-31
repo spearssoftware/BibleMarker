@@ -20,5 +20,5 @@ export { ToastHost } from './Toast';
 export { ConfirmDialogHost } from './ConfirmDialogHost';
 export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedSize, SegmentedColumns, SegmentedOption } from './SegmentedControl';
-export { SwitchTrack, ToggleSwitch } from './ToggleSwitch';
+export { ToggleSwitch } from './ToggleSwitch';
 export { MapLayerToggle } from './MapLayerToggle';

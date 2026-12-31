@@ -1,7 +1,7 @@
 import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types/readingPlan';
 import { chapterCount, isValidScope } from './chapters';
 import type { ChapterRef } from './chapters';
-import { daysBehind, isValidDateString } from './dates';
+import { daysBehind, daysBetween, dueDate, isValidDateString } from './dates';
 import { SCHEDULE_VERSION, generateSchedule } from './schedule';
 import type { ScheduleDay } from './schedule';
 
@@ -95,6 +95,11 @@ export function planProgress(
     reading: generateSchedule(plan.scope, plan.days)[day - 1],
     daysBehind: daysBehind(plan.startDate, day, today),
   };
+}
+
+/** Whether the plan has a reading due today or earlier. */
+export function isReadingDue(plan: ReadingPlan, progress: PlanProgress, today: string): boolean {
+  return progress.status === 'active' && daysBetween(today, dueDate(plan.startDate, progress.day)) <= 0;
 }
 
 /** Unfinished plans first, newest first within each group. */

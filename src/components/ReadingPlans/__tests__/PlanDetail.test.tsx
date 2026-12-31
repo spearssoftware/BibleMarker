@@ -23,6 +23,7 @@ import { SAVE_ERROR } from '../planActions';
 import { ConfirmDialogHost } from '@/components/shared';
 import { useReadingPlanStore } from '@/stores/readingPlanStore';
 import { useBibleStore } from '@/stores/bibleStore';
+import { usePlanPageStore } from '@/stores/planPageStore';
 import { useToastStore } from '@/stores/toastStore';
 
 const plan: ReadingPlan = {
@@ -48,18 +49,19 @@ const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInpu
 const days = () => within(screen.getByRole('list', { name: 'Days' })).getAllByRole('button');
 const dayButton = (day: number) => days()[day - 1];
 
-function renderDetail(onBack = vi.fn(), onNavigate = vi.fn()) {
+function renderDetail(onBack = vi.fn(), initialDay?: number) {
   render(
     <>
-      <PlanDetail planId="p1" onBack={onBack} onNavigate={onNavigate} />
+      <PlanDetail planId="p1" initialDay={initialDay} onBack={onBack} />
       <ConfirmDialogHost />
     </>
   );
-  return { onBack, onNavigate };
+  return { onBack };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  usePlanPageStore.setState({ open: true });
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 10, 13, 12));
   useReadingPlanStore.setState({ plans: [plan], dayRows: [], chapterRows: [], loaded: true, pickedDay: null });
@@ -89,14 +91,19 @@ describe('PlanDetail', () => {
     expect(screen.getByRole('list', { name: 'Day 21 chapters' })).toBeTruthy();
   });
 
+  it('opens on the day asked for', () => {
+    renderDetail(vi.fn(), 6);
+    expect(screen.getByRole('list', { name: 'Day 6 chapters' })).toBeTruthy();
+  });
+
   it('starts the picked day and remembers it for the reader', () => {
-    const { onNavigate } = renderDetail();
+    renderDetail();
     fireEvent.click(dayButton(8));
     expect(screen.getByRole('list', { name: 'Day 8 chapters' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Start reading' }));
     expect(useBibleStore.getState()).toMatchObject({ currentBook: 'John', currentChapter: 8 });
     expect(useReadingPlanStore.getState().pickedDay).toEqual({ planId: 'p1', day: 8 });
-    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(usePlanPageStore.getState().open).toBe(false);
   });
 
   it('shows how far behind the plan is and shifts the dates', async () => {
@@ -148,10 +155,10 @@ describe('PlanDetail', () => {
 
   it('opens a single chapter of the day', () => {
     useReadingPlanStore.setState({ plans: [{ ...plan, days: 7 }] });
-    const { onNavigate } = renderDetail();
+    renderDetail();
     fireEvent.click(screen.getByRole('button', { name: 'John 2' }));
     expect(useBibleStore.getState()).toMatchObject({ currentBook: 'John', currentChapter: 2 });
-    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(usePlanPageStore.getState().open).toBe(false);
   });
 
   it('centers the first incomplete day in the row of days', () => {

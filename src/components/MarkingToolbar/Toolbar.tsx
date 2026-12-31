@@ -22,7 +22,7 @@ import { useDiscoveryStore } from '@/stores/discoveryStore';
 import { useMultiTranslationStore } from '@/stores/multiTranslationStore';
 import { useActiveChapterStore } from '@/stores/activeChapterStore';
 import { useUndoToastStore } from '@/stores/undoToastStore';
-import { useIsStudyMode, useBottomBarVisible, getEffectiveMode, toggleDiscoverPanel, closeUnofferedPanel } from '@/lib/appMode';
+import { useIsStudyMode, usePlanPageShowing, useBottomBarVisible, getEffectiveMode, toggleDiscoverPanel, closeUnofferedPanel } from '@/lib/appMode';
 import { useDiscoveryEnabled } from '@/lib/discovery-config';
 import { track } from '@/lib/telemetry';
 import { deleteAnnotation } from '@/lib/database';
@@ -113,6 +113,7 @@ export function Toolbar() {
   const chaptersByTranslation = useMultiTranslationStore(s => s.chaptersByTranslation);
   const activeChapter = useActiveChapterStore();
   const isStudyMode = useIsStudyMode();
+  const onPlanPage = usePlanPageShowing();
   const discoveryEnabled = useDiscoveryEnabled();
   const barVisible = useBottomBarVisible();
   const [installedTranslationCount, setInstalledTranslationCount] = useState(0);
@@ -402,6 +403,8 @@ export function Toolbar() {
   // shortcuts help text. Only act if that fixed-position tool is currently
   // visible, so 1-3 stay inert outside Study.
   useKeyboardShortcuts({
+    // The app shell handles these; twice would turn two chapters.
+    chapterKeys: false,
     onToolbarTool: (toolIndex: number) => {
       const tool = TOOLS[toolIndex];
       if (tool && visibleTools.includes(tool)) {
@@ -418,7 +421,7 @@ export function Toolbar() {
 
   return (
     <>
-      <ChapterArrows arrowBottom={arrowBottom} />
+      {!onPlanPage && <ChapterArrows arrowBottom={arrowBottom} />}
 
       <div className="fixed left-0 right-0 z-30"
            style={{

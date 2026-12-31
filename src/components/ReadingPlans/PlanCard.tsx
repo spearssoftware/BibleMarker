@@ -10,11 +10,9 @@ interface PlanCardProps {
   plan: ReadingPlan;
   progress: PlanProgress;
   onOpen: () => void;
-  /** Called after "Read" has moved the reader to the day's first unread chapter. */
-  onNavigate: () => void;
 }
 
-export function PlanCard({ plan, progress, onOpen, onNavigate }: PlanCardProps) {
+export function PlanCard({ plan, progress, onOpen }: PlanCardProps) {
   if (progress.status === 'unsupported') {
     return (
       <li className={CARD_CLASSES}>
@@ -58,12 +56,9 @@ export function PlanCard({ plan, progress, onOpen, onNavigate }: PlanCardProps) 
           <Button
             variant="primary"
             size="sm"
-            onClick={() => {
-              goToReading(plan.id, progress.reading);
-              onNavigate();
-            }}
+            onClick={() => goToReading(plan.id, progress.reading)}
           >
-            Read
+            Start reading
           </Button>
         </>
       )}

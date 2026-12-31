@@ -26,6 +26,7 @@ type TourStepId =
   | 'more'
   | 'settings'
   | 'studies'
+  | 'plan'
   | 'modes';
 
 interface TourStep {
@@ -38,6 +39,7 @@ interface TourStep {
 
 const MODE_STEP_IDS: Record<AppMode, readonly TourStepId[]> = {
   read: ['navigation', 'reading', 'marking', 'discovery', 'more', 'modes'],
+  plan: ['plan', 'more', 'modes'],
   study: [
     'navigation', 'reading', 'toolbar', 'keywords', 'observe', 'analyze',
     'reference', 'search', 'settings', 'studies', 'modes',
@@ -128,14 +130,14 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
   },
   more: {
     id: 'more',
-    title: 'Reading plans and more',
-    description: 'Open the ⋯ menu to follow a reading plan, save the page as a PDF, or open Settings.',
+    title: 'More',
+    description: 'Open the ⋯ menu to open Settings. While you are reading, it also saves the page as a PDF.',
     target: '[data-nav-more]',
   },
   settings: {
     id: 'settings',
     title: 'Settings',
-    description: 'Configure translations, appearance, backup/restore, and more. Open the ⋯ menu in the top bar and choose Settings. Reading plans are in the same menu.',
+    description: 'Configure translations, appearance, backup/restore, and more. Open the ⋯ menu in the top bar and choose Settings.',
     target: '[data-nav-more]',
   },
   studies: {
@@ -143,10 +145,16 @@ const TOUR_STEPS: Record<TourStepId, TourStep> = {
     title: 'Create a Study',
     description: 'Studies let you organize your keywords, notes, and observations around a topic or book. Find them under Settings \u2192 Studies. You can create one now or skip and start reading.',
   },
+  plan: {
+    id: 'plan',
+    title: 'Your reading plan',
+    description: "Each day's chapters wait here. Tap Start reading, and mark the day complete at the end of its last chapter.",
+    target: '[data-plan-page]',
+  },
   modes: {
     id: 'modes',
     title: 'Switch modes',
-    description: 'Read keeps the page simple. Study adds the full set of tools: key words, observation lists and analysis. Switch here any time.',
+    description: 'Read keeps the page simple. Plan has your reading plan. Study adds the full set of tools: key words, observation lists and analysis. Switch here any time.',
     target: '[data-mode-switch]',
   },
 };

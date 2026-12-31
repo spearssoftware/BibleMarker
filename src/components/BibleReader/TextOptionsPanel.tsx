@@ -78,7 +78,7 @@ export function TextOptionsPanel() {
         />
       </section>
 
-      {mode === 'read' && (
+      {mode !== 'study' && (
         <div className="flex items-center justify-between">
           <span className="text-sm font-ui font-semibold text-scripture-text">Verse numbers</span>
           <ToggleSwitch checked={showVerseNumbers} onChange={changeShowVerseNumbers} label="Verse numbers" />
