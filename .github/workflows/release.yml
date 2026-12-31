@@ -245,6 +245,9 @@ jobs:
           echo "Extracting original AppImage"
           cd "$APPIMAGE_DIR"
           "./$BASENAME" --appimage-extract > /dev/null
+          # Extraction creates directories as 0700, which appimagetool rejects
+          # because other users couldn't run the packaged app.
+          chmod -R a+rX squashfs-root
 
           echo "Repacking with static runtime"
           rm "$BASENAME" "$BASENAME.sig"
