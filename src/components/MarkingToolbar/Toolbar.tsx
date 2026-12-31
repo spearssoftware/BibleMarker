@@ -90,7 +90,7 @@ function ChapterArrows({ arrowBottom }: { arrowBottom: string }) {
         onClick={() => previousChapter()}
         disabled={!canGoPrevious()}
         onFocus={reveal}
-        className={`fixed left-0 z-20 !justify-start py-3 text-scripture-muted/60 hover:text-scripture-text
+        className={`fixed left-0 z-20 !justify-start py-3 text-scripture-muted/75 hover:text-scripture-text
                    disabled:opacity-0 transition-opacity motion-reduce:!transition-none touch-target ${arrowHiddenClass}`}
         style={{
           bottom: arrowBottom,
@@ -105,7 +105,7 @@ function ChapterArrows({ arrowBottom }: { arrowBottom: string }) {
         onClick={() => nextChapter()}
         disabled={!canGoNext()}
         onFocus={reveal}
-        className={`fixed right-0 z-20 !justify-end py-3 text-scripture-muted/60 hover:text-scripture-text
+        className={`fixed right-0 z-20 !justify-end py-3 text-scripture-muted/75 hover:text-scripture-text
                    disabled:opacity-0 transition-opacity motion-reduce:!transition-none touch-target ${arrowHiddenClass}`}
         style={{
           bottom: arrowBottom,
@@ -334,7 +334,7 @@ export function Toolbar() {
       loadedVerses,
     );
 
-    const label = preset.word ? `${preset.word} keyword applied` : 'Keyword applied';
+    const label = preset.word ? `${preset.word} key word applied` : 'Key word applied';
 
     if (createdIds.length > 0) {
       useUndoToastStore.getState().show(label, async () => {

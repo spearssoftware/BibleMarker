@@ -183,9 +183,9 @@ export function SettingsPanel({ onClose, initialTab = 'appearance' }: SettingsPa
                   <div className="space-y-3">
                     <label className="flex items-center justify-between p-3 bg-scripture-surface border border-scripture-border/50 rounded-lg hover:bg-scripture-elevated transition-colors cursor-pointer">
                       <div className="flex-1">
-                        <div className="text-sm font-medium text-scripture-text">Keyword Matching</div>
+                        <div className="text-sm font-medium text-scripture-text">Key Word Matching</div>
                         <div className="text-xs text-scripture-muted mt-0.5">
-                          Log keyword matching process, matches found, and overlap detection
+                          Log key word matching process, matches found, and overlap detection
                         </div>
                       </div>
                       <input

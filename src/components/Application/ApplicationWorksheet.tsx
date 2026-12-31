@@ -422,11 +422,11 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
             />
           </div>
 
-          {/* Linked Keywords */}
+          {/* Linked key words */}
           {formVerseRef && availableKeywords.length > 0 && (
             <div>
               <label className="block text-[13px] font-ui font-medium text-scripture-muted mb-2">
-                Link to Marked Keywords
+                Link to marked key words
               </label>
               <div className="flex flex-wrap gap-2">
                 {availableKeywords.map(keyword => {
@@ -456,7 +456,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                 })}
               </div>
               <p className="text-xs text-scripture-muted mt-1">
-                Link this entry to keywords marked in this verse
+                Link this entry to key words marked in this verse
               </p>
             </div>
           )}
@@ -565,7 +565,7 @@ export function ApplicationWorksheet({ verseRef: initialVerseRef, isCreating, se
                               {entry.linkedPresetIds && entry.linkedPresetIds.length > 0 && (
                                 <div>
                                   <div className="text-[13px] font-ui font-medium text-scripture-muted mb-1">
-                                    Linked Keywords
+                                    Linked key words
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">
                                     {entry.linkedPresetIds.map(presetId => {

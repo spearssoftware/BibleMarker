@@ -188,7 +188,7 @@ export function ThemeTracker({ initialSearchTerm }: ThemeTrackerProps = {}) {
 
       {keywordData.length === 0 ? (
         <div className="text-center py-8 text-scripture-muted text-sm">
-          No keywords found in this book.
+          No key words found in this book.
           <br />
           <span className="text-xs">Mark key words in the text to see them tracked here.</span>
         </div>

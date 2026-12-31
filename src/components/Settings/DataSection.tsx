@@ -777,7 +777,7 @@ export function DataSection() {
                 </div>
 
                 <div className="flex gap-3">
-                  <Button variant="secondary" className="flex-1"
+                  <Button variant="destructive" className="flex-1"
                     onClick={handleRestore}
                   >
                     Restore Backup
@@ -982,7 +982,7 @@ export function DataSection() {
                               {(b.size / 1024).toFixed(1)} KB
                             </div>
                           </div>
-                          <Button variant="secondary" className="shrink-0"
+                          <Button variant="secondary" className="shrink-0 !text-scripture-errorText"
                             onClick={() => handleRestoreStoredBackup(b.id)}
                             disabled={isCreatingBackup || savingAutoBackup}
                           >
@@ -1042,7 +1042,7 @@ export function DataSection() {
 
           <div className="space-y-3">
             <div>
-              <Button variant="secondary" fullWidth className="flex items-center justify-center gap-2"
+              <Button variant="secondary" fullWidth className="flex items-center justify-center gap-2 !text-scripture-errorText"
                 onClick={handleClearBook}
               >
                 <TrashIcon size={18} aria-hidden />
@@ -1066,7 +1066,7 @@ export function DataSection() {
             </div>
 
             <div>
-              <Button variant="secondary" fullWidth className="flex items-center justify-center gap-2"
+              <Button variant="destructive" fullWidth className="flex items-center justify-center gap-2"
                 onClick={handleClearDatabase}
                 disabled={isClearing}
               >

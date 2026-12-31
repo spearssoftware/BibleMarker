@@ -12,6 +12,7 @@ import { useEffectiveStudyId } from '@/lib/effectiveStudy';
 import { createMarkingPreset, KEY_WORD_CATEGORIES, getCategoryForSymbol, scopeLabel, MARKING_STYLE_OPTIONS, type KeyWordCategory, type MarkingPreset, type MarkingStyle, type PresetScope, type Variant } from '@/types';
 import { filterPresetsByStudy } from '@/lib/studyFilter';
 import { SYMBOLS, SYMBOL_LABELS, SYMBOL_CATEGORIES, isLetterOrNumberSymbol, getHighlightColorHex, HIGHLIGHT_COLORS, HIGHLIGHT_COLORS_SORTED, getRandomHighlightColor, type SymbolKey, type HighlightColor } from '@/types';
+import { markInk } from '@/lib/markInk';
 import { SymbolIcon } from '@/lib/symbolDisplay';
 import { MagnifyingGlassIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useAnnotationStore } from '@/stores/annotationStore';
@@ -589,7 +590,7 @@ function KeyWordRow({
 }) {
   const { studies } = useStudyStore();
   const categoryInfo = KEY_WORD_CATEGORIES[preset.category || 'custom'];
-  const color = preset.highlight?.color ? getHighlightColorHex(preset.highlight.color) : undefined;
+  const color = preset.highlight?.color ? markInk(preset.highlight.color) : undefined;
   const study = preset.studyId ? studies.find(s => s.id === preset.studyId) : null;
 
   const variants = preset.variants?.map(v => {
@@ -911,14 +912,14 @@ function KeyWordEditor({
                       ${symbol === key ? 'bg-scripture-accent text-scripture-onAccent ring-2 ring-scripture-text ring-offset-2 ring-offset-scripture-surface' : 'bg-scripture-elevated text-scripture-text hover:bg-scripture-border'}`}
                     title={key}
                   >
-                    <SymbolIcon symbol={key} size={18} color={color ? getHighlightColorHex(color) : undefined} />
+                    <SymbolIcon symbol={key} size={18} color={color ? markInk(color) : undefined} />
                   </button>
                 ))}
               </div>
             )}
             <SymbolGrid
               symbol={symbol}
-              previewColor={color ? getHighlightColorHex(color) : undefined}
+              previewColor={color ? markInk(color) : undefined}
               onSelect={(key) => {
                 if (key === undefined) {
                   setSymbol(undefined);

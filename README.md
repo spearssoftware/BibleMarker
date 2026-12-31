@@ -47,8 +47,8 @@ BibleMarker has three modes, chosen from the top bar. **Read** keeps the page si
 
 ### ✏️ Mark the text as you study
 - **Flexible markings**: Apply colors, underline styles, and custom symbols to words and phrases
-- **Keyword presets**: Reuse markings and automatically highlight matching words across visible translations
-- **Precise matching**: Use case-sensitive keywords when distinctions matter, such as `LORD` and `Lord`
+- **Key word presets**: Reuse markings and automatically highlight matching words across visible translations
+- **Precise matching**: Use case-sensitive key words when distinctions matter, such as `LORD` and `Lord`
 - **False-positive control**: Dismiss unwanted auto-matches with undo support
 - **Chapter titles and section headings**: Add your own structure to help remember the flow of a passage
 - **Notes**: Add markdown-supported notes to any verse
@@ -62,8 +62,8 @@ BibleMarker has three modes, chosen from the top bar. **Read** keeps the page si
 - **Look Up**: Look up people, places, Strong's entries, and cross-references while you study
 
 ### 📚 Organize focused studies
-- **Study system**: Keep keywords, markings, and observations organized by study
-- **Book-scoped keywords**: Limit keywords to specific books for focused studies
+- **Study system**: Keep key words, markings, and observations organized by study
+- **Book-scoped key words**: Limit key words to specific books for focused studies
 - **Book-scoped people and places**: Scope observation entries where they belong
 - **Clear book highlights**: Start fresh on a book while preserving your reusable study structure
 
@@ -172,10 +172,10 @@ biblemarker/
 The app includes toggleable debug logging for development:
 
 1. Go to **Settings → Help → Debug Logging**
-2. Enable "Keyword Matching" or "Verse Text Rendering"
+2. Enable "Key word Matching" or "Verse Text Rendering"
 3. Open browser/dev console to see detailed logs
 
-This is useful for troubleshooting keyword matching issues or rendering problems.
+This is useful for troubleshooting key word matching issues or rendering problems.
 
 ### Scripts
 

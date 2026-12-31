@@ -87,7 +87,7 @@ Highlight colors are user-selected and stored the same in every theme:
 - These are defined in `src/types/annotation.ts`
 - Used for text highlighting and annotations
 - Highlight bands and swatches show the chosen color as it is
-- Where a mark is a line, a symbol or colored text, `markInk()` in `src/lib/markInk.ts` darkens or lightens the color until it is readable on the theme (4.5:1, or 7:1 in high contrast)
+- Where a mark is a line, a symbol or colored text, `markInk()` in `src/lib/markInk.ts` darkens or lightens the color until it is readable on the theme (4.5:1, or 7:1 in high contrast). Symbols are then faded by the Symbol Visibility setting: by default they are a 45% watermark behind the word, or 85% above it, and full strength in high contrast
 
 ## Migration Status
 

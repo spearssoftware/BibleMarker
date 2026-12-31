@@ -43,7 +43,7 @@ const UNSELECTED_CLASSES = 'bg-scripture-elevated text-scripture-text hover:bg-s
 // Each half is a full-height tap target. The highlight is a smaller pill inside it.
 const BAR_CONTAINER_CLASSES = 'flex h-11 rounded-full bg-scripture-elevated';
 const BAR_PILL_CLASSES = 'flex h-9 items-center rounded-full px-4 transition-colors';
-const BAR_SELECTED_CLASSES = 'bg-scripture-surface text-scripture-text shadow-sm dark:bg-scripture-border/70';
+const BAR_SELECTED_CLASSES = 'bg-scripture-surface text-scripture-text shadow-sm ring-1 ring-scripture-border/50';
 const BAR_UNSELECTED_CLASSES = 'text-scripture-muted group-hover:text-scripture-text';
 
 export function SegmentedControl<T extends string>({

@@ -289,7 +289,7 @@ export function BibleSection() {
                         <span className="text-xs text-scripture-muted">Included</span>
                       )}
                       {status === 'installed' && !isModuleBundled(mod.id) && (
-                        <Button variant="ghost" size="sm"
+                        <Button variant="ghost" size="sm" className="!text-scripture-errorText"
                           onClick={() => handleDeleteModule(mod.id)}
                         >
                           Remove
@@ -360,7 +360,7 @@ export function BibleSection() {
                         <span className="text-xs text-scripture-muted">Included</span>
                       )}
                       {status === 'installed' && !isModuleBundled(mod.id) && (
-                        <Button variant="ghost" size="sm"
+                        <Button variant="ghost" size="sm" className="!text-scripture-errorText"
                           onClick={() => handleDeleteModule(mod.id)}
                         >
                           Remove
@@ -449,7 +449,7 @@ export function BibleSection() {
           </Button>
         </div>
         {esvClient.isConfigured() && (
-          <Button variant="ghost" size="sm"
+          <Button variant="ghost" size="sm" className="!text-scripture-errorText"
             onClick={async () => {
               if (await confirmDialog({ title: 'Remove API key', message: 'Are you sure you want to remove the ESV API key?', confirmLabel: 'Remove' })) {
                 saveEsvConfig('');

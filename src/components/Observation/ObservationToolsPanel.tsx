@@ -274,7 +274,7 @@ export function ObservationToolsPanel({
     
     const keywordName = getKeywordName(list.keyWordId);
     if (keywordName) {
-      lines.push(`Keyword: ${keywordName}`);
+      lines.push(`Key word: ${keywordName}`);
       lines.push('');
     }
     

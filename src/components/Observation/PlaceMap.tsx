@@ -237,7 +237,7 @@ export function PlaceMap({ places, gnosisPlaces = [], onNavigate }: PlaceMapProp
         {allCoords.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-6">
             <p className="text-scripture-muted text-sm">
-              No places to map in this chapter yet. Places you record show here.
+              None of these places has a known location to show on the map.
             </p>
           </div>
         ) : (

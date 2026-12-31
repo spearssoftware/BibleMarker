@@ -50,7 +50,10 @@ export function AppearanceSection() {
     applySymbolOpacity(next);
   };
 
-  const handleSymbolOpacityCommit = (next: number) => savePreference({ symbolOpacity: next }, 'symbol opacity');
+  // Tabbing onto the slider also lands here. Until it moves, the default keeps following the position.
+  const handleSymbolOpacityCommit = (next: number) => {
+    if (chosenSymbolOpacity !== null) void savePreference({ symbolOpacity: next }, 'symbol opacity');
+  };
 
   const handleSymbolSizeChange = (next: number) => {
     setSymbolSize(next);

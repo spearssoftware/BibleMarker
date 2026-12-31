@@ -222,7 +222,7 @@ export function StudiesSection() {
                         >
                           Edit
                         </Button>
-                        <Button variant="ghost" size="sm"
+                        <Button variant="ghost" size="sm" className="!text-scripture-errorText"
                           onClick={() => setConfirmDeleteStudyId(study.id)}
                         >
                           Delete

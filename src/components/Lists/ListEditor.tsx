@@ -164,7 +164,7 @@ export function ListEditor({ list, onClose, onSave, inline = false }: ListEditor
               {/* Keyword (required) - List is about this keyword */}
               <div id="list-keyword-select">
                 <DropdownSelect
-                  label="Keyword"
+                  label="Key word"
                   helpText="This list is about observations of this key word"
                   value={selectedKeywordId}
                   onChange={handleKeywordChange}

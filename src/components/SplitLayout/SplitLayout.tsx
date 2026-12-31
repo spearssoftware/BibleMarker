@@ -126,7 +126,9 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
         className={`relative flex-1 min-h-0 flex ${isHorizontal ? 'flex-row' : 'flex-col'}`}
       >
         <div
-          className="relative min-h-0 min-w-0 shrink-0"
+          // Isolated while covered, so nothing in the page shows over the panel. The panel itself
+          // stays in the root stacking order, or its dialogs would open under the bars.
+          className={`relative min-h-0 min-w-0 shrink-0 ${fillsPage ? 'isolate' : ''}`}
           inert={fillsPage}
           style={{
             ...scriptureSizeStyle,
@@ -153,7 +155,7 @@ export function SplitLayout({ children, panel }: SplitLayoutProps) {
 
         {showPanel && (
           <div
-            className={fillsPage ? 'absolute inset-0 z-20' : 'relative min-h-0 min-w-0 shrink-0'}
+            className={fillsPage ? 'absolute inset-0' : 'relative min-h-0 min-w-0 shrink-0'}
             style={fillsPage ? undefined : {
               ...panelSizeStyle,
               transition: isDragging ? undefined : isHorizontal ? 'width 300ms ease-out' : 'height 300ms ease-out',

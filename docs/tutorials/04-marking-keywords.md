@@ -1,4 +1,4 @@
-# 04 — Marking Keywords
+# 04 — Marking Key words
 
 - **Length:** ~2 minutes (2:30 is fine — don't rush it)
 - **Goal:** Walk through marking one key word from start to finish: create it, give it a color and symbol, catch its other forms, mark a pronoun, and choose where it applies.

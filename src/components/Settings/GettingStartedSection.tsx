@@ -148,7 +148,7 @@ export function GettingStartedSection() {
           <div>
             <div className="font-medium text-scripture-text mb-2">Backup and export</div>
             <ul className="space-y-1.5 text-scripture-muted ml-4 list-disc">
-              <li>Export data backup (JSON) from Settings → Backup & Sync for data recovery</li>
+              <li>Save a backup file from Settings → Backup & Sync</li>
               <li>Export study notes (Markdown) for a readable, formatted document</li>
               <li>Save backups to cloud folders (iCloud Drive, Google Drive) for automatic syncing</li>
               <li>Restore from backups to recover your study work</li>

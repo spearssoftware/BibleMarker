@@ -321,8 +321,8 @@ export function ConclusionTracker({ selectedText, verseRef: initialVerseRef, fil
                                       <span className="font-medium">{conclusion.term}</span>
                                     </div>
                                     {conclusion.presetId && (
-                                      <span className="text-xs bg-scripture-accent/20 text-scripture-accent px-2 py-0.5 rounded-full" title="Auto-imported from keyword annotation">
-                                        Keyword
+                                      <span className="text-xs bg-scripture-accent/20 text-scripture-accent px-2 py-0.5 rounded-full" title="Added when you marked a key word">
+                                        Key word
                                       </span>
                                     )}
                                     {conclusion.flowOrder && (

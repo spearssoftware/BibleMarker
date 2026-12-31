@@ -344,7 +344,7 @@ export const useListStore = create<ListState>()(
         const newItems: ObservationItem[] = Array.from(verseMap.values()).map(({ verseRef, text }) => {
           return {
             id: crypto.randomUUID(),
-            content: text.trim() || 'Keyword appears in this verse',
+            content: text.trim() || 'Key word appears in this verse',
             verseRef,
             createdAt: new Date(),
             updatedAt: new Date(),
