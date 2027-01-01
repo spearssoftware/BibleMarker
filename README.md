@@ -17,9 +17,9 @@ BibleMarker is a local-first Bible app for reading and inductive study: mark key
 <table>
   <tr>
     <td><img src="./docs/app-store-screenshots/iphone-6.9-01-mark-scripture.png" alt="Mark Scripture" width="220"></td>
-    <td><img src="./docs/app-store-screenshots/iphone-6.9-02-observe-connections.png" alt="Observe connections" width="220"></td>
-    <td><img src="./docs/app-store-screenshots/iphone-6.9-03-analyze.png" alt="Analyze a chapter" width="220"></td>
-    <td><img src="./docs/app-store-screenshots/iphone-6.9-04-reference.png" alt="Reference people and places" width="220"></td>
+    <td><img src="./docs/app-store-screenshots/iphone-6.9-04-observe-connections.png" alt="Observe connections" width="220"></td>
+    <td><img src="./docs/app-store-screenshots/iphone-6.9-05-analyze.png" alt="Analyze a chapter" width="220"></td>
+    <td><img src="./docs/app-store-screenshots/iphone-6.9-06-look-up.png" alt="Look up a Greek word" width="220"></td>
   </tr>
   <tr>
     <td><strong>Mark Scripture</strong></td>
