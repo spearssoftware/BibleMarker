@@ -460,6 +460,7 @@ describe('catch-up on newly known synced tables', () => {
     config: new Map<string, string>(),
     rows: new Map<string, { updated_at: string; data: string }>(),
     applied: [] as string[],
+    fromJournal: [] as string[],
     watermarkWrites: [] as string[],
     maxSeq: 0,
     unflushed: [] as { seq: number; data: string }[],
@@ -528,7 +529,8 @@ describe('catch-up on newly known synced tables', () => {
       hasSyncWatermarks: vi.fn(async () => local.watermarks.size > 0),
       getSyncConfig: vi.fn(async (k: string) => local.config.get(k) ?? null),
       setSyncConfig: vi.fn(async (k: string, v: string) => { local.config.set(k, v) }),
-      applyRemoteChange: vi.fn(async (table: string, op: string, id: string, data: string | null, ts: string) => {
+      applyRemoteChange: vi.fn(async (table: string, op: string, id: string, data: string | null, ts: string, _device: string, fromJournal?: boolean) => {
+        if (fromJournal) local.fromJournal.push(id)
         const key = `${table}:${id}`
         const existing = local.rows.get(key)
         if (existing && existing.updated_at > ts) return false
@@ -563,6 +565,7 @@ describe('catch-up on newly known synced tables', () => {
     local.config.clear()
     local.rows.clear()
     local.applied = []
+    local.fromJournal = []
     local.watermarkWrites = []
     local.maxSeq = 0
     local.unflushed = []
@@ -942,6 +945,20 @@ describe('catch-up on newly known synced tables', () => {
       await engine.disableSync()
 
       expect([...local.rows.keys()].sort()).toEqual(['annotations:a1', 'annotations:a4'])
+    })
+
+    it('compares journal changes with deletions made here, but not snapshot rows', async () => {
+      remote.files.set(`snapshots/${PEER}_3.json`, JSON.stringify({
+        version: 1, device: PEER, atSeq: 3, createdAt: ann.updatedAt, tables: { annotations: [{ ...ann, id: 'snap' }] },
+      }))
+      remote.files.set(`${PEER}/0000000004.json`, journal(PEER, [entry(4, ann.updatedAt, 'annotations', { id: 'a4' })]))
+
+      const engine = await launch(LEGACY)
+      await engine.sync()
+      await engine.disableSync()
+
+      expect(local.applied).toEqual(['annotations:snap', 'annotations:a4'])
+      expect(local.fromJournal).toEqual(['a4'])
     })
 
     it('pulls what is waiting first, then holds off every sync until the work is done', async () => {

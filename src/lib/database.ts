@@ -895,7 +895,6 @@ export async function replaceAllData(
   }
   await mod.setSyncConfig(REPLACED_ROWS_CONFIG_KEY, JSON.stringify([...previous]));
 
-
   const inSource = new Set<string>();
   for (const key of SNAPSHOT_TABLE_KEYS) {
     const rows = source[key as keyof DatabaseExportData];
