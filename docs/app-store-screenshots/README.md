@@ -1,11 +1,27 @@
 # App Store Screenshots
 
-These screenshots should be captured from the real iOS Simulator UI, not mocked.
+These screenshots come from the real app on a simulator or emulator, not mockups.
+The current set was taken from version 4.0.0 (tag `app-v4.0.0`).
 
-Current device targets:
+| Prefix | Device | Size |
+|---|---|---|
+| `iphone-6.9-` | iPhone 18 Pro Max simulator | `1320x2868` |
+| `ipad-13-` | iPad 13-inch simulator | `2064x2752` |
+| `android-phone-` | Android emulator, screen set to 1080x2160 | `1080x2160` |
 
-- iPhone 6.9": iPhone 17 Pro Max simulator — `1320x2868`
-- iPad 13": iPad Pro 13-inch simulator — `2064x2752`
+Google Play rejects screenshots taller than twice their width, so the iPhone
+pictures can't be reused there.
+
+Scenes, in listing order: mark Scripture, Discover, reading plan, Observe, Analyze
+(key word themes), Look Up, and Read. All use the ASV, which is in the public
+domain, and a sample study of John 1. Don't show a licensed translation.
+Symbol visibility is set to 45% so the words stay easy to read.
+
+Save them without a transparency channel, because the stores can refuse one:
+
+```bash
+magick in.png -alpha off -define png:color-type=2 out.png
+```
 
 ## Capture workflow
 
