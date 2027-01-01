@@ -76,6 +76,7 @@ export function TranslationLibrary({ onContinue }: TranslationLibraryProps) {
     try {
       await downloadModule(moduleId);
       setStatuses((s) => ({ ...s, [moduleId]: 'installed' }));
+      window.dispatchEvent(new Event('translationsUpdated'));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setStatuses((s) => ({ ...s, [moduleId]: 'error' }));

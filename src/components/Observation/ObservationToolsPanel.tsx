@@ -33,7 +33,10 @@ interface ObservationToolsPanelProps {
   selectedText?: string;
   verseRef?: VerseRef;
   initialListId?: string;
+  /** Open the add form of the initial tab: an observation in `initialListId`, or a new time. */
   autoCreate?: boolean;
+  /** Changes on each request to open the panel, so repeating a request acts again. */
+  openRequestId?: number;
 }
 
 // Helper to create a unique key for a verse reference
@@ -106,7 +109,8 @@ export function ObservationToolsPanel({
   selectedText,
   verseRef,
   initialListId,
-  autoCreate
+  autoCreate = false,
+  openRequestId
 }: ObservationToolsPanelProps) {
   const [activeTab, setActiveTab] = useState<ObservationTab>(initialTab);
   const { lists, loadLists, deleteList, addItemToList, updateItem, deleteItem, toggleFavorite, favoriteListIds } = useListStore();
@@ -143,14 +147,14 @@ export function ObservationToolsPanel({
     return studyMatch && bookMatch;
   }), [lists, activeStudyId, currentBook]);
 
-  // Update activeTab when initialTab changes (e.g., when opened from quick action)
+  // Show what the panel was opened for (e.g. from a verse's menu), also when it is already open
   useEffect(() => {
     queueMicrotask(() => {
       setActiveTab(initialTab);
-      setTrackerIsCreating(false);
+      setTrackerIsCreating(autoCreate && initialTab === 'time');
       setTrackerIsEditing(false);
     });
-  }, [initialTab]);
+  }, [initialTab, autoCreate, openRequestId]);
 
   // Load lists on mount
   useEffect(() => {

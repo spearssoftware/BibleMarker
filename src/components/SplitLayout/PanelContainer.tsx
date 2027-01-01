@@ -31,7 +31,7 @@ export function PanelContainer() {
     orientation,
     keywordInitialWord,
     keywordInitialPresetId,
-    keywordRequestId,
+    openRequestId,
     observeInitialTab,
     observeInitialListId,
     observeVerseRef,
@@ -142,7 +142,7 @@ export function PanelContainer() {
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {activePanel === 'keywords' && (
           <KeyWordManager
-            key={keywordRequestId}
+            key={openRequestId}
             onClose={handleClose}
             simple={!isStudyMode}
             initialPresetId={keywordInitialPresetId}
@@ -158,6 +158,7 @@ export function PanelContainer() {
             verseRef={verseRef ?? observeVerseRef}
             initialListId={observeInitialListId}
             autoCreate={observeAutoCreate}
+            openRequestId={openRequestId}
           />
         )}
         {activePanel === 'analyze' && (
