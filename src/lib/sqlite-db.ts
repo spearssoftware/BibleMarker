@@ -2020,6 +2020,17 @@ export async function applyRemoteChange(
 
   if (!data) return false;
 
+  // A row deleted here leaves nothing to compare with, so an edit made on
+  // another device before that delete would bring it back on this device only.
+  if (existing.length === 0) {
+    const deleted = await db.select<{ seq: number }[]>(
+      `SELECT seq FROM change_log
+       WHERE op = 'delete' AND table_name = ? AND row_id = ? AND updated_at > ? LIMIT 1`,
+      [tableName, rowId, remoteUpdatedAt]
+    );
+    if (deleted.length > 0) return false;
+  }
+
   // Apply based on table type
   if (tableName === 'preferences') {
     await db.execute(

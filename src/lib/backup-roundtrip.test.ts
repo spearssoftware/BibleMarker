@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { validateBackup, getBackupPreview, restoreBackup, type BackupData } from './backup'
 import { replaceAllData } from '@/lib/database'
 import { performBackup } from '@/lib/autoBackup'
+import { withSyncPaused } from '@/lib/sync-engine'
 import {
   ISO, makeHighlightAnnotation, makeSymbolAnnotation, makeMarkingPreset,
   makeStudy, makeObservationList, makeObservationItem,
@@ -13,6 +14,10 @@ import {
 vi.mock('@/lib/database')
 vi.mock('@/lib/autoBackup', () => ({
   performBackup: vi.fn().mockResolvedValue(null),
+}))
+
+vi.mock('@/lib/sync-engine', () => ({
+  withSyncPaused: vi.fn((work: () => Promise<unknown>) => work()),
 }))
 
 const mockReplaceAllData = vi.mocked(replaceAllData)
@@ -238,6 +243,21 @@ describe('restoreBackup', () => {
     await restoreBackup(backup)
 
     expect(callOrder).toEqual(['backup', 'replace'])
+  })
+
+  it('replaces the data only while sync is paused, passing on the backup as read', async () => {
+    const backup = makeFullBackup()
+    vi.mocked(withSyncPaused).mockImplementationOnce(async (work) => {
+      expect(mockPerformBackup).not.toHaveBeenCalled()
+      const result = await work()
+      expect(mockReplaceAllData).toHaveBeenCalledOnce()
+      return result
+    })
+
+    await restoreBackup(backup)
+
+    expect(withSyncPaused).toHaveBeenCalledOnce()
+    expect(mockReplaceAllData.mock.calls[0][1]).toBe(backup.data)
   })
 
   it('proceeds even if safety backup fails', async () => {

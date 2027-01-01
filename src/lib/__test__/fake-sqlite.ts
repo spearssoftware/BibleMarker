@@ -20,10 +20,11 @@ export interface FakeStore {
   deviceId: string;
   tables: Map<string, Map<string, Row>>;
   changeLog: ChangeLogRow[];
+  config: Map<string, string>;
 }
 
 export function createFakeStore(deviceId: string): FakeStore {
-  return { deviceId, tables: new Map(), changeLog: [] };
+  return { deviceId, tables: new Map(), changeLog: [], config: new Map() };
 }
 
 /** Rows of a generic table, keyed by id. */
@@ -77,7 +78,9 @@ class FakeDatabase {
       const row: Row = Object.fromEntries(names.map((name, i) => [name, bound[i]]));
       if (table === 'change_log') {
         this.store.changeLog.push({ ...row, seq: this.store.changeLog.length + 1, flushed: 0 } as ChangeLogRow);
-      } else if (table !== 'sync_config') {
+      } else if (table === 'sync_config') {
+        this.store.config.set(String(row.key), String(row.value));
+      } else {
         tableRows(this.store, table).set(String(row.id), row);
       }
       return { rowsAffected: 1, lastInsertId: 0 };
@@ -116,6 +119,16 @@ class FakeDatabase {
     if (text.includes('integrity_check')) return [{ integrity_check: 'ok' }];
     if (text.includes('FROM schema_version')) return [{ version: 12 }];
     if (text.includes("key = 'device_id'")) return [{ value: this.store.deviceId }];
+
+    if (text === 'SELECT value FROM sync_config WHERE key = ?') {
+      const value = this.store.config.get(String(params[0]));
+      return value === undefined ? [] : [{ value }];
+    }
+
+    if (/FROM change_log WHERE op = 'delete' AND table_name = \? AND row_id = \? AND updated_at > \?/.test(text)) {
+      return this.store.changeLog.filter((c) =>
+        c.op === 'delete' && c.table_name === params[0] && c.row_id === params[1] && String(c.updated_at) > String(params[2]));
+    }
 
     if (/FROM change_log WHERE flushed = 0/.test(text)) {
       return this.store.changeLog.filter((entry) => entry.flushed === 0).map((entry) => ({ ...entry }));

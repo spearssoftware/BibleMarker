@@ -203,6 +203,21 @@ export function getSyncStatus(): SyncStatus {
 // ============================================================================
 
 /**
+ * What to say before restoring a backup, when that will change other devices.
+ * A restore is logged even while sync is off, so a device that has synced
+ * before passes it on whenever it syncs again.
+ */
+export function getRestoreSyncNotice(signedIn: boolean, state: SyncState | undefined, hasHistory: boolean): string | null {
+  const removal = 'Anything that isn’t in the backup will be removed from them.';
+  if (signedIn && state !== undefined && state !== 'disabled') {
+    return `Sync is on, so your other devices will get this backup too. ${removal}`;
+  }
+  return signedIn || hasHistory
+    ? `When this device syncs again, your other devices will get this backup too. ${removal}`
+    : null;
+}
+
+/**
  * Get human-readable sync status message.
  */
 export function getSyncStatusMessage(status: SyncStatus): string {

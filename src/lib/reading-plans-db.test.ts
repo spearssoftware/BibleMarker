@@ -34,6 +34,8 @@ async function openDevice(deviceId: string, store = createFakeStore(deviceId)): 
   const db = await import('./database');
   const sqlite = await import('./sqlite-db');
   await sqlite.getSqliteDb();
+  // database.ts imports sqlite-db on first use; do that before the next device resets the modules.
+  await db.getSyncDiagnostics();
   return { store, db, sqlite };
 }
 
@@ -224,10 +226,54 @@ describe('replacing all data, as restoring a backup does', () => {
     expect(logged()).toEqual(tables.map((t) => `delete ${t}`).sort());
   });
 
+  it('does not let an edit made elsewhere before the restore bring a removed row back', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    const backup = await a.db.exportAllData();
+    await a.db.saveReadingPlan(plan('p'));
+    await deliver(a, b);
+    await b.db.saveReadingPlan({ ...plan('p'), days: 5 });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    await a.db.replaceAllData(backup);
+    await deliver(b, a);
+    await deliver(a, b);
+
+    for (const { db } of [a, b]) expect(await db.getAllReadingPlans()).toEqual([]);
+  });
+
+  it('still removes rows elsewhere when a failed attempt is tried again', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    const backup = await a.db.exportAllData();
+    await a.db.saveReadingPlan(plan('newer'));
+    await deliver(a, b);
+
+    await expect(a.db.replaceAllData({ ...backup, notes: null } as never)).rejects.toThrow();
+    await a.db.replaceAllData(backup);
+    await deliver(a, b);
+
+    expect(await b.db.getAllReadingPlans()).toEqual([]);
+  });
+
+  it('leaves a row alone elsewhere when it is in the backup but could not be read', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    await a.db.saveReadingPlan(plan('unreadable'));
+    await deliver(a, b);
+    const source = await a.db.exportAllData();
+
+    await a.db.replaceAllData({ ...source, readingPlans: [] }, source);
+    await deliver(a, b);
+
+    expect(ids(await b.db.getAllReadingPlans())).toEqual(['unreadable']);
+  });
+
   it('logs nothing when the import fails, so other devices keep their data', async () => {
     const device = await openDevice('device-a');
     await device.db.saveReadingPlan(plan('p'));
     const before = device.store.changeLog.length;
+    expect(before).toBe(1);
     const broken = { ...(await device.db.exportAllData()), notes: null };
 
     await expect(device.db.replaceAllData(broken as never)).rejects.toThrow();

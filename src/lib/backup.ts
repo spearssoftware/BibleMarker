@@ -719,7 +719,7 @@ export async function restoreBackup(backup: BackupData): Promise<void> {
         console.warn('[Restore] Failed to create safety backup (proceeding with restore):', backupError);
       }
 
-      await replaceAllData(restored);
+      await replaceAllData(restored, backup.data);
     });
 
     // Restore cached chapters if present (cache is not part of the main abstraction)

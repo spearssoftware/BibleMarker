@@ -964,6 +964,32 @@ describe('catch-up on newly known synced tables', () => {
       await engine.disableSync()
     })
 
+    it('stops a slow sync, which then writes nothing, and syncs normally afterwards', async () => {
+      const engine = await launch(LEGACY)
+      remote.files.set(`${PEER}/0000000004.json`, journal(PEER, [entry(4, ann.updatedAt, 'annotations', { id: 'a4' })]))
+      vi.useFakeTimers()
+      const { invoke } = await import('@tauri-apps/api/core')
+      vi.mocked(invoke).mockImplementation(async (c, a) => {
+        await new Promise((resolve) => setTimeout(resolve, 10_000))
+        return invokeMock(c, a as object)
+      })
+
+      const result = engine.withSyncPaused(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 60_000))
+        expect(local.rows.has('annotations:a4')).toBe(false)
+        expect(local.watermarks.get(PEER)).toBe(3)
+      })
+      await vi.advanceTimersByTimeAsync(80_000)
+      await result
+      expect(engine.getSyncEngineStatus().state).toBe('idle')
+
+      const next = engine.sync()
+      await vi.advanceTimersByTimeAsync(80_000)
+      await next
+      expect(local.rows.has('annotations:a4')).toBe(true)
+      await engine.disableSync()
+    })
+
     it('goes ahead when the sync before it never finishes', async () => {
       const engine = await launch(LEGACY)
       vi.useFakeTimers()

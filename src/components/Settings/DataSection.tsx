@@ -12,7 +12,7 @@ import { toast } from '@/stores/toastStore';
 import { confirmDialog } from '@/stores/confirmDialogStore';
 import { useBibleStore } from '@/stores/bibleStore';
 import { getBookById } from '@/types';
-import { clearBookAnnotations, clearDatabase, getSyncDiagnostics, type SyncDiagnostics } from '@/lib/database';
+import { clearBookAnnotations, clearDatabase, getSyncDiagnostics, hasSyncHistory, type SyncDiagnostics } from '@/lib/database';
 import { exportBackup, importBackup, restoreBackup, validateBackup, getBackupPreview, type BackupData } from '@/lib/backup';
 import {
   getAutoBackupConfig,
@@ -30,6 +30,7 @@ import { BASE_INPUT_CLASSES } from '@/components/shared/Form';
 import { resetAllStores } from '@/lib/storeReset';
 import {
   onSyncStatusChange,
+  getRestoreSyncNotice,
   getSyncStatusMessage,
   triggerSync,
   requestSignInCode,
@@ -45,10 +46,6 @@ import { FLAG_KEYS } from '@/lib/feature-flags';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 
 const PRIVACY_URL = 'https://biblemarker.app/privacy/';
-
-/** Said before a restore when this device is signed in to sync. */
-const RESTORE_SYNC_NOTICE =
-  'Sync is on, so your other devices will get this backup too. Anything that isn’t in the backup will be removed from them.';
 
 const DATA_TYPE_LABELS: Record<string, string> = {
   preferences: 'Settings & Preferences',
@@ -170,7 +167,11 @@ export function DataSection() {
     getSignedInAccount().then(setSignedInAccount).catch(() => setSignedInAccount(null));
   }, [isAuthExpired]);
 
-  const restoreSyncs = signedInAccount !== null && syncStatus !== null && syncStatus.state !== 'disabled';
+  const [hasHistory, setHasHistory] = useState(false);
+  useEffect(() => {
+    hasSyncHistory().then(setHasHistory).catch((e) => console.error('[Settings] Failed to read sync history:', e));
+  }, [signedInAccount]);
+  const restoreSyncNotice = getRestoreSyncNotice(signedInAccount !== null, syncStatus?.state, hasHistory);
 
   async function handleRequestSignInCode() {
     if (!signInEmail.trim()) return;
@@ -517,7 +518,7 @@ export function DataSection() {
   const handleRestoreStoredBackup = async (id: string) => {
     if (!(await confirmDialog({
       title: 'Restore backup',
-      message: `Restore this backup? This will replace your current data with the snapshot from that time.${restoreSyncs ? ` ${RESTORE_SYNC_NOTICE}` : ''}`,
+      message: `Restore this backup? This will replace your current data with the snapshot from that time.${restoreSyncNotice ? ` ${restoreSyncNotice}` : ''}`,
       confirmLabel: 'Restore',
     }))) {
       return;
@@ -798,9 +799,9 @@ export function DataSection() {
                 <Notice tone="warning" className="mt-3">
                   This will replace all your existing data. This action cannot be undone.
                 </Notice>
-                {restoreSyncs && (
+                {restoreSyncNotice && (
                   <div className="mt-2 p-3 bg-scripture-surface border border-scripture-border/50 rounded-lg text-scripture-muted text-sm">
-                    {RESTORE_SYNC_NOTICE}
+                    {restoreSyncNotice}
                   </div>
                 )}
               </div>

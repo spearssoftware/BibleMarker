@@ -124,6 +124,21 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null;
 /** The running sync, if any. */
 let inFlight: Promise<void> | null = null;
 let paused = false;
+/** Set when a pause began before the running sync was done; that sync must stop. */
+let stopRunning = false;
+
+/** Ends a sync that a pause overtook. */
+class SyncStoppedError extends Error {}
+
+/** Call before anything a sync writes, locally or remotely. */
+function assertNotPaused(): void {
+  if (paused || stopRunning) throw new SyncStoppedError('Sync paused');
+}
+
+/** Errors that end the whole sync, where others only skip a file or a device. */
+function endsSync(error: unknown): boolean {
+  return error instanceof SyncStoppedError || (isSyncError(error) && error.kind === 'auth');
+}
 let consecutiveFailures = 0;
 let catchUpFailures = 0;
 let catchUpRetryAt = 0;
@@ -260,6 +275,7 @@ export async function sync(): Promise<void> {
   // manual "Sync Now", online event) — concurrent runs race journal flushes and
   // watermark writes. The guard lives here so it covers direct callers too.
   if (inFlight || paused) return;
+  stopRunning = false;
   const run = runSync();
   inFlight = run;
   try {
@@ -273,7 +289,8 @@ export async function sync(): Promise<void> {
  * Replace the whole database in `work` with no sync running alongside it, which
  * could upload or snapshot half-replaced data. Syncs first, so that changes
  * waiting on other devices are replaced too instead of arriving afterwards.
- * Goes ahead when that sync fails or takes too long, so it works offline.
+ * Goes ahead when that sync fails, so it works offline, and stops it when it
+ * takes too long.
  */
 export async function withSyncPaused<T>(work: () => Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -282,6 +299,7 @@ export async function withSyncPaused<T>(work: () => Promise<T>): Promise<T> {
   clearTimeout(timer);
 
   paused = true;
+  stopRunning = inFlight !== null;
   try {
     return await work();
   } finally {
@@ -330,6 +348,10 @@ async function runSync(): Promise<void> {
       }
     }
   } catch (error) {
+    if (error instanceof SyncStoppedError) {
+      notifyStatusChange({ state: 'idle' });
+      return;
+    }
     // Auth error (session expired/revoked): clear token and stop — do not retry.
     // Match any 'auth'-kind error, not just 401, so a revoked-but-403 session
     // can't fall through to the generic branch and retry forever.
@@ -398,6 +420,7 @@ async function flushChanges(): Promise<void> {
 
     // Write journal file named by max seq
     const filePath = `${deviceId}/${String(maxSeq).padStart(10, '0')}.json`;
+    assertNotPaused();
     await backend.write(filePath, JSON.stringify(journal));
 
     // Mark changes as flushed in local DB
@@ -443,7 +466,7 @@ async function pullChanges(): Promise<PullResult> {
       totalApplied += result.applied;
       result.tables.forEach((t) => allTables.add(t));
     } catch (error) {
-      if (isSyncError(error) && error.kind === 'auth') throw error; // 401 → propagate to sync()
+      if (endsSync(error)) throw error; // 401 → propagate to sync()
       console.error(`[SyncEngine] Failed to pull from device ${remoteDevice}:`, error);
     }
   }
@@ -488,7 +511,7 @@ async function pullFromDevice(remoteDevice: string): Promise<PullResult> {
     try {
       content = await backend.readText(`${remoteDevice}/${fileName}`);
     } catch (error) {
-      if (isSyncError(error) && error.kind === 'auth') throw error; // 401 → propagate up
+      if (endsSync(error)) throw error; // 401 → propagate up
       // Stop here: applying a later file would move the watermark past this one,
       // and it would never be read again.
       console.error(`[SyncEngine] Failed to read journal ${fileName}, retrying next sync:`, error);
@@ -518,8 +541,10 @@ async function pullFromDevice(remoteDevice: string): Promise<PullResult> {
       }
 
       // Update watermark after processing each file
+      assertNotPaused();
       await setSyncWatermark(remoteDevice, fileSeq);
     } catch (error) {
+      if (endsSync(error)) throw error;
       console.error(`[SyncEngine] Failed to process journal ${fileName}:`, error);
       // Skip corrupted/partial files
     }
@@ -563,6 +588,7 @@ async function writeSnapshot(): Promise<void> {
     tables,
   };
 
+  assertNotPaused();
   const snapshotPath = `snapshots/${deviceId}_${maxSeq}.json`;
   await backend.write(snapshotPath, JSON.stringify(snapshot));
 
@@ -612,7 +638,8 @@ function snapshotRecordChange(
   };
 }
 
-function applyPendingChange(change: PendingChange): Promise<boolean> {
+async function applyPendingChange(change: PendingChange): Promise<boolean> {
+  assertNotPaused();
   return applyRemoteChange(
     change.table,
     change.op,
@@ -665,12 +692,13 @@ async function bootstrapFromSnapshot(remoteDevice: string): Promise<PullResult> 
     }
 
     // Set watermark to the snapshot's seq
+    assertNotPaused();
     await setSyncWatermark(remoteDevice, snapshot.atSeq);
 
     console.log(`[SyncEngine] Bootstrapped ${applied} records from ${remoteDevice} snapshot`);
     return { applied, tables };
   } catch (error) {
-    if (isSyncError(error) && error.kind === 'auth') throw error; // 401 → propagate up
+    if (endsSync(error)) throw error; // 401 → propagate up
     console.error(`[SyncEngine] Failed to load snapshot ${latestSnapshot}:`, error);
     return { applied: 0, tables: new Set() };
   }
@@ -721,7 +749,7 @@ async function catchUpNewTables(hadSyncHistory: boolean): Promise<PullResult> {
     resetCatchUpBackoff();
     console.log(`[SyncEngine] Caught up on ${[...pending].join(', ')}`);
   } catch (error) {
-    if (isSyncError(error) && error.kind === 'auth') throw error; // 401 → propagate to sync()
+    if (endsSync(error)) throw error; // 401 → propagate to sync()
     catchUpFailures++;
     const delay = Math.min(CATCH_UP_RETRY_BASE_MS * 2 ** (catchUpFailures - 1), CATCH_UP_RETRY_MAX_MS);
     catchUpRetryAt = Date.now() + delay;
@@ -898,6 +926,7 @@ async function compact(): Promise<void> {
     if (!entry.name.endsWith('.json') || entry.name === 'meta.json') continue;
     const fileSeq = parseInt(entry.name.replace('.json', ''), 10);
     if (!isNaN(fileSeq) && fileSeq <= lastSnapshotSeq) {
+      assertNotPaused();
       await backend.remove(`${deviceId}/${entry.name}`);
     }
   }
