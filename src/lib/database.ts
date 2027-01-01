@@ -29,6 +29,8 @@ import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types';
 export type { UserPreferences, ApiConfigRecord, OnboardingState, AutoBackupConfig } from '@/types';
 
 import { waitForTauriInternals } from './platform';
+import { CLEARED_TABLES, SNAPSHOT_TABLE_KEYS, SYNCED_TABLES, camelToSnakeTable } from './table-registry';
+import type { LoggedChange } from './sqlite-db';
 
 // Lazy-load sqlite-db module
 let sqliteModule: typeof import('./sqlite-db') | null = null;
@@ -855,9 +857,40 @@ export async function exportAllData(): Promise<DatabaseExportData> {
   return mod.sqliteExportAll();
 }
 
-export async function importAllData(data: DatabaseExportData): Promise<void> {
+/**
+ * Replace everything in the database with `data`, and log the difference so
+ * other devices end up the same: an upsert per row in `data`, and a delete per
+ * row that was here and is not in `data`. The changes are logged last, so a
+ * replace that fails partway never deletes anything on another device.
+ */
+export async function replaceAllData(data: DatabaseExportData): Promise<void> {
   const mod = await sqlite();
-  return mod.sqliteImportAll(data);
+
+  const previous: { table: string; id: string }[] = [];
+  for (const table of CLEARED_TABLES) {
+    if (!SYNCED_TABLES.has(table)) continue;
+    for (const id of await mod.sqliteGetRowIds(table)) previous.push({ table, id });
+  }
+
+  await mod.sqliteClearDatabase();
+  await mod.sqliteImportAll(data);
+
+  const upserts: LoggedChange[] = SNAPSHOT_TABLE_KEYS.flatMap((key) => {
+    const rows = (data[key as keyof DatabaseExportData] ?? []) as { id: string }[];
+    return rows.map((row): LoggedChange => ({
+      table: camelToSnakeTable(key), op: 'upsert', id: row.id, data: JSON.stringify(row),
+    }));
+  });
+  if (data.preferences) {
+    upserts.push({ table: 'preferences', op: 'upsert', id: 'main', data: JSON.stringify(data.preferences) });
+  }
+  // Table names hold no ':', so the key is unambiguous even for ids like "plan-1:1".
+  const kept = new Set(upserts.map((c) => `${c.table}:${c.id}`));
+  const deletes = previous
+    .filter(({ table, id }) => !kept.has(`${table}:${id}`))
+    .map((row): LoggedChange => ({ ...row, op: 'delete' }));
+
+  await mod.recordChanges([...upserts, ...deletes]);
 }
 
 // ============================================================================

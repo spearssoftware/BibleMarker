@@ -1829,6 +1829,40 @@ export async function recordChange(
   );
 }
 
+/** One change for recordChanges. `data` is the JSON row of an upsert. */
+export interface LoggedChange {
+  table: string;
+  op: 'upsert' | 'delete';
+  id: string;
+  data?: string;
+}
+
+/**
+ * Record many changes in one statement, so either all of them sync or none do.
+ */
+export async function recordChanges(changes: readonly LoggedChange[]): Promise<void> {
+  const synced = changes.filter((c) => SYNCED_TABLES.has(c.table));
+  if (synced.length === 0) return;
+
+  const db = await getSqliteDb();
+  const now = new Date().toISOString();
+  await db.execute(
+    `INSERT INTO change_log (table_name, op, row_id, data, updated_at, device_id, flushed)
+     SELECT json_extract(value, '$.table'), json_extract(value, '$.op'), json_extract(value, '$.id'),
+            json_extract(value, '$.data'), ?, ?, 0
+     FROM json_each(?)`,
+    [now, getDeviceId(), JSON.stringify(synced)]
+  );
+}
+
+/** The ids of every row in `tableName`, including rows whose data can't be parsed. */
+export async function sqliteGetRowIds(tableName: string): Promise<string[]> {
+  validateTableName(tableName);
+  const db = await getSqliteDb();
+  const rows = await db.select<{ id: string }[]>(`SELECT id FROM ${tableName}`);
+  return rows.map((row) => row.id);
+}
+
 /**
  * Get unflushed changes from the change_log.
  */

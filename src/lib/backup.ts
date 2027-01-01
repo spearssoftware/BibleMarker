@@ -7,7 +7,8 @@
  * - Traditional download/upload fallback (for browsers without API support)
  */
 
-import { exportAllData, importAllData, clearDatabase as clearAllDatabases, type UserPreferences } from './database';
+import { exportAllData, replaceAllData, type UserPreferences } from './database';
+import { withSyncPaused } from './sync-engine';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { isTauri, isIOS } from './platform';
@@ -531,8 +532,8 @@ export function normalizeImportedPresetMarking(preset: MarkingPreset, backupVers
 }
 
 /**
- * Restore data from backup to database (replaces all existing data)
- * Routes to the correct backend (SQLite on native, IndexedDB on web)
+ * Restore data from backup to database (replaces all existing data, here and
+ * on every device this one syncs with)
  */
 export async function restoreBackup(backup: BackupData): Promise<void> {
   try {
@@ -685,20 +686,7 @@ export async function restoreBackup(backup: BackupData): Promise<void> {
       validatedReadingPlanChapters = valid;
     }
 
-    // --- Create safety backup before clearing database ---
-    try {
-      const { performBackup } = await import('./autoBackup');
-      await performBackup();
-      console.log('[Restore] Safety backup created before restore');
-    } catch (backupError) {
-      console.warn('[Restore] Failed to create safety backup (proceeding with restore):', backupError);
-    }
-
-    // --- Clear and import via database abstraction (routes to correct backend) ---
-
-    await clearAllDatabases();
-
-    await importAllData({
+    const restored = {
       annotations: validatedAnnotations,
       sectionHeadings: validatedHeadings,
       chapterTitles: validatedTitles,
@@ -719,6 +707,19 @@ export async function restoreBackup(backup: BackupData): Promise<void> {
       readingPlanDays: validatedReadingPlanDays,
       readingPlanChapters: validatedReadingPlanChapters,
       preferences: backup.data.preferences || null,
+    };
+
+    await withSyncPaused(async () => {
+      // --- Create safety backup before replacing the data ---
+      try {
+        const { performBackup } = await import('./autoBackup');
+        await performBackup();
+        console.log('[Restore] Safety backup created before restore');
+      } catch (backupError) {
+        console.warn('[Restore] Failed to create safety backup (proceeding with restore):', backupError);
+      }
+
+      await replaceAllData(restored);
     });
 
     // Restore cached chapters if present (cache is not part of the main abstraction)

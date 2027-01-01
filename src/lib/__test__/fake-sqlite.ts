@@ -83,6 +83,17 @@ class FakeDatabase {
       return { rowsAffected: 1, lastInsertId: 0 };
     }
 
+    if (/^INSERT INTO change_log .* FROM json_each\(\?\)$/.test(text)) {
+      const [updated_at, device_id, json] = params;
+      for (const change of JSON.parse(String(json)) as { table: string; op: string; id: string; data?: string }[]) {
+        this.store.changeLog.push({
+          seq: this.store.changeLog.length + 1, flushed: 0, updated_at, device_id,
+          table_name: change.table, op: change.op, row_id: change.id, data: change.data ?? null,
+        });
+      }
+      return { rowsAffected: 1, lastInsertId: 0 };
+    }
+
     const remove = /^DELETE FROM (\w+)(?: WHERE id = \?)?$/.exec(text);
     if (remove) {
       const rows = tableRows(this.store, remove[1]);

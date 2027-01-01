@@ -462,6 +462,7 @@ describe('catch-up on newly known synced tables', () => {
     applied: [] as string[],
     watermarkWrites: [] as string[],
     maxSeq: 0,
+    unflushed: [] as { seq: number; data: string }[],
   }
 
   const journal = (device: string, entries: object[]) => JSON.stringify({ version: 1, device, entries })
@@ -513,8 +514,10 @@ describe('catch-up on newly known synced tables', () => {
     vi.doMock('./sqlite-db', () => ({
       getSqliteDb: vi.fn().mockResolvedValue({ select: vi.fn(async () => [{ max_seq: local.maxSeq }]) }),
       getDeviceId: vi.fn().mockReturnValue(OWN),
-      getUnflushedChanges: vi.fn().mockResolvedValue([]),
-      markChangesFlushed: vi.fn(),
+      getUnflushedChanges: vi.fn(async () => [...local.unflushed]),
+      markChangesFlushed: vi.fn(async (upTo: number) => {
+        local.unflushed = local.unflushed.filter((c) => c.seq > upTo)
+      }),
       pruneChangeLog: vi.fn(),
       sqliteExportAll: vi.fn().mockResolvedValue({}),
       getSyncWatermark: vi.fn(async (d: string) => local.watermarks.get(d) ?? 0),
@@ -562,6 +565,7 @@ describe('catch-up on newly known synced tables', () => {
     local.applied = []
     local.watermarkWrites = []
     local.maxSeq = 0
+    local.unflushed = []
     local.config.set('caught_up_tables', JSON.stringify(LEGACY))
     vi.stubGlobal('window', { dispatchEvent: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() })
     vi.spyOn(console, 'log').mockImplementation(() => {})
@@ -905,6 +909,75 @@ describe('catch-up on newly known synced tables', () => {
         `snapshots/${PEER}_7.json`,
         `snapshots/${OWN}_120.json`,
       ])
+    })
+  })
+  describe('restoring a backup', () => {
+    const big = (seq: number) => ({
+      seq, updated_at: ann.updatedAt, device_id: OWN, table_name: 'annotations', op: 'upsert',
+      row_id: `b${seq}`, data: JSON.stringify({ id: `b${seq}`, text: 'x'.repeat(2_000_000) }),
+    })
+    const ownJournals = () => [...remote.files.keys()]
+      .filter((key) => key.startsWith(`${OWN}/0`) && !key.endsWith('0000000001.json'))
+
+    it('splits a large upload into files the server accepts, losing no change', async () => {
+      local.unflushed = [2, 3, 4, 5, 6].map(big)
+
+      const engine = await launch(LEGACY)
+      await engine.disableSync()
+
+      expect(ownJournals()).toEqual([3, 5, 6].map((seq) => `${OWN}/${String(seq).padStart(10, '0')}.json`))
+      const sent = ownJournals().flatMap((key) => JSON.parse(remote.files.get(key)!).entries as { seq: number }[])
+      expect(sent.map((e) => e.seq)).toEqual([2, 3, 4, 5, 6])
+      expect(local.unflushed).toEqual([])
+    })
+
+    it('does not skip a journal it could not read when a later one is readable', async () => {
+      remote.files.set(`${PEER}/0000000004.json`, journal(PEER, [entry(4, ann.updatedAt, 'annotations', { id: 'a4' })]))
+      remote.failReadOnce = `${PEER}/0000000003.json`
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      const engine = await launch(LEGACY)
+      expect(local.rows.size).toBe(0)
+      await engine.sync()
+      await engine.disableSync()
+
+      expect([...local.rows.keys()].sort()).toEqual(['annotations:a1', 'annotations:a4'])
+    })
+
+    it('pulls what is waiting first, then holds off every sync until the work is done', async () => {
+      const engine = await launch(LEGACY)
+      remote.files.set(`${PEER}/0000000004.json`, journal(PEER, [entry(4, ann.updatedAt, 'annotations', { id: 'a4' })]))
+
+      await engine.withSyncPaused(async () => {
+        expect(local.rows.has('annotations:a4')).toBe(true)
+        remote.listed = []
+        await engine.sync()
+        expect(remote.listed).toEqual([])
+      })
+      await engine.sync()
+      expect(remote.listed).not.toEqual([])
+
+      await expect(engine.withSyncPaused(async () => { throw new Error('restore failed') })).rejects.toThrow('restore failed')
+      remote.listed = []
+      await engine.sync()
+      expect(remote.listed).not.toEqual([])
+      await engine.disableSync()
+    })
+
+    it('goes ahead when the sync before it never finishes', async () => {
+      const engine = await launch(LEGACY)
+      vi.useFakeTimers()
+      const { invoke } = await import('@tauri-apps/api/core')
+      vi.mocked(invoke).mockImplementation(() => new Promise(() => {}))
+      const work = vi.fn().mockResolvedValue('done')
+
+      const result = engine.withSyncPaused(work)
+      await vi.advanceTimersByTimeAsync(14_000)
+      expect(work).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1_000)
+
+      await expect(result).resolves.toBe('done')
+      await engine.disableSync()
     })
   })
 })

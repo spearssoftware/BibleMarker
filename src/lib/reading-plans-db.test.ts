@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types';
 import { createFakeStore, tableRows } from './__test__/fake-sqlite';
 import type { FakeStore } from './__test__/fake-sqlite';
@@ -76,6 +76,10 @@ const chapterRow = (planId: string, chapter: number): ReadingPlanChapter => ({
 });
 
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
+
+beforeEach(() => {
+  vi.stubGlobal('window', { ...globalThis.window, dispatchEvent: vi.fn() });
+});
 
 describe('reading plan sync', () => {
   it('keeps both day rows when two devices complete different days of one plan', async () => {
@@ -165,7 +169,7 @@ describe('reading plan export and import', () => {
 
     const target = await openDevice('device-b');
     expect(await target.db.getAllReadingPlans()).toEqual([]);
-    await target.db.importAllData(exported);
+    await target.db.replaceAllData(exported);
 
     expect(await target.db.getAllReadingPlans()).toEqual(JSON.parse(JSON.stringify([plan('p')])));
     expect(await target.db.getAllReadingPlanChapters()).toEqual(JSON.parse(JSON.stringify([chapterRow('p', 3)])));
@@ -175,9 +179,65 @@ describe('reading plan export and import', () => {
   });
 });
 
+describe('replacing all data, as restoring a backup does', () => {
+  it('leaves the other device with the same rows: restored, reverted and removed', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    await a.db.saveReadingPlan(plan('kept'));
+    await a.db.saveReadingPlan(plan('lost'));
+    await a.db.saveReadingPlanChapter(chapterRow('kept', 1));
+    const backup = await a.db.exportAllData();
+
+    await a.db.saveReadingPlan({ ...plan('kept'), days: 99 });
+    await a.db.deleteReadingPlan('lost');
+    await a.db.saveReadingPlan(plan('newer'));
+    await a.db.saveReadingPlanDay(dayRow('newer', 1));
+    await deliver(a, b);
+    expect(ids(await b.db.getAllReadingPlans())).toEqual(['kept', 'newer']);
+    await a.sqlite.markChangesFlushed(a.store.changeLog.length);
+
+    await a.db.replaceAllData(backup);
+    await deliver(a, b);
+
+    for (const { db } of [a, b]) {
+      const plans = await db.getAllReadingPlans();
+      expect(plans.map((p) => `${p.id} ${p.days}`).sort()).toEqual(['kept 21', 'lost 21']);
+      expect(await db.getAllReadingPlanDays()).toEqual([]);
+      expect(ids(await db.getAllReadingPlanChapters())).toEqual(['kept:John:1']);
+    }
+  });
+
+  it('logs every synced table and the preferences, and never deletes those', async () => {
+    const device = await openDevice('device-a');
+    const { SNAPSHOT_TABLE_KEYS, camelToSnakeTable } = await import('./table-registry');
+    const row = { id: 'x', createdAt: at, updatedAt: at, variants: [] };
+    const full = Object.fromEntries(SNAPSHOT_TABLE_KEYS.map((key) => [key, [row]]));
+    const logged = () => device.store.changeLog.filter((c) => c.flushed === 0).map((c) => `${c.op} ${c.table_name}`).sort();
+    const tables = SNAPSHOT_TABLE_KEYS.map(camelToSnakeTable);
+
+    await device.db.replaceAllData({ ...full, preferences: { id: 'main' } } as never);
+    expect(logged()).toEqual([...tables, 'preferences'].map((t) => `upsert ${t}`).sort());
+
+    await device.sqlite.markChangesFlushed(device.store.changeLog.length);
+    const empty = Object.fromEntries(SNAPSHOT_TABLE_KEYS.map((key) => [key, []]));
+    await device.db.replaceAllData({ ...empty, preferences: null } as never);
+    expect(logged()).toEqual(tables.map((t) => `delete ${t}`).sort());
+  });
+
+  it('logs nothing when the import fails, so other devices keep their data', async () => {
+    const device = await openDevice('device-a');
+    await device.db.saveReadingPlan(plan('p'));
+    const before = device.store.changeLog.length;
+    const broken = { ...(await device.db.exportAllData()), notes: null };
+
+    await expect(device.db.replaceAllData(broken as never)).rejects.toThrow();
+
+    expect(device.store.changeLog).toHaveLength(before);
+  });
+});
+
 describe('clear database', () => {
   it('empties both reading plan tables', async () => {
-    vi.stubGlobal('window', { ...globalThis.window, dispatchEvent: vi.fn() });
     const device = await openDevice('device-a');
     await device.db.saveReadingPlan(plan('p'));
     await device.db.saveReadingPlanDay(dayRow('p', 1));

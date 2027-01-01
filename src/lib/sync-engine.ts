@@ -102,6 +102,15 @@ const FLUSH_INTERVAL_MS = 30_000;
 /** Backoff intervals for repeated failures: 30s → 1m → 5m */
 const BACKOFF_INTERVALS_MS = [30_000, 60_000, 300_000];
 
+/**
+ * Largest journal file, in characters of row data. At most 3 bytes each in
+ * UTF-8, which stays under the 25 MB the sync server accepts per file.
+ */
+const MAX_JOURNAL_CHARS = 5_000_000;
+
+/** How long withSyncPaused waits for a sync that may be stuck on a dead connection. */
+const PAUSE_WAIT_MS = 15_000;
+
 /** Compaction threshold: compact when journal files exceed this count per device */
 const COMPACTION_THRESHOLD = 100;
 
@@ -112,7 +121,9 @@ const CATCH_UP_RETRY_MAX_MS = 3_600_000;
 let backend: StorageBackend | null = null;
 let deviceId: string = '';
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
-let inFlight = false;
+/** The running sync, if any. */
+let inFlight: Promise<void> | null = null;
+let paused = false;
 let consecutiveFailures = 0;
 let catchUpFailures = 0;
 let catchUpRetryAt = 0;
@@ -184,7 +195,7 @@ export async function configureHttpBackend(): Promise<void> {
 async function activateHttpBackend({ snapshot }: { snapshot: boolean }): Promise<void> {
   stopFlushTimer();
   stopOnlineListener();
-  inFlight = false;
+  inFlight = null;
   consecutiveFailures = 0;
   resetCatchUpBackoff();
   backend = new HttpStorageBackend();
@@ -210,7 +221,7 @@ async function activateHttpBackend({ snapshot }: { snapshot: boolean }): Promise
 export async function disableSync(): Promise<void> {
   stopFlushTimer();
   stopOnlineListener();
-  inFlight = false;
+  inFlight = null;
   consecutiveFailures = 0;
   resetCatchUpBackoff();
   backend = null;
@@ -248,9 +259,37 @@ export async function sync(): Promise<void> {
   // Guard against overlapping runs from any caller (timer tick, initial sync,
   // manual "Sync Now", online event) — concurrent runs race journal flushes and
   // watermark writes. The guard lives here so it covers direct callers too.
-  if (inFlight) return;
-  inFlight = true;
+  if (inFlight || paused) return;
+  const run = runSync();
+  inFlight = run;
+  try {
+    await run;
+  } finally {
+    if (inFlight === run) inFlight = null;
+  }
+}
 
+/**
+ * Replace the whole database in `work` with no sync running alongside it, which
+ * could upload or snapshot half-replaced data. Syncs first, so that changes
+ * waiting on other devices are replaced too instead of arriving afterwards.
+ * Goes ahead when that sync fails or takes too long, so it works offline.
+ */
+export async function withSyncPaused<T>(work: () => Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => { timer = setTimeout(resolve, PAUSE_WAIT_MS); });
+  await Promise.race([inFlight ?? sync(), timeout]);
+  clearTimeout(timer);
+
+  paused = true;
+  try {
+    return await work();
+  } finally {
+    paused = false;
+  }
+}
+
+async function runSync(): Promise<void> {
   try {
     notifyStatusChange({ state: 'syncing' });
 
@@ -320,8 +359,6 @@ export async function sync(): Promise<void> {
       state: 'error',
       error: error instanceof Error ? error.message : String(error),
     });
-  } finally {
-    inFlight = false;
   }
 }
 
@@ -348,27 +385,33 @@ async function flushChanges(): Promise<void> {
     data: c.data ? JSON.parse(c.data) : undefined,
   }));
 
-  const maxSeq = changes[changes.length - 1].seq;
+  // One file unless there is a lot to send, e.g. after restoring a backup.
+  let start = 0;
+  let chars = 0;
+  for (let i = 0; i < changes.length; i++) {
+    chars += changes[i].data?.length ?? 0;
+    const next = changes[i + 1];
+    if (next && chars + (next.data?.length ?? 0) <= MAX_JOURNAL_CHARS) continue;
 
-  const journal: JournalFile = {
-    version: 1,
-    device: deviceId,
-    entries,
-  };
+    const maxSeq = changes[i].seq;
+    const journal: JournalFile = { version: 1, device: deviceId, entries: entries.slice(start, i + 1) };
 
-  // Write journal file named by max seq
-  const filePath = `${deviceId}/${String(maxSeq).padStart(10, '0')}.json`;
+    // Write journal file named by max seq
+    const filePath = `${deviceId}/${String(maxSeq).padStart(10, '0')}.json`;
+    await backend.write(filePath, JSON.stringify(journal));
 
-  await backend.write(filePath, JSON.stringify(journal));
+    // Mark changes as flushed in local DB
+    await markChangesFlushed(maxSeq);
 
-  // Mark changes as flushed in local DB
-  await markChangesFlushed(maxSeq);
+    console.log(`[SyncEngine] Flushed ${journal.entries.length} changes to ${filePath}`);
+    start = i + 1;
+    chars = 0;
+  }
 
   // Update device meta
-  await writeDeviceMeta(maxSeq);
+  await writeDeviceMeta(changes[changes.length - 1].seq);
 
   notifyStatusChange({ pendingChanges: 0 });
-  console.log(`[SyncEngine] Flushed ${entries.length} changes to ${filePath}`);
 }
 
 // ============================================================================
@@ -441,9 +484,19 @@ async function pullFromDevice(remoteDevice: string): Promise<PullResult> {
     const fileSeq = parseInt(fileName.replace('.json', ''), 10);
     if (isNaN(fileSeq) || fileSeq <= watermark) continue;
 
+    let content: string | null;
     try {
-      const content = await backend.readText(`${remoteDevice}/${fileName}`);
-      if (content === null) continue; // vanished since listing — retry next sync
+      content = await backend.readText(`${remoteDevice}/${fileName}`);
+    } catch (error) {
+      if (isSyncError(error) && error.kind === 'auth') throw error; // 401 → propagate up
+      // Stop here: applying a later file would move the watermark past this one,
+      // and it would never be read again.
+      console.error(`[SyncEngine] Failed to read journal ${fileName}, retrying next sync:`, error);
+      break;
+    }
+    if (content === null) continue; // vanished since listing — retry next sync
+
+    try {
       const journal = JSON.parse(content) as JournalFile;
 
       if (journal.version !== 1) {
@@ -467,9 +520,8 @@ async function pullFromDevice(remoteDevice: string): Promise<PullResult> {
       // Update watermark after processing each file
       await setSyncWatermark(remoteDevice, fileSeq);
     } catch (error) {
-      if (isSyncError(error) && error.kind === 'auth') throw error; // 401 → propagate up
       console.error(`[SyncEngine] Failed to process journal ${fileName}:`, error);
-      // Skip corrupted/partial files, will retry on next sync
+      // Skip corrupted/partial files
     }
   }
 

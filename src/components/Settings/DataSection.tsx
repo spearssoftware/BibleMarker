@@ -46,6 +46,10 @@ import { usePreferencesStore } from '@/stores/preferencesStore';
 
 const PRIVACY_URL = 'https://biblemarker.app/privacy/';
 
+/** Said before a restore when this device is signed in to sync. */
+const RESTORE_SYNC_NOTICE =
+  'Sync is on, so your other devices will get this backup too. Anything that isn’t in the backup will be removed from them.';
+
 const DATA_TYPE_LABELS: Record<string, string> = {
   preferences: 'Settings & Preferences',
   annotations: 'Annotations',
@@ -165,6 +169,8 @@ export function DataSection() {
   useEffect(() => {
     getSignedInAccount().then(setSignedInAccount).catch(() => setSignedInAccount(null));
   }, [isAuthExpired]);
+
+  const restoreSyncs = signedInAccount !== null && syncStatus !== null && syncStatus.state !== 'disabled';
 
   async function handleRequestSignInCode() {
     if (!signInEmail.trim()) return;
@@ -511,7 +517,7 @@ export function DataSection() {
   const handleRestoreStoredBackup = async (id: string) => {
     if (!(await confirmDialog({
       title: 'Restore backup',
-      message: 'Restore this backup? This will replace your current data with the snapshot from that time.',
+      message: `Restore this backup? This will replace your current data with the snapshot from that time.${restoreSyncs ? ` ${RESTORE_SYNC_NOTICE}` : ''}`,
       confirmLabel: 'Restore',
     }))) {
       return;
@@ -792,9 +798,9 @@ export function DataSection() {
                 <Notice tone="warning" className="mt-3">
                   This will replace all your existing data. This action cannot be undone.
                 </Notice>
-                {syncStatus && syncStatus.state !== 'disabled' && (
+                {restoreSyncs && (
                   <div className="mt-2 p-3 bg-scripture-surface border border-scripture-border/50 rounded-lg text-scripture-muted text-sm">
-                    Sync is enabled — restoring will sync the restored data to all your connected devices.
+                    {RESTORE_SYNC_NOTICE}
                   </div>
                 )}
               </div>
