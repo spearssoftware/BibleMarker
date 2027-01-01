@@ -1984,6 +1984,10 @@ export async function setSyncConfig(key: string, value: string): Promise<void> {
 /**
  * Apply a remote change from another device's journal.
  * Uses newest-wins conflict resolution based on updated_at.
+ *
+ * `fromJournal` says `remoteUpdatedAt` is when the change was made. A snapshot
+ * row only carries the row's own date, which a restore leaves as it was, so it
+ * can't be compared with a deletion made here.
  */
 export async function applyRemoteChange(
   tableName: string,
@@ -1991,7 +1995,8 @@ export async function applyRemoteChange(
   rowId: string,
   data: string | null,
   remoteUpdatedAt: string,
-  remoteDeviceId: string
+  remoteDeviceId: string,
+  fromJournal = false
 ): Promise<boolean> {
   validateTableName(tableName);
   const db = await getSqliteDb();
@@ -2022,7 +2027,7 @@ export async function applyRemoteChange(
 
   // A row deleted here leaves nothing to compare with, so an edit made on
   // another device before that delete would bring it back on this device only.
-  if (existing.length === 0) {
+  if (fromJournal && existing.length === 0) {
     const deleted = await db.select<{ seq: number }[]>(
       `SELECT seq FROM change_log
        WHERE op = 'delete' AND table_name = ? AND row_id = ? AND updated_at > ? LIMIT 1`,

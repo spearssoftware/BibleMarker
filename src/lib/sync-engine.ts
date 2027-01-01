@@ -211,6 +211,7 @@ async function activateHttpBackend({ snapshot }: { snapshot: boolean }): Promise
   stopFlushTimer();
   stopOnlineListener();
   inFlight = null;
+  stopRunning = false;
   consecutiveFailures = 0;
   resetCatchUpBackoff();
   backend = new HttpStorageBackend();
@@ -532,7 +533,7 @@ async function pullFromDevice(remoteDevice: string): Promise<PullResult> {
         if (!SYNCED_TABLES.has(entry.table)) continue;
         if (entry.op !== 'upsert' && entry.op !== 'delete') continue;
 
-        const wasApplied = await applyPendingChange(entry);
+        const wasApplied = await applyPendingChange(entry, true);
 
         if (wasApplied) {
           applied++;
@@ -638,7 +639,7 @@ function snapshotRecordChange(
   };
 }
 
-async function applyPendingChange(change: PendingChange): Promise<boolean> {
+async function applyPendingChange(change: PendingChange, fromJournal = false): Promise<boolean> {
   assertNotPaused();
   return applyRemoteChange(
     change.table,
@@ -646,7 +647,8 @@ async function applyPendingChange(change: PendingChange): Promise<boolean> {
     change.id,
     change.data ? JSON.stringify(change.data) : null,
     change.ts,
-    change.device
+    change.device,
+    fromJournal
   );
 }
 

@@ -857,10 +857,11 @@ export async function exportAllData(): Promise<DatabaseExportData> {
   return mod.sqliteExportAll();
 }
 
-/** Whether this device has ever received changes from another one. */
+/** Whether this device has ever received changes from another one, or sent any. */
 export async function hasSyncHistory(): Promise<boolean> {
   const mod = await sqlite();
-  return mod.hasSyncWatermarks();
+  // The sync engine sets device_created_at on its first upload.
+  return (await mod.hasSyncWatermarks()) || (await mod.getSyncConfig('device_created_at')) !== null;
 }
 
 /**
@@ -894,6 +895,16 @@ export async function replaceAllData(
   }
   await mod.setSyncConfig(REPLACED_ROWS_CONFIG_KEY, JSON.stringify([...previous]));
 
+
+  const inSource = new Set<string>();
+  for (const key of SNAPSHOT_TABLE_KEYS) {
+    const rows = source[key as keyof DatabaseExportData];
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows as ({ id?: string } | null)[]) {
+      if (row?.id) inSource.add(rowKey(camelToSnakeTable(key), row.id));
+    }
+  }
+
   await mod.sqliteClearDatabase();
   await mod.sqliteImportAll(data);
 
@@ -907,13 +918,7 @@ export async function replaceAllData(
     upserts.push({ table: 'preferences', op: 'upsert', id: 'main', data: JSON.stringify(data.preferences) });
   }
 
-  for (const key of SNAPSHOT_TABLE_KEYS) {
-    const rows = (source[key as keyof DatabaseExportData] ?? []) as ({ id?: string } | null)[];
-    for (const row of rows) {
-      if (row?.id) previous.delete(rowKey(camelToSnakeTable(key), row.id));
-    }
-  }
-  const deletes = [...previous].map((key): LoggedChange => {
+  const deletes = [...previous].filter((key) => !inSource.has(key)).map((key): LoggedChange => {
     const split = key.indexOf(':');
     return { table: key.slice(0, split), op: 'delete', id: key.slice(split + 1) };
   });

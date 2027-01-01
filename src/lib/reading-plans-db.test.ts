@@ -43,7 +43,7 @@ async function deliver(from: Device, to: Device): Promise<void> {
   for (const change of await from.sqlite.getUnflushedChanges()) {
     await to.sqlite.applyRemoteChange(
       change.table_name, change.op as 'upsert' | 'delete', change.row_id,
-      change.data, change.updated_at, change.device_id
+      change.data, change.updated_at, change.device_id, true
     );
   }
 }
@@ -240,6 +240,32 @@ describe('replacing all data, as restoring a backup does', () => {
     await deliver(a, b);
 
     for (const { db } of [a, b]) expect(await db.getAllReadingPlans()).toEqual([]);
+  });
+
+  it('accepts a restored row from a snapshot, which carries its old date, after deleting it here', async () => {
+    const device = await openDevice('device-a');
+    await device.db.saveReadingPlan(plan('p'));
+    await device.db.deleteReadingPlan('p');
+    const apply = (fromJournal: boolean) => device.sqlite.applyRemoteChange(
+      'reading_plans', 'upsert', 'p', JSON.stringify(plan('p')), at.toISOString(), 'device-b', fromJournal
+    );
+
+    expect(await apply(true)).toBe(false);
+    expect(await apply(false)).toBe(true);
+    expect(ids(await device.db.getAllReadingPlans())).toEqual(['p']);
+  });
+
+  it('knows a device has synced once it has sent or received changes', async () => {
+    const device = await openDevice('device-a');
+    expect(await device.db.hasSyncHistory()).toBe(false);
+    await device.sqlite.setSyncConfig('device_created_at', at.toISOString());
+    expect(await device.db.hasSyncHistory()).toBe(true);
+  });
+
+  it('restores when an optional table in the backup is not a list', async () => {
+    const device = await openDevice('device-a');
+    const data = await device.db.exportAllData();
+    await expect(device.db.replaceAllData(data, { ...data, entityNotes: {} })).resolves.toBeUndefined();
   });
 
   it('still removes rows elsewhere when a failed attempt is tried again', async () => {
