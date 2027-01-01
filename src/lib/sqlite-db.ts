@@ -1829,6 +1829,40 @@ export async function recordChange(
   );
 }
 
+/** One change for recordChanges. `data` is the JSON row of an upsert. */
+export interface LoggedChange {
+  table: string;
+  op: 'upsert' | 'delete';
+  id: string;
+  data?: string;
+}
+
+/**
+ * Record many changes in one statement, so either all of them sync or none do.
+ */
+export async function recordChanges(changes: readonly LoggedChange[]): Promise<void> {
+  const synced = changes.filter((c) => SYNCED_TABLES.has(c.table));
+  if (synced.length === 0) return;
+
+  const db = await getSqliteDb();
+  const now = new Date().toISOString();
+  await db.execute(
+    `INSERT INTO change_log (table_name, op, row_id, data, updated_at, device_id, flushed)
+     SELECT json_extract(value, '$.table'), json_extract(value, '$.op'), json_extract(value, '$.id'),
+            json_extract(value, '$.data'), ?, ?, 0
+     FROM json_each(?)`,
+    [now, getDeviceId(), JSON.stringify(synced)]
+  );
+}
+
+/** The ids of every row in `tableName`, including rows whose data can't be parsed. */
+export async function sqliteGetRowIds(tableName: string): Promise<string[]> {
+  validateTableName(tableName);
+  const db = await getSqliteDb();
+  const rows = await db.select<{ id: string }[]>(`SELECT id FROM ${tableName}`);
+  return rows.map((row) => row.id);
+}
+
 /**
  * Get unflushed changes from the change_log.
  */
@@ -1950,6 +1984,10 @@ export async function setSyncConfig(key: string, value: string): Promise<void> {
 /**
  * Apply a remote change from another device's journal.
  * Uses newest-wins conflict resolution based on updated_at.
+ *
+ * `fromJournal` says `remoteUpdatedAt` is when the change was made. A snapshot
+ * row only carries the row's own date, which a restore leaves as it was, so it
+ * can't be compared with a deletion made here.
  */
 export async function applyRemoteChange(
   tableName: string,
@@ -1957,7 +1995,8 @@ export async function applyRemoteChange(
   rowId: string,
   data: string | null,
   remoteUpdatedAt: string,
-  remoteDeviceId: string
+  remoteDeviceId: string,
+  fromJournal = false
 ): Promise<boolean> {
   validateTableName(tableName);
   const db = await getSqliteDb();
@@ -1985,6 +2024,17 @@ export async function applyRemoteChange(
   }
 
   if (!data) return false;
+
+  // A row deleted here leaves nothing to compare with, so an edit made on
+  // another device before that delete would bring it back on this device only.
+  if (fromJournal && existing.length === 0) {
+    const deleted = await db.select<{ seq: number }[]>(
+      `SELECT seq FROM change_log
+       WHERE op = 'delete' AND table_name = ? AND row_id = ? AND updated_at > ? LIMIT 1`,
+      [tableName, rowId, remoteUpdatedAt]
+    );
+    if (deleted.length > 0) return false;
+  }
 
   // Apply based on table type
   if (tableName === 'preferences') {

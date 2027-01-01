@@ -29,6 +29,8 @@ import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types';
 export type { UserPreferences, ApiConfigRecord, OnboardingState, AutoBackupConfig } from '@/types';
 
 import { waitForTauriInternals } from './platform';
+import { CLEARED_TABLES, SNAPSHOT_TABLE_KEYS, SYNCED_TABLES, camelToSnakeTable } from './table-registry';
+import type { LoggedChange } from './sqlite-db';
 
 // Lazy-load sqlite-db module
 let sqliteModule: typeof import('./sqlite-db') | null = null;
@@ -855,9 +857,73 @@ export async function exportAllData(): Promise<DatabaseExportData> {
   return mod.sqliteExportAll();
 }
 
-export async function importAllData(data: DatabaseExportData): Promise<void> {
+/** Whether this device has ever received changes from another one, or sent any. */
+export async function hasSyncHistory(): Promise<boolean> {
   const mod = await sqlite();
-  return mod.sqliteImportAll(data);
+  // The sync engine sets device_created_at on its first upload.
+  return (await mod.hasSyncWatermarks()) || (await mod.getSyncConfig('device_created_at')) !== null;
+}
+
+/**
+ * sync_config key for the rows a replace set out to remove, kept until it has
+ * logged its changes. After a failed attempt the tables no longer show them.
+ */
+const REPLACED_ROWS_CONFIG_KEY = 'replaced_rows';
+
+/**
+ * Replace everything in the database with `data`, and log the difference so
+ * other devices end up the same: an upsert per row in `data`, and a delete per
+ * row that was here and is not in `source`. The changes are logged last, so a
+ * replace that fails partway never deletes anything on another device.
+ *
+ * `source` is what `data` was read from. Rows in it that are not in `data`
+ * could not be read by this version, so other devices keep theirs.
+ */
+export async function replaceAllData(
+  data: DatabaseExportData,
+  source: { [K in keyof DatabaseExportData]?: unknown } = data
+): Promise<void> {
+  const mod = await sqlite();
+  // Table names hold no ':', so the key is unambiguous even for ids like "plan-1:1".
+  const rowKey = (table: string, id: string) => `${table}:${id}`;
+
+  const unfinished = await mod.getSyncConfig(REPLACED_ROWS_CONFIG_KEY);
+  const previous = new Set<string>(unfinished ? (JSON.parse(unfinished) as string[]) : []);
+  for (const table of CLEARED_TABLES) {
+    if (!SYNCED_TABLES.has(table)) continue;
+    for (const id of await mod.sqliteGetRowIds(table)) previous.add(rowKey(table, id));
+  }
+  await mod.setSyncConfig(REPLACED_ROWS_CONFIG_KEY, JSON.stringify([...previous]));
+
+  const inSource = new Set<string>();
+  for (const key of SNAPSHOT_TABLE_KEYS) {
+    const rows = source[key as keyof DatabaseExportData];
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows as ({ id?: string } | null)[]) {
+      if (row?.id) inSource.add(rowKey(camelToSnakeTable(key), row.id));
+    }
+  }
+
+  await mod.sqliteClearDatabase();
+  await mod.sqliteImportAll(data);
+
+  const upserts: LoggedChange[] = SNAPSHOT_TABLE_KEYS.flatMap((key) => {
+    const rows = (data[key as keyof DatabaseExportData] ?? []) as { id: string }[];
+    return rows.map((row): LoggedChange => ({
+      table: camelToSnakeTable(key), op: 'upsert', id: row.id, data: JSON.stringify(row),
+    }));
+  });
+  if (data.preferences) {
+    upserts.push({ table: 'preferences', op: 'upsert', id: 'main', data: JSON.stringify(data.preferences) });
+  }
+
+  const deletes = [...previous].filter((key) => !inSource.has(key)).map((key): LoggedChange => {
+    const split = key.indexOf(':');
+    return { table: key.slice(0, split), op: 'delete', id: key.slice(split + 1) };
+  });
+
+  await mod.recordChanges([...upserts, ...deletes]);
+  await mod.setSyncConfig(REPLACED_ROWS_CONFIG_KEY, '[]');
 }
 
 // ============================================================================

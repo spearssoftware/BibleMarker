@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReadingPlan, ReadingPlanChapter, ReadingPlanDay } from '@/types';
 import { createFakeStore, tableRows } from './__test__/fake-sqlite';
 import type { FakeStore } from './__test__/fake-sqlite';
@@ -34,6 +34,8 @@ async function openDevice(deviceId: string, store = createFakeStore(deviceId)): 
   const db = await import('./database');
   const sqlite = await import('./sqlite-db');
   await sqlite.getSqliteDb();
+  // database.ts imports sqlite-db on first use; do that before the next device resets the modules.
+  await db.getSyncDiagnostics();
   return { store, db, sqlite };
 }
 
@@ -41,7 +43,7 @@ async function deliver(from: Device, to: Device): Promise<void> {
   for (const change of await from.sqlite.getUnflushedChanges()) {
     await to.sqlite.applyRemoteChange(
       change.table_name, change.op as 'upsert' | 'delete', change.row_id,
-      change.data, change.updated_at, change.device_id
+      change.data, change.updated_at, change.device_id, true
     );
   }
 }
@@ -76,6 +78,10 @@ const chapterRow = (planId: string, chapter: number): ReadingPlanChapter => ({
 });
 
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
+
+beforeEach(() => {
+  vi.stubGlobal('window', { ...globalThis.window, dispatchEvent: vi.fn() });
+});
 
 describe('reading plan sync', () => {
   it('keeps both day rows when two devices complete different days of one plan', async () => {
@@ -165,7 +171,7 @@ describe('reading plan export and import', () => {
 
     const target = await openDevice('device-b');
     expect(await target.db.getAllReadingPlans()).toEqual([]);
-    await target.db.importAllData(exported);
+    await target.db.replaceAllData(exported);
 
     expect(await target.db.getAllReadingPlans()).toEqual(JSON.parse(JSON.stringify([plan('p')])));
     expect(await target.db.getAllReadingPlanChapters()).toEqual(JSON.parse(JSON.stringify([chapterRow('p', 3)])));
@@ -175,9 +181,135 @@ describe('reading plan export and import', () => {
   });
 });
 
+describe('replacing all data, as restoring a backup does', () => {
+  it('leaves the other device with the same rows: restored, reverted and removed', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    await a.db.saveReadingPlan(plan('kept'));
+    await a.db.saveReadingPlan(plan('lost'));
+    await a.db.saveReadingPlanChapter(chapterRow('kept', 1));
+    const backup = await a.db.exportAllData();
+
+    await a.db.saveReadingPlan({ ...plan('kept'), days: 99 });
+    await a.db.deleteReadingPlan('lost');
+    await a.db.saveReadingPlan(plan('newer'));
+    await a.db.saveReadingPlanDay(dayRow('newer', 1));
+    await deliver(a, b);
+    expect(ids(await b.db.getAllReadingPlans())).toEqual(['kept', 'newer']);
+    await a.sqlite.markChangesFlushed(a.store.changeLog.length);
+
+    await a.db.replaceAllData(backup);
+    await deliver(a, b);
+
+    for (const { db } of [a, b]) {
+      const plans = await db.getAllReadingPlans();
+      expect(plans.map((p) => `${p.id} ${p.days}`).sort()).toEqual(['kept 21', 'lost 21']);
+      expect(await db.getAllReadingPlanDays()).toEqual([]);
+      expect(ids(await db.getAllReadingPlanChapters())).toEqual(['kept:John:1']);
+    }
+  });
+
+  it('logs every synced table and the preferences, and never deletes those', async () => {
+    const device = await openDevice('device-a');
+    const { SNAPSHOT_TABLE_KEYS, camelToSnakeTable } = await import('./table-registry');
+    const row = { id: 'x', createdAt: at, updatedAt: at, variants: [] };
+    const full = Object.fromEntries(SNAPSHOT_TABLE_KEYS.map((key) => [key, [row]]));
+    const logged = () => device.store.changeLog.filter((c) => c.flushed === 0).map((c) => `${c.op} ${c.table_name}`).sort();
+    const tables = SNAPSHOT_TABLE_KEYS.map(camelToSnakeTable);
+
+    await device.db.replaceAllData({ ...full, preferences: { id: 'main' } } as never);
+    expect(logged()).toEqual([...tables, 'preferences'].map((t) => `upsert ${t}`).sort());
+
+    await device.sqlite.markChangesFlushed(device.store.changeLog.length);
+    const empty = Object.fromEntries(SNAPSHOT_TABLE_KEYS.map((key) => [key, []]));
+    await device.db.replaceAllData({ ...empty, preferences: null } as never);
+    expect(logged()).toEqual(tables.map((t) => `delete ${t}`).sort());
+  });
+
+  it('does not let an edit made elsewhere before the restore bring a removed row back', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    const backup = await a.db.exportAllData();
+    await a.db.saveReadingPlan(plan('p'));
+    await deliver(a, b);
+    await b.db.saveReadingPlan({ ...plan('p'), days: 5 });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    await a.db.replaceAllData(backup);
+    await deliver(b, a);
+    await deliver(a, b);
+
+    for (const { db } of [a, b]) expect(await db.getAllReadingPlans()).toEqual([]);
+  });
+
+  it('accepts a restored row from a snapshot, which carries its old date, after deleting it here', async () => {
+    const device = await openDevice('device-a');
+    await device.db.saveReadingPlan(plan('p'));
+    await device.db.deleteReadingPlan('p');
+    const apply = (fromJournal: boolean) => device.sqlite.applyRemoteChange(
+      'reading_plans', 'upsert', 'p', JSON.stringify(plan('p')), at.toISOString(), 'device-b', fromJournal
+    );
+
+    expect(await apply(true)).toBe(false);
+    expect(await apply(false)).toBe(true);
+    expect(ids(await device.db.getAllReadingPlans())).toEqual(['p']);
+  });
+
+  it('knows a device has synced once it has sent or received changes', async () => {
+    const device = await openDevice('device-a');
+    expect(await device.db.hasSyncHistory()).toBe(false);
+    await device.sqlite.setSyncConfig('device_created_at', at.toISOString());
+    expect(await device.db.hasSyncHistory()).toBe(true);
+  });
+
+  it('restores when an optional table in the backup is not a list', async () => {
+    const device = await openDevice('device-a');
+    const data = await device.db.exportAllData();
+    await expect(device.db.replaceAllData(data, { ...data, entityNotes: {} })).resolves.toBeUndefined();
+  });
+
+  it('still removes rows elsewhere when a failed attempt is tried again', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    const backup = await a.db.exportAllData();
+    await a.db.saveReadingPlan(plan('newer'));
+    await deliver(a, b);
+
+    await expect(a.db.replaceAllData({ ...backup, notes: null } as never)).rejects.toThrow();
+    await a.db.replaceAllData(backup);
+    await deliver(a, b);
+
+    expect(await b.db.getAllReadingPlans()).toEqual([]);
+  });
+
+  it('leaves a row alone elsewhere when it is in the backup but could not be read', async () => {
+    const a = await openDevice('device-a');
+    const b = await openDevice('device-b');
+    await a.db.saveReadingPlan(plan('unreadable'));
+    await deliver(a, b);
+    const source = await a.db.exportAllData();
+
+    await a.db.replaceAllData({ ...source, readingPlans: [] }, source);
+    await deliver(a, b);
+
+    expect(ids(await b.db.getAllReadingPlans())).toEqual(['unreadable']);
+  });
+
+  it('logs nothing when the import fails, so other devices keep their data', async () => {
+    const device = await openDevice('device-a');
+    await device.db.saveReadingPlan(plan('p'));
+    const before = device.store.changeLog.length;
+    expect(before).toBe(1);
+    const broken = { ...(await device.db.exportAllData()), notes: null };
+
+    await expect(device.db.replaceAllData(broken as never)).rejects.toThrow();
+
+    expect(device.store.changeLog).toHaveLength(before);
+  });
+});
+
 describe('clear database', () => {
   it('empties both reading plan tables', async () => {
-    vi.stubGlobal('window', { ...globalThis.window, dispatchEvent: vi.fn() });
     const device = await openDevice('device-a');
     await device.db.saveReadingPlan(plan('p'));
     await device.db.saveReadingPlanDay(dayRow('p', 1));

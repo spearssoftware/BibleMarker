@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getSyncStatusMessage } from './sync';
+import { getRestoreSyncNotice, getSyncStatusMessage } from './sync';
 import { makeSyncStatus } from './__test__/factories';
 
 describe('getSyncStatusMessage', () => {
@@ -64,5 +64,23 @@ describe('getSyncStatusMessage', () => {
   it('returns "Sync disabled" for disabled state', () => {
     const status = makeSyncStatus({ state: 'disabled' });
     expect(getSyncStatusMessage(status)).toBe('Sync disabled');
+  });
+});
+
+describe('getRestoreSyncNotice', () => {
+  it.each([
+    ['signed in', true, 'synced', true, /^Sync is on/],
+    ['signed in with a sync error', true, 'error', true, /^Sync is on/],
+    ['signed in with sync turned off', true, 'disabled', false, /^When this device syncs again/],
+    ['session expired', false, 'auth-expired', true, /^When this device syncs again/],
+    ['signed out after syncing', false, 'signed-out', true, /^When this device syncs again/],
+  ] as const)('warns about other devices when %s', (_label, signedIn, state, hasHistory, expected) => {
+    const notice = getRestoreSyncNotice(signedIn, state, hasHistory);
+    expect(notice).toMatch(expected);
+    expect(notice).toContain('will be removed from them');
+  });
+
+  it('says nothing on a device that has never synced', () => {
+    expect(getRestoreSyncNotice(false, 'signed-out', false)).toBeNull();
   });
 });

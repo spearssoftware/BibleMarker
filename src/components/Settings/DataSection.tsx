@@ -12,7 +12,7 @@ import { toast } from '@/stores/toastStore';
 import { confirmDialog } from '@/stores/confirmDialogStore';
 import { useBibleStore } from '@/stores/bibleStore';
 import { getBookById } from '@/types';
-import { clearBookAnnotations, clearDatabase, getSyncDiagnostics, type SyncDiagnostics } from '@/lib/database';
+import { clearBookAnnotations, clearDatabase, getSyncDiagnostics, hasSyncHistory, type SyncDiagnostics } from '@/lib/database';
 import { exportBackup, importBackup, restoreBackup, validateBackup, getBackupPreview, type BackupData } from '@/lib/backup';
 import {
   getAutoBackupConfig,
@@ -30,6 +30,7 @@ import { BASE_INPUT_CLASSES } from '@/components/shared/Form';
 import { resetAllStores } from '@/lib/storeReset';
 import {
   onSyncStatusChange,
+  getRestoreSyncNotice,
   getSyncStatusMessage,
   triggerSync,
   requestSignInCode,
@@ -165,6 +166,12 @@ export function DataSection() {
   useEffect(() => {
     getSignedInAccount().then(setSignedInAccount).catch(() => setSignedInAccount(null));
   }, [isAuthExpired]);
+
+  const [hasHistory, setHasHistory] = useState(false);
+  useEffect(() => {
+    hasSyncHistory().then(setHasHistory).catch((e) => console.error('[Settings] Failed to read sync history:', e));
+  }, [signedInAccount]);
+  const restoreSyncNotice = getRestoreSyncNotice(signedInAccount !== null, syncStatus?.state, hasHistory);
 
   async function handleRequestSignInCode() {
     if (!signInEmail.trim()) return;
@@ -511,7 +518,7 @@ export function DataSection() {
   const handleRestoreStoredBackup = async (id: string) => {
     if (!(await confirmDialog({
       title: 'Restore backup',
-      message: 'Restore this backup? This will replace your current data with the snapshot from that time.',
+      message: `Restore this backup? This will replace your current data with the snapshot from that time.${restoreSyncNotice ? ` ${restoreSyncNotice}` : ''}`,
       confirmLabel: 'Restore',
     }))) {
       return;
@@ -792,9 +799,9 @@ export function DataSection() {
                 <Notice tone="warning" className="mt-3">
                   This will replace all your existing data. This action cannot be undone.
                 </Notice>
-                {syncStatus && syncStatus.state !== 'disabled' && (
+                {restoreSyncNotice && (
                   <div className="mt-2 p-3 bg-scripture-surface border border-scripture-border/50 rounded-lg text-scripture-muted text-sm">
-                    Sync is enabled — restoring will sync the restored data to all your connected devices.
+                    {restoreSyncNotice}
                   </div>
                 )}
               </div>

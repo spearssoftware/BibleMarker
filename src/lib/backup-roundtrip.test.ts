@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { validateBackup, getBackupPreview, restoreBackup, type BackupData } from './backup'
-import { importAllData, clearDatabase } from '@/lib/database'
+import { replaceAllData } from '@/lib/database'
 import { performBackup } from '@/lib/autoBackup'
+import { withSyncPaused } from '@/lib/sync-engine'
 import {
   ISO, makeHighlightAnnotation, makeSymbolAnnotation, makeMarkingPreset,
   makeStudy, makeObservationList, makeObservationItem,
@@ -15,8 +16,11 @@ vi.mock('@/lib/autoBackup', () => ({
   performBackup: vi.fn().mockResolvedValue(null),
 }))
 
-const mockImportAllData = vi.mocked(importAllData)
-const mockClearDatabase = vi.mocked(clearDatabase)
+vi.mock('@/lib/sync-engine', () => ({
+  withSyncPaused: vi.fn((work: () => Promise<unknown>) => work()),
+}))
+
+const mockReplaceAllData = vi.mocked(replaceAllData)
 const mockPerformBackup = vi.mocked(performBackup)
 
 const now = ISO
@@ -214,19 +218,17 @@ describe('backup roundtrip', () => {
 describe('restoreBackup', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockClearDatabase.mockResolvedValue()
-    mockImportAllData.mockResolvedValue()
+    mockReplaceAllData.mockResolvedValue()
   })
 
-  it('clears database and imports all data', async () => {
+  it('replaces all data', async () => {
     const backup = makeFullBackup()
     await restoreBackup(backup)
 
-    expect(mockClearDatabase).toHaveBeenCalledOnce()
-    expect(mockImportAllData).toHaveBeenCalledOnce()
+    expect(mockReplaceAllData).toHaveBeenCalledOnce()
   })
 
-  it('creates a safety backup before clearing', async () => {
+  it('creates a safety backup before replacing the data', async () => {
     const backup = makeFullBackup()
     const callOrder: string[] = []
 
@@ -234,13 +236,28 @@ describe('restoreBackup', () => {
       callOrder.push('backup')
       return null
     })
-    mockClearDatabase.mockImplementation(async () => {
-      callOrder.push('clear')
+    mockReplaceAllData.mockImplementation(async () => {
+      callOrder.push('replace')
     })
 
     await restoreBackup(backup)
 
-    expect(callOrder).toEqual(['backup', 'clear'])
+    expect(callOrder).toEqual(['backup', 'replace'])
+  })
+
+  it('replaces the data only while sync is paused, passing on the backup as read', async () => {
+    const backup = makeFullBackup()
+    vi.mocked(withSyncPaused).mockImplementationOnce(async (work) => {
+      expect(mockPerformBackup).not.toHaveBeenCalled()
+      const result = await work()
+      expect(mockReplaceAllData).toHaveBeenCalledOnce()
+      return result
+    })
+
+    await restoreBackup(backup)
+
+    expect(withSyncPaused).toHaveBeenCalledOnce()
+    expect(mockReplaceAllData.mock.calls[0][1]).toBe(backup.data)
   })
 
   it('proceeds even if safety backup fails', async () => {
@@ -249,15 +266,14 @@ describe('restoreBackup', () => {
 
     await restoreBackup(backup)
 
-    expect(mockClearDatabase).toHaveBeenCalledOnce()
-    expect(mockImportAllData).toHaveBeenCalledOnce()
+    expect(mockReplaceAllData).toHaveBeenCalledOnce()
   })
 
-  it('passes validated data to importAllData', async () => {
+  it('passes validated data to replaceAllData', async () => {
     const backup = makeFullBackup()
     await restoreBackup(backup)
 
-    const importedData = mockImportAllData.mock.calls[0][0]
+    const importedData = mockReplaceAllData.mock.calls[0][0]
     expect(importedData.annotations).toHaveLength(2)
     expect(importedData.sectionHeadings).toHaveLength(1)
     expect(importedData.chapterTitles).toHaveLength(1)
@@ -285,7 +301,7 @@ describe('restoreBackup', () => {
     delete backup.data.readingPlanChapters
     await restoreBackup(backup)
 
-    const importedData = mockImportAllData.mock.calls[0][0]
+    const importedData = mockReplaceAllData.mock.calls[0][0]
     expect(importedData.readingPlans).toEqual([])
     expect(importedData.readingPlanDays).toEqual([])
     expect(importedData.readingPlanChapters).toEqual([])
@@ -302,22 +318,15 @@ describe('restoreBackup', () => {
     backup.data.readingPlanChapters!.push({ ...backup.data.readingPlanChapters![0], id: 'wrong-id' })
     await restoreBackup(backup)
 
-    const importedData = mockImportAllData.mock.calls[0][0]
+    const importedData = mockReplaceAllData.mock.calls[0][0]
     expect(importedData.readingPlans.map((p: { id: string }) => p.id)).toEqual(['plan-1', 'future', 'chronological'])
     expect(importedData.readingPlanDays).toHaveLength(2)
     expect(importedData.readingPlanChapters).toHaveLength(1)
   })
 
-  it('throws when clearDatabase fails', async () => {
+  it('throws when replaceAllData fails', async () => {
     const backup = makeFullBackup()
-    mockClearDatabase.mockRejectedValue(new Error('DB locked'))
-
-    await expect(restoreBackup(backup)).rejects.toThrow('Failed to restore backup')
-  })
-
-  it('throws when importAllData fails', async () => {
-    const backup = makeFullBackup()
-    mockImportAllData.mockRejectedValue(new Error('Import error'))
+    mockReplaceAllData.mockRejectedValue(new Error('Import error'))
 
     await expect(restoreBackup(backup)).rejects.toThrow('Failed to restore backup')
   })
@@ -333,7 +342,7 @@ describe('restoreBackup', () => {
 
     await restoreBackup(backup)
 
-    const importedData = mockImportAllData.mock.calls[0][0]
+    const importedData = mockReplaceAllData.mock.calls[0][0]
     expect(importedData.places).toHaveLength(0)
     expect(importedData.applications).toHaveLength(0)
   })
@@ -345,7 +354,7 @@ describe('restoreBackup', () => {
 
     await restoreBackup(backup)
 
-    const importedData = mockImportAllData.mock.calls[0][0]
+    const importedData = mockReplaceAllData.mock.calls[0][0]
     // Invalid annotation should be filtered out, valid ones kept
     expect(importedData.annotations).toHaveLength(2)
   })
@@ -371,7 +380,7 @@ describe('restoreBackup', () => {
 
     await restoreBackup(backup)
 
-    const importedData = mockImportAllData.mock.calls[0][0]
+    const importedData = mockReplaceAllData.mock.calls[0][0]
     // Invalid records dropped, valid ones kept — previously these four types
     // bypassed validation entirely on restore.
     expect(importedData.conclusions).toHaveLength(1)
