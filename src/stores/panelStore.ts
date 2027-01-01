@@ -187,7 +187,10 @@ export const usePanelStore = create<PanelState>()(
 
       setPinned: (pinned) => set({ isPinned: pinned }),
 
-      setCollapsed: (collapsed) => set({ isCollapsed: collapsed }),
+      // Collapsing unmounts the panel. The request to add something is spent by then,
+      // so expanding again must not reopen its form.
+      setCollapsed: (collapsed) =>
+        set(collapsed ? { isCollapsed: true, observeAutoCreate: false } : { isCollapsed: false }),
 
       setSplitRatio: (ratio) => set({ splitRatio: ratio }),
 

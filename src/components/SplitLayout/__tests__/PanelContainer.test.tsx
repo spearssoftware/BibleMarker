@@ -18,7 +18,13 @@ vi.mock('@/components/KeyWords', () => ({
     <button onClick={onPresetCreated}>preset-created</button>
   ),
 }));
-vi.mock('@/components/Observation', () => ({ ObservationToolsPanel: () => <div>observe</div> }));
+const observeProps = vi.hoisted(() => vi.fn());
+vi.mock('@/components/Observation', () => ({
+  ObservationToolsPanel: (props: unknown) => {
+    observeProps(props);
+    return <div>observe</div>;
+  },
+}));
 vi.mock('@/components/Analyze', () => ({ AnalyzeToolsPanel: () => <div>analyze</div> }));
 vi.mock('@/components/Reference', () => ({ ReferenceToolsPanel: () => <div>reference</div> }));
 vi.mock('@/components/Settings', () => ({ SettingsPanel: () => <div>settings</div> }));
@@ -219,5 +225,40 @@ describe('PanelContainer tour target', () => {
     setup('read', 'horizontal', 'settings');
     const other = render(<PanelContainer />);
     expect(other.container.querySelector('[data-discover-panel]')).toBeNull();
+  });
+});
+
+describe('PanelContainer opening Observe to add a time', () => {
+  afterEach(cleanup);
+
+  const request = (verse: number) =>
+    act(() => usePanelStore.getState().openPanel('observe', {
+      observeInitialTab: 'time',
+      observeAutoCreate: true,
+      observeVerseRef: { book: 'John', chapter: 15, verse },
+    }));
+  const lastProps = () => observeProps.mock.lastCall![0];
+
+  it('passes on the verse, and each request as a new one', () => {
+    setup('study', 'horizontal');
+    render(<PanelContainer />);
+
+    request(2);
+    const first = lastProps();
+    expect(first).toMatchObject({ initialTab: 'time', autoCreate: true, verseRef: { verse: 2 } });
+    request(3);
+    expect(lastProps()).toMatchObject({ autoCreate: true, verseRef: { verse: 3 } });
+    expect(lastProps().openRequestId).not.toBe(first.openRequestId);
+  });
+
+  it('does not repeat the request after the panel was collapsed', () => {
+    setup('study', 'horizontal');
+    render(<PanelContainer />);
+    request(2);
+
+    act(() => usePanelStore.getState().setCollapsed(true));
+    act(() => usePanelStore.getState().setCollapsed(false));
+
+    expect(lastProps()).toMatchObject({ initialTab: 'time', autoCreate: false });
   });
 });
