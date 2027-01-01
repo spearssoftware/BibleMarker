@@ -51,8 +51,8 @@ interface PanelState {
   // Panel-specific init props
   keywordInitialWord: string | undefined;
   keywordInitialPresetId: string | undefined;
-  /** Bumped on every openPanel so the Key Words panel re-reads its initial props, even for the same preset. */
-  keywordRequestId: number;
+  /** Bumped on every openPanel so an open panel acts on a repeated request with the same initial props. */
+  openRequestId: number;
   observeInitialTab: ObservationTab;
   observeInitialListId: string | undefined;
   observeVerseRef: VerseRef | undefined;
@@ -103,7 +103,7 @@ export const usePanelStore = create<PanelState>()(
 
       keywordInitialWord: undefined,
       keywordInitialPresetId: undefined,
-      keywordRequestId: 0,
+      openRequestId: 0,
       observeInitialTab: DEFAULT_OBSERVE_TAB,
       observeInitialListId: undefined,
       observeVerseRef: undefined,
@@ -129,7 +129,7 @@ export const usePanelStore = create<PanelState>()(
           isCollapsed: false,
           keywordInitialWord: opts?.keywordInitialWord,
           keywordInitialPresetId: opts?.keywordInitialPresetId,
-          keywordRequestId: get().keywordRequestId + 1,
+          openRequestId: get().openRequestId + 1,
           observeInitialTab: opts?.observeInitialTab ?? DEFAULT_OBSERVE_TAB,
           observeInitialListId: opts?.observeInitialListId,
           observeVerseRef: opts?.observeVerseRef,
@@ -187,7 +187,10 @@ export const usePanelStore = create<PanelState>()(
 
       setPinned: (pinned) => set({ isPinned: pinned }),
 
-      setCollapsed: (collapsed) => set({ isCollapsed: collapsed }),
+      // Collapsing unmounts the panel. The request to add something is spent by then,
+      // so expanding again must not reopen its form.
+      setCollapsed: (collapsed) =>
+        set(collapsed ? { isCollapsed: true, observeAutoCreate: false } : { isCollapsed: false }),
 
       setSplitRatio: (ratio) => set({ splitRatio: ratio }),
 

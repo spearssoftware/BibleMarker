@@ -22,7 +22,6 @@ import { getVerseKey, highlightWords, groupByVerse, groupByKeyword, sortKeywordG
 interface TimeTrackerProps {
   selectedText?: string;
   verseRef?: VerseRef;
-  autoCreate?: boolean;
   filterByChapter?: boolean;
   isCreating: boolean;
   setIsCreating: (value: boolean) => void;
@@ -83,7 +82,7 @@ function formatChapterYears(years: Array<{ year: number; era: 'BC' | 'AD' }>): s
   return years.map(y => `${y.year} ${y.era}`).join(', ');
 }
 
-export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreate, filterByChapter = true, isCreating, setIsCreating, onNavigate }: TimeTrackerProps) {
+export function TimeTracker({ selectedText, verseRef: initialVerseRef, filterByChapter = true, isCreating, setIsCreating, onNavigate }: TimeTrackerProps) {
   const { timeExpressions, loadTimeExpressions, createTimeExpression, updateTimeExpression, deleteTimeExpression, autoImportFromAnnotations, removeDuplicates, autoPopulateFromChapter } = useTimeStore();
   const { currentBook, currentChapter } = useBibleStore();
   const activeStudyId = useEffectiveStudyId();
@@ -176,13 +175,6 @@ export function TimeTracker({ selectedText, verseRef: initialVerseRef, autoCreat
       loadTimeExpressions();
     })();
   }, [currentBook, currentChapter, primaryModuleId, autoPopulateFromChapter, loadTimeExpressions]);
-
-  // Auto-open creation form when triggered from verse menu
-  useEffect(() => {
-    if (autoCreate) {
-      requestAnimationFrame(() => setIsCreating(true));
-    }
-  }, [autoCreate, setIsCreating]);
 
   // Pre-fill form if selectedText is provided
   useEffect(() => {
